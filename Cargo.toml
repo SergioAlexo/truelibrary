@@ -1,0 +1,60 @@
+[workspace]
+resolver = "2"
+exclude = ["tools"]
+members = [
+    "crates/truelib-model",
+    "crates/truelib-core",
+    "crates/truelib-timing",
+    "crates/truelib-paths",
+    "crates/truelib-transform",
+    "crates/truelib-pipeline",
+    "crates/truelib-cli",
+    "crates/truelib-matrix-tests",
+    "crates/formats/truelib-fmt-playlists",
+    "crates/formats/truelib-fmt-rekordbox",
+    "crates/formats/truelib-fmt-traktor",
+    "crates/formats/truelib-fmt-virtualdj",
+    "crates/formats/truelib-fmt-mixxx",
+    "crates/formats/truelib-fmt-engine",
+    "crates/formats/truelib-fmt-serato",
+    "crates/formats/truelib-fmt-djay",
+    "crates/formats/truelib-fmt-djuced",
+    "crates/formats/truelib-fmt-misc",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.91"
+license = "MIT"
+repository = "https://github.com/sergioalexo/truelibrary"
+authors = ["Sergio Alexo"]
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+anyhow = "1"
+chrono = { version = "0.4", features = ["serde"] }
+quick-xml = { version = "0.42", features = ["serialize"] }
+rusqlite = { version = "0.43", features = ["bundled"] }
+lofty = "0.26"
+symphonia = { version = "0.6", default-features = false, features = ["mp3", "aac", "isomp4", "flac", "wav", "aiff", "pcm"] }
+base64 = "0.23"
+flate2 = "1"
+byteorder = "1"
+percent-encoding = "2"
+url = "2"
+unicode-normalization = "0.1"
+sysinfo = "0.38"
+directories = "6"
+tempfile = "3"
+clap = { version = "4", features = ["derive"] }
+insta = { version = "1", features = ["yaml", "json"] }
+proptest = "1"
+similar = "3"
+tracing = "0.1"
+tracing-subscriber = "0.3"
+walkdir = "2"
+sha2 = "0.11"
+indexmap = { version = "2", features = ["serde"] }

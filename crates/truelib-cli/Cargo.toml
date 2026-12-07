@@ -1,0 +1,16 @@
+[package]
+name = "truelib-cli"
+description = "The truelib command-line tool: move your DJ library between DJ apps."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[[bin]]
+name = "truelib"
+path = "src/main.rs"
+
+[dependencies]
+
