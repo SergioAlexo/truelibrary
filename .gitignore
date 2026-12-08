@@ -1,0 +1,3 @@
+target/
+*.truelib-tmp
+tests/fixtures/**/private/

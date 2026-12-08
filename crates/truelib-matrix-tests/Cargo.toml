@@ -1,0 +1,13 @@
+[package]
+name = "truelib-matrix-tests"
+description = "N x N cross-format integration tests for TrueLibrary."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+publish = false
+
+[dependencies]
+

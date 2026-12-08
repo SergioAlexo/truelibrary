@@ -1,0 +1,12 @@
+[package]
+name = "truelib-core"
+description = "Format trait, registry, capabilities, errors and reports for TrueLibrary."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[dependencies]
+
