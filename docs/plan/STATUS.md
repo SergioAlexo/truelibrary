@@ -6,6 +6,7 @@
 | T01 | merged | task/T01-model | canonical model + key/colour/grid helpers, proptest strategies |
 | T01b | merged | task/T01b-node-ids | Node source_ids + extras |
 | T02 | merged | task/T02-core | Format trait, registry, caps, TruelibError, reports, TimingFrame, test_support; formats() stubs in every format crate |
+| T06 | review | task/T06-transform | fit(), FitPolicy, satisfies/violations, smart-rule evaluator, LossSummary, pair_losses |
 | T03–T28 | todo | | |
 
 States: todo · in progress · review · merged · blocked
@@ -67,3 +68,24 @@ Open questions: (1) Should `test_support` compare `active_loop`/`locked` and dat
 Requests: PLAN §4.4 `WriteMode::Replace` (approved and done in T02, 2026-12-08).
 Owner-approved follow-up (2026-12-08): added `WriteMode::Replace` ("like Upsert, but may delete tracks, cues and playlists that are not in the source"), and renamed the error type to `TruelibError` everywhere (old name removed) (no compatibility alias); PLAN.md §4.4 and the T02 brief updated to match.
 How to try it: cargo test -p truelib-core
+
+### T06: truelib-transform: fit a library to a target's capabilities (2026-12-08)
+Done: `fit(&Library, &Capabilities, &FitPolicy) -> (Library, Vec<Loss>)`. It is pure: no clock or I/O, and the input is not modified. Track ids/order, `source_ids` and `extras` of tracks and playlist nodes are kept. All 11 brief rules are implemented, in this order per track: rating/play count, track colour, grid, then cues (clamp positions → cue kinds → loops → hot slots → memory limit → names → colours), then playlists (smart → plain, then flatten). `FitPolicy` (serde, kebab-case, `#[serde(default)]`) has `compact-slots` (false), `demote-hot-cues` (true), `loops-to-cues` (true), `unsupported-cue-kinds` (`memory-cue`|`drop`), `clamp-positions` (true), `color-report-threshold` (5.0, CIE76 ΔE), `folder-separator` (" / "), `evaluate-smart-rules` (true), `now` (None → `source.read_at`). `FitPolicy::set(key, value)` and `FitPolicy::KEYS` exist for a CLI `--fit key=value`; `PolicyError` is the error. `satisfies(lib, caps)` / `violations(lib, caps) -> Vec<String>` is the post-condition checker. `rules_match(&RuleSet, &Track, now)` / `rule_matches` is the smart-rule evaluator (semantics are in the rustdoc). `LossSummary { total, by_kind: Vec<(LossKind, usize)>, examples (first 20) }` has `new/add/count/is_empty`, `Display` (CLI text) and serde. `pair_losses(src, dst) -> Vec<String>` is for `truelib matrix`.
+Tests: 41 in truelib-transform. 12 unit tests: policy serde/set, rule evaluator, drift, summary, pair_losses. 24 in `tests/rules.rs`, at least one per brief rule plus ids/extras survival, the satisfies checker and summary. Each runs fit → `validate()` empty → `violations()` empty → idempotent with no second-pass losses. 4 proptests (256 cases, arbitrary caps incl. odd combinations, leaked palettes/kind lists): `fit(arb_library)` validates and satisfies caps (default policy); `fit(fit(x)) == fit(x)` with no new losses for any policy; already-satisfying input is unchanged; a fully capable target is lossless and `pair_losses` is empty for it. fmt, clippy `--workspace --all-targets` (with and without `--all-features`) `-D warnings`, `cargo test --workspace --all-features`, `RUSTDOCFLAGS=-D warnings cargo doc -p truelib-transform --no-deps` all pass. Cargo.lock changed only for the new crate's deps (all already in the workspace).
+Not done / limitations / decisions:
+- Memory limit counts memory cues and memory loops together, keeping the earliest N by start. So a target with `LoopSupport::MemoryOnly` but `memory_cues: Limit::None` drops all loops.
+- There is no `MemoryCueDropped` LossKind. Memory cues cut by the limit are reported as `FieldUnsupported("memory cue")`; memory loops cut by the limit as `LoopDropped`.
+- Cue kinds converted or dropped are reported per cue as `FieldUnsupported("<Kind> cue")`.
+- Rule-10 style per-field losses are aggregated once per library as `FieldUnsupported(field)`, with the count in the detail. Fields: `rating`, `play count`, `track color`, `cue color`, `cue name`, `beat grid`, `cues`, `playlist folders`.
+- A loop on a target without loops becomes a *memory* cue (its hot slot is not kept).
+- Unsupported kinds (Load/FadeIn/FadeOut/Intro/Outro/Jump) become memory cues. They keep an existing name, else get the kind name.
+- With `shares_slots`, a hot cue wins a slot collision with a hot loop. The loop is demoted, or with `compact-slots` moved to the next free slot. A hot loop's cap is `min(max_hot, hot_cues)`.
+- Constant targets: a multi-marker grid that is really constant collapses to its first marker silently. A variable grid uses `anchor_bpm()` (anchor = downbeat, beat_in_bar 1). Drift = max distance from an original beat to the nearest beat of the new grid, up to the duration (or one beat past the last marker).
+- A palette-mapped track colour loses its `name` when the RGB changes.
+- Clamping: non-finite values → 0. A range that collapses (end <= start) becomes a plain cue that keeps its slot.
+- Positions are only bounded above when the duration is known and > 0.
+- Empty smart rule sets match every track.
+- `LossSummary` counts loss entries, not affected items.
+Open questions: (1) Should memory loops have their own limit (separate from memory cues)? Capabilities has only one `memory_cues`. (2) Should native smart rules be stashed in the materialized playlist's extras (e.g. `"truelib.smart_native"`) so the same-format round-trip survives a detour? Currently they are lost.
+Requests: truelib-core: add `LossKind::MemoryCueDropped` (and optionally `CueKindConverted`), so memory-limit drops and kind conversions no longer reuse `FieldUnsupported`. This is not blocking; `fit` would switch over in a one-line change.
+How to try it: cargo test -p truelib-transform. Format crates: `let (fitted, losses) = truelib_transform::fit(&lib, MY_CAPS, &FitPolicy::default());`, then `assert!(truelib_transform::satisfies(&fitted, MY_CAPS))`.

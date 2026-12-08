@@ -799,6 +799,15 @@ version = "0.1.0"
 [[package]]
 name = "truelib-transform"
 version = "0.1.0"
+dependencies = [
+ "chrono",
+ "proptest",
+ "serde",
+ "serde_json",
+ "thiserror",
+ "truelib-core",
+ "truelib-model",
+]
 
 [[package]]
 name = "unarray"
