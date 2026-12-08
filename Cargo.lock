@@ -689,30 +689,53 @@ version = "0.1.0"
 [[package]]
 name = "truelib-core"
 version = "0.1.0"
+dependencies = [
+ "serde",
+ "thiserror",
+ "truelib-model",
+]
 
 [[package]]
 name = "truelib-fmt-djay"
 version = "0.1.0"
+dependencies = [
+ "truelib-core",
+]
 
 [[package]]
 name = "truelib-fmt-djuced"
 version = "0.1.0"
+dependencies = [
+ "truelib-core",
+]
 
 [[package]]
 name = "truelib-fmt-engine"
 version = "0.1.0"
+dependencies = [
+ "truelib-core",
+]
 
 [[package]]
 name = "truelib-fmt-misc"
 version = "0.1.0"
+dependencies = [
+ "truelib-core",
+]
 
 [[package]]
 name = "truelib-fmt-mixxx"
 version = "0.1.0"
+dependencies = [
+ "truelib-core",
+]
 
 [[package]]
 name = "truelib-fmt-playlists"
 version = "0.1.0"
+dependencies = [
+ "truelib-core",
+]
 
 [[package]]
 name = "truelib-fmt-rekordbox"
@@ -721,19 +744,29 @@ dependencies = [
  "percent-encoding",
  "quick-xml",
  "rusqlite",
+ "truelib-core",
 ]
 
 [[package]]
 name = "truelib-fmt-serato"
 version = "0.1.0"
+dependencies = [
+ "truelib-core",
+]
 
 [[package]]
 name = "truelib-fmt-traktor"
 version = "0.1.0"
+dependencies = [
+ "truelib-core",
+]
 
 [[package]]
 name = "truelib-fmt-virtualdj"
 version = "0.1.0"
+dependencies = [
+ "truelib-core",
+]
 
 [[package]]
 name = "truelib-matrix-tests"

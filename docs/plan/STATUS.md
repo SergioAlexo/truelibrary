@@ -5,13 +5,16 @@
 | T00 | merged | task/T00-scaffold | workspace scaffold, all crates as stubs |
 | T01 | merged | task/T01-model | canonical model + key/colour/grid helpers, proptest strategies |
 | T01b | merged | task/T01b-node-ids | Node source_ids + extras |
-| T02–T28 | todo | | |
+| T02 | review | task/T02-core | Format trait, registry, caps, DjxError, reports, TimingFrame, test_support; formats() stubs in every format crate |
+| T03–T28 | todo | | |
 
 States: todo · in progress · review · merged · blocked
 
 ## Requests (cross-crate changes / model-change requests)
 
 _(agents append here; owner decides)_
+
+- **T02 → PLAN §4.4 (owner decision, no code change made):** the CLI and writer contract mention `--mode replace`, but `WriteMode` is only `Create | Upsert`, so `WriteOptions` cannot express "replace". Proposed wording: add `Replace, // like Upsert, but may delete tracks/cues/playlists not in the source` to `WriteMode` in §4.4 (truelib-core would add the variant; formats list it in `write_modes` if supported). Needed before T07/T08 wire `--mode`.
 
 ## Real-app verification checklist (HUMAN H4)
 
@@ -55,3 +58,11 @@ Not done / limitations: breaking change for code that builds `Node` variants wit
 Open questions: none.
 Requests: none.
 How to try it: cargo test -p truelib-model
+
+### T02: Format trait, registry, capabilities, errors, reports (2026-12-08)
+Done: `truelib-core` implements PLAN §4.4 exactly: `Format` trait (`id, display_name, capabilities, detect, read, files_touched, write`, default `timing_frame(Codec) -> Gapless`), `Capabilities` (all PLAN fields, `const NONE` for struct-update syntax, `supports_cue_kind`, `supports_write_mode`, `has_cues`; `Default` = `NONE`), `Limit` (`allows(n)`), `LoopSupport`, `GridSupport`, `ColorSupport` (`Palette(&'static [Rgb])`), `CueKindTag` (`of(&CueKind)`, `ALL`), `WriteMode { Create, Upsert }`. `Location { path, kind: LocationKind { File, Directory, Drive }, label }` with `file/directory/drive/with_label`. `ReadOptions` (Default: no filter, `include_unreferenced_tracks: true`, `read_audio_tags: false`), `WriteOptions` (Default: Create, Overwrite, no dry run), `CuePolicy`. `DjxError` (thiserror): `Io(#[from])`, `Parse { format, file: Option<PathBuf>, line: Option<usize>, msg }` (+ `DjxError::parse(fmt, msg)`), `UnsupportedVersion { format, found, supported }`, `AppRunning(String)`, `NotFound(String)`, `Sqlite(BoxError)`, `Xml(BoxError)`, `Other(String)`; `Result<T>`. `WriteReport` (+ `push_loss`), `Loss`, `LossKind` (all 10 variants). `Registry { pub formats }` with `new, extend, get(&str), ids, iter, detect_all -> Vec<(FormatId, Location)>`. `TimingFrame { Gapless, OffsetMs(f64), Mp3EncoderDelayIncluded, Mp3EncoderAndDecoderDelayIncluded }` (serde, Copy). `truelib_model` re-exported as `truelib_core::model`. Feature `test-support`: `test_support::assert_library_eq_under(caps, a, b)` plus `library_diffs_under` (returns the messages); rules are in the module docs (tracks matched by canonical path; title/artist always compared, other tags only when both present; rating/play_count/colours/grid/cues/folders/smart only when claimed; 1 ms / 0.001 BPM). Every format crate now depends on truelib-core and exposes `pub fn formats() -> Vec<Box<dyn truelib_core::Format>> { vec![] }`; truelib-fmt-rekordbox's `formats()` chains `xml::formats()`, `db::formats()`, `usb::formats()` (each a stub). `#![warn(missing_docs)]` in truelib-core; every public item documented.
+Tests: 12 unit tests in truelib-core. A dummy in-memory `Format` exercises `Registry::get/ids/iter/detect_all`, read-before-write `NotFound`, dry-run, write → read round-trip checked with `assert_library_eq_under`, and `timing_frame` override. Also `CueKindTag` covers every `CueKind`, `Limit`/caps helpers, `DjxError` messages and Send+Sync, and test_support itself (identical passes; reordered tracks + 0.9 ms / 0.0009 BPM drift + unmaterialized smart playlist passes; differences reported only when claimed; missing track; panic message). fmt, clippy `--workspace --all-targets` with and without `--all-features` `-D warnings`, `cargo test --workspace --all-features`, `RUSTDOCFLAGS=-D warnings cargo doc -p truelib-core --no-deps` (with/without features) all pass.
+Not done / limitations: Location CLI parsing (`fmt=path`) is left to truelib-cli as the brief says. `DjxError` holds SQLite/XML errors as `Box<dyn Error + Send + Sync>` (`DjxError::Sqlite(e.into())`) so truelib-core does not depend on rusqlite/quick-xml; it is therefore not `Clone`/`PartialEq`. `Capabilities` is `Serialize` only (static slices cannot be deserialized). test_support does not compare dates, file info, `locked`/`active_loop`, `source_ids`, `extras`. Without `folders` it compares flattened playlists by leaf name, so a fitter that renames flattened playlists (e.g. `"Gigs - Friday"`) would need the expected library to carry the new names (it normally does, since the round-trip input is the fitted library).
+Open questions: (1) `--mode replace` has no `WriteMode` variant (see Requests). (2) `DjxError` keeps the brief's name; consider renaming to `TruelibError`/`Error` before wave 1 starts using it widely (a type alias would ease it). (3) Should `test_support` compare `active_loop`/`locked` and dates? No capability flag claims them today; adding flags would be a PLAN change.
+Requests: PLAN §4.4 `WriteMode::Replace` (see Requests section).
+How to try it: cargo test -p truelib-core

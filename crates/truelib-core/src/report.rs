@@ -1,0 +1,74 @@
+//! Write reports and losses.
+
+use serde::{Deserialize, Serialize};
+use std::path::PathBuf;
+use truelib_model::TrackId;
+
+/// Result of a successful [`Format::write`](crate::Format::write).
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct WriteReport {
+    /// Files created or modified.
+    pub files_written: Vec<PathBuf>,
+    /// Number of tracks written.
+    pub tracks_written: usize,
+    /// Number of playlists written (folders not counted).
+    pub playlists_written: usize,
+    /// Everything that could not be written exactly.
+    pub losses: Vec<Loss>,
+}
+
+/// One piece of data that was dropped or changed while writing (or fitting) a library.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Loss {
+    /// The track concerned, if any.
+    pub track: Option<TrackId>,
+    /// The playlist concerned (name or folder path), if any.
+    pub playlist: Option<String>,
+    /// What kind of loss.
+    pub kind: LossKind,
+    /// Human-readable detail (`"hot cue H dropped: format has 8 slots"`).
+    pub detail: String,
+}
+
+/// Kind of [`Loss`].
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum LossKind {
+    /// A hot cue was dropped.
+    HotCueDropped,
+    /// A hot cue was written as a memory cue.
+    HotCueDemotedToMemory,
+    /// A loop was dropped.
+    LoopDropped,
+    /// A variable grid was reduced (e.g. to a constant grid).
+    GridSimplified,
+    /// A colour was mapped to the nearest palette colour.
+    ColorApproximated,
+    /// A name was shortened.
+    NameTruncated,
+    /// A smart playlist was written as a plain playlist of its current tracks.
+    SmartPlaylistMaterialized,
+    /// A field the format cannot store (field name).
+    FieldUnsupported(String),
+    /// A whole track was skipped (reason).
+    TrackSkipped(String),
+    /// A position was clamped into the valid range.
+    PositionClamped,
+}
+
+impl WriteReport {
+    /// Records a loss.
+    pub fn push_loss(
+        &mut self,
+        track: Option<TrackId>,
+        playlist: Option<String>,
+        kind: LossKind,
+        detail: impl Into<String>,
+    ) {
+        self.losses.push(Loss {
+            track,
+            playlist,
+            kind,
+            detail: detail.into(),
+        });
+    }
+}

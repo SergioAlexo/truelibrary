@@ -2,4 +2,9 @@
 //!
 //! Owning task: T10.
 
-// TODO(T10): XML reader/writer; T02 adds the `formats()` stub.
+// TODO(T10): XML reader/writer.
+
+/// The `rekordbox-xml` format (none yet; T10 adds it).
+pub fn formats() -> Vec<Box<dyn truelib_core::Format>> {
+    vec![]
+}

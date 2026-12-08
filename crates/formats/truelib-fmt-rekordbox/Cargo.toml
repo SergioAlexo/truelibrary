@@ -9,6 +9,7 @@ repository.workspace = true
 authors.workspace = true
 
 [dependencies]
+truelib-core = { path = "../../truelib-core" }
 quick-xml = { workspace = true }
 rusqlite = { workspace = true }
 percent-encoding = { workspace = true }
