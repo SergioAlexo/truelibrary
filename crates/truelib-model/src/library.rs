@@ -139,7 +139,7 @@ impl Library {
         ) {
             for n in nodes {
                 match n {
-                    Node::Folder { name, children } => {
+                    Node::Folder { name, children, .. } => {
                         path.push(name.clone());
                         walk(children, path, out);
                         path.pop();
@@ -231,6 +231,7 @@ impl Library {
 mod tests {
     use super::*;
     use crate::{BeatGrid, Cue, GridMarker, Ms, SmartRules};
+    use std::collections::BTreeMap;
 
     fn track_at(path: &str) -> Track {
         let mut t = Track::default();
@@ -247,6 +248,8 @@ mod tests {
             Node::Playlist {
                 name: "Top".into(),
                 entries: vec![a],
+                source_ids: BTreeMap::from([(FormatId::REKORDBOX_DB, "17".into())]),
+                extras: Extras::new(),
             },
             Node::Folder {
                 name: "F1".into(),
@@ -257,13 +260,21 @@ mod tests {
                             name: "S".into(),
                             rules: SmartRules::default(),
                             materialized: vec![b],
+                            source_ids: BTreeMap::new(),
+                            extras: Extras::new(),
                         }],
+                        source_ids: BTreeMap::new(),
+                        extras: Extras::new(),
                     },
                     Node::Playlist {
                         name: "P".into(),
                         entries: vec![b, a, b],
+                        source_ids: BTreeMap::new(),
+                        extras: Extras::new(),
                     },
                 ],
+                source_ids: BTreeMap::new(),
+                extras: Extras::new(),
             },
         ];
         lib

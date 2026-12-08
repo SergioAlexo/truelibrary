@@ -129,7 +129,14 @@ fn sample() -> Library {
             children: vec![Node::Playlist {
                 name: "Friday".into(),
                 entries: vec![b, a, b],
+                source_ids: BTreeMap::from([(FormatId::REKORDBOX_XML, "4021".into())]),
+                extras: BTreeMap::from([(
+                    "rekordbox.key_type".to_string(),
+                    serde_json::Value::from(0),
+                )]),
             }],
+            source_ids: BTreeMap::new(),
+            extras: Extras::new(),
         },
         Node::Smart {
             name: "Fast minor".into(),
@@ -152,6 +159,8 @@ fn sample() -> Library {
                 native: None,
             },
             materialized: vec![a],
+            source_ids: BTreeMap::new(),
+            extras: Extras::new(),
         },
     ];
     lib
