@@ -5,7 +5,7 @@
 | T00 | merged | task/T00-scaffold | workspace scaffold, all crates as stubs |
 | T01 | merged | task/T01-model | canonical model + key/colour/grid helpers, proptest strategies |
 | T01b | merged | task/T01b-node-ids | Node source_ids + extras |
-| T02 | review | task/T02-core | Format trait, registry, caps, TruelibError, reports, TimingFrame, test_support; formats() stubs in every format crate |
+| T02 | merged | task/T02-core | Format trait, registry, caps, TruelibError, reports, TimingFrame, test_support; formats() stubs in every format crate |
 | T03–T28 | todo | | |
 
 States: todo · in progress · review · merged · blocked
