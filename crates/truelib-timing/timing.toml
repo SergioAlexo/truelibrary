@@ -1,0 +1,198 @@
+# TrueLibrary timing table: which TimingFrame each format's stored positions use, per codec.
+#
+# Every row: format (format ID or "*"), codec (mp3, aac, alac, flac, wav, aiff, ogg, opus or
+# "*"), optional has_lame (MP3 only: whether the file has a LAME/Info header; omit = either)
+# and frame. The most specific matching row wins (format > codec > has_lame); no match means
+# "Gapless".
+#
+# frame values: "Gapless", "Mp3EncoderDelayIncluded", "Mp3EncoderAndDecoderDelayIncluded",
+# or { OffsetMs = 12.5 } (native = canonical + 12.5 ms).
+#
+# ALL VALUES BELOW ARE PLACEHOLDERS (Gapless): calibrated by T26 from real-app click-track
+# fixtures. Do not guess values here; measure them.
+
+# Fallback for everything not listed.
+[[entry]]
+format = "*"
+codec = "*"
+frame = "Gapless"
+
+# rekordbox-xml: calibrated by T26
+[[entry]]
+format = "rekordbox-xml"
+codec = "mp3"
+has_lame = true
+frame = "Gapless"
+
+[[entry]]
+format = "rekordbox-xml"
+codec = "mp3"
+has_lame = false
+frame = "Gapless"
+
+[[entry]]
+format = "rekordbox-xml"
+codec = "aac"
+frame = "Gapless"
+
+# rekordbox-db: calibrated by T26
+[[entry]]
+format = "rekordbox-db"
+codec = "mp3"
+has_lame = true
+frame = "Gapless"
+
+[[entry]]
+format = "rekordbox-db"
+codec = "mp3"
+has_lame = false
+frame = "Gapless"
+
+[[entry]]
+format = "rekordbox-db"
+codec = "aac"
+frame = "Gapless"
+
+# rekordbox-usb: calibrated by T26
+[[entry]]
+format = "rekordbox-usb"
+codec = "mp3"
+has_lame = true
+frame = "Gapless"
+
+[[entry]]
+format = "rekordbox-usb"
+codec = "mp3"
+has_lame = false
+frame = "Gapless"
+
+[[entry]]
+format = "rekordbox-usb"
+codec = "aac"
+frame = "Gapless"
+
+# traktor: calibrated by T26
+[[entry]]
+format = "traktor"
+codec = "mp3"
+has_lame = true
+frame = "Gapless"
+
+[[entry]]
+format = "traktor"
+codec = "mp3"
+has_lame = false
+frame = "Gapless"
+
+[[entry]]
+format = "traktor"
+codec = "aac"
+frame = "Gapless"
+
+# serato: calibrated by T26
+[[entry]]
+format = "serato"
+codec = "mp3"
+has_lame = true
+frame = "Gapless"
+
+[[entry]]
+format = "serato"
+codec = "mp3"
+has_lame = false
+frame = "Gapless"
+
+[[entry]]
+format = "serato"
+codec = "aac"
+frame = "Gapless"
+
+# virtualdj: calibrated by T26
+[[entry]]
+format = "virtualdj"
+codec = "mp3"
+has_lame = true
+frame = "Gapless"
+
+[[entry]]
+format = "virtualdj"
+codec = "mp3"
+has_lame = false
+frame = "Gapless"
+
+[[entry]]
+format = "virtualdj"
+codec = "aac"
+frame = "Gapless"
+
+# engine: calibrated by T26
+[[entry]]
+format = "engine"
+codec = "mp3"
+has_lame = true
+frame = "Gapless"
+
+[[entry]]
+format = "engine"
+codec = "mp3"
+has_lame = false
+frame = "Gapless"
+
+[[entry]]
+format = "engine"
+codec = "aac"
+frame = "Gapless"
+
+# mixxx: calibrated by T26
+[[entry]]
+format = "mixxx"
+codec = "mp3"
+has_lame = true
+frame = "Gapless"
+
+[[entry]]
+format = "mixxx"
+codec = "mp3"
+has_lame = false
+frame = "Gapless"
+
+[[entry]]
+format = "mixxx"
+codec = "aac"
+frame = "Gapless"
+
+# djay: calibrated by T26
+[[entry]]
+format = "djay"
+codec = "mp3"
+has_lame = true
+frame = "Gapless"
+
+[[entry]]
+format = "djay"
+codec = "mp3"
+has_lame = false
+frame = "Gapless"
+
+[[entry]]
+format = "djay"
+codec = "aac"
+frame = "Gapless"
+
+# djuced: calibrated by T26
+[[entry]]
+format = "djuced"
+codec = "mp3"
+has_lame = true
+frame = "Gapless"
+
+[[entry]]
+format = "djuced"
+codec = "mp3"
+has_lame = false
+frame = "Gapless"
+
+[[entry]]
+format = "djuced"
+codec = "aac"
+frame = "Gapless"
