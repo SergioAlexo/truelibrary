@@ -18,7 +18,7 @@ use proptest::collection::{btree_map, vec};
 use proptest::option;
 use proptest::prelude::*;
 use proptest::sample::select;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 
 /// Milliseconds in `0..max_ms` with three decimals.
@@ -395,19 +395,48 @@ fn arb_entries(n_tracks: usize) -> BoxedStrategy<Vec<TrackId>> {
 /// `0..n_tracks`.
 pub fn arb_node(n_tracks: usize) -> impl Strategy<Value = Node> {
     let leaf = prop_oneof![
-        (arb_text(), arb_entries(n_tracks))
-            .prop_map(|(name, entries)| Node::Playlist { name, entries }),
-        (arb_text(), arb_smart_rules(), arb_entries(n_tracks)).prop_map(
-            |(name, rules, materialized)| Node::Smart {
+        (arb_text(), arb_entries(n_tracks), arb_node_meta()).prop_map(
+            |(name, entries, (source_ids, extras))| Node::Playlist {
                 name,
-                rules,
-                materialized
+                entries,
+                source_ids,
+                extras,
             }
         ),
+        (
+            arb_text(),
+            arb_smart_rules(),
+            arb_entries(n_tracks),
+            arb_node_meta()
+        )
+            .prop_map(
+                |(name, rules, materialized, (source_ids, extras))| Node::Smart {
+                    name,
+                    rules,
+                    materialized,
+                    source_ids,
+                    extras,
+                }
+            ),
     ];
     leaf.prop_recursive(3, 16, 4, |inner| {
-        (arb_text(), vec(inner, 0..4)).prop_map(|(name, children)| Node::Folder { name, children })
+        (arb_text(), vec(inner, 0..4), arb_node_meta()).prop_map(
+            |(name, children, (source_ids, extras))| Node::Folder {
+                name,
+                children,
+                source_ids,
+                extras,
+            },
+        )
     })
+}
+
+/// Native IDs (numeric or UUID-like) and extras for a playlist tree node.
+fn arb_node_meta() -> impl Strategy<Value = (BTreeMap<FormatId, String>, Extras)> {
+    (
+        btree_map(arb_format_id(), "[0-9]{1,6}|[0-9a-f]{8}-[0-9a-f]{4}", 0..3),
+        arb_extras(),
+    )
 }
 
 fn arb_source_info() -> impl Strategy<Value = SourceInfo> {

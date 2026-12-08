@@ -139,7 +139,7 @@ impl Library {
         ) {
             for n in nodes {
                 match n {
-                    Node::Folder { name, children } => {
+                    Node::Folder { name, children, .. } => {
                         path.push(name.clone());
                         walk(children, path, out);
                         path.pop();
@@ -243,28 +243,18 @@ mod tests {
         let mut lib = Library::default();
         let a = lib.add_track(track_at("/m/a.mp3"));
         let b = lib.add_track(track_at("/m/b.flac"));
+        let mut top = Node::playlist("Top", vec![a]);
+        top.source_ids_mut()
+            .insert(FormatId::REKORDBOX_DB, "17".into());
         lib.playlists = vec![
-            Node::Playlist {
-                name: "Top".into(),
-                entries: vec![a],
-            },
-            Node::Folder {
-                name: "F1".into(),
-                children: vec![
-                    Node::Folder {
-                        name: "F2".into(),
-                        children: vec![Node::Smart {
-                            name: "S".into(),
-                            rules: SmartRules::default(),
-                            materialized: vec![b],
-                        }],
-                    },
-                    Node::Playlist {
-                        name: "P".into(),
-                        entries: vec![b, a, b],
-                    },
+            top,
+            Node::folder(
+                "F1",
+                vec![
+                    Node::folder("F2", vec![Node::smart("S", SmartRules::default(), vec![b])]),
+                    Node::playlist("P", vec![b, a, b]),
                 ],
-            },
+            ),
         ];
         lib
     }

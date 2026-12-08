@@ -194,10 +194,18 @@
                 1,
                 0,
                 1
-              ]
+              ],
+              "source_ids": {
+                "rekordbox-xml": "4021"
+              },
+              "extras": {
+                "rekordbox.key_type": 0
+              }
             }
           }
-        ]
+        ],
+        "source_ids": {},
+        "extras": {}
       }
     },
     {
@@ -230,7 +238,9 @@
         },
         "materialized": [
           0
-        ]
+        ],
+        "source_ids": {},
+        "extras": {}
       }
     }
   ],
