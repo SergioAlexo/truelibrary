@@ -231,7 +231,6 @@ impl Library {
 mod tests {
     use super::*;
     use crate::{BeatGrid, Cue, GridMarker, Ms, SmartRules};
-    use std::collections::BTreeMap;
 
     fn track_at(path: &str) -> Track {
         let mut t = Track::default();
@@ -244,38 +243,18 @@ mod tests {
         let mut lib = Library::default();
         let a = lib.add_track(track_at("/m/a.mp3"));
         let b = lib.add_track(track_at("/m/b.flac"));
+        let mut top = Node::playlist("Top", vec![a]);
+        top.source_ids_mut()
+            .insert(FormatId::REKORDBOX_DB, "17".into());
         lib.playlists = vec![
-            Node::Playlist {
-                name: "Top".into(),
-                entries: vec![a],
-                source_ids: BTreeMap::from([(FormatId::REKORDBOX_DB, "17".into())]),
-                extras: Extras::new(),
-            },
-            Node::Folder {
-                name: "F1".into(),
-                children: vec![
-                    Node::Folder {
-                        name: "F2".into(),
-                        children: vec![Node::Smart {
-                            name: "S".into(),
-                            rules: SmartRules::default(),
-                            materialized: vec![b],
-                            source_ids: BTreeMap::new(),
-                            extras: Extras::new(),
-                        }],
-                        source_ids: BTreeMap::new(),
-                        extras: Extras::new(),
-                    },
-                    Node::Playlist {
-                        name: "P".into(),
-                        entries: vec![b, a, b],
-                        source_ids: BTreeMap::new(),
-                        extras: Extras::new(),
-                    },
+            top,
+            Node::folder(
+                "F1",
+                vec![
+                    Node::folder("F2", vec![Node::smart("S", SmartRules::default(), vec![b])]),
+                    Node::playlist("P", vec![b, a, b]),
                 ],
-                source_ids: BTreeMap::new(),
-                extras: Extras::new(),
-            },
+            ),
         ];
         lib
     }

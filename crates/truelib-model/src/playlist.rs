@@ -58,6 +58,38 @@ pub enum Node {
 }
 
 impl Node {
+    /// A folder with the given children and empty `source_ids` / `extras`.
+    pub fn folder(name: impl Into<String>, children: Vec<Node>) -> Node {
+        Node::Folder {
+            name: name.into(),
+            children,
+            source_ids: BTreeMap::new(),
+            extras: Extras::new(),
+        }
+    }
+
+    /// A static playlist with the given entries and empty `source_ids` / `extras`.
+    pub fn playlist(name: impl Into<String>, entries: Vec<TrackId>) -> Node {
+        Node::Playlist {
+            name: name.into(),
+            entries,
+            source_ids: BTreeMap::new(),
+            extras: Extras::new(),
+        }
+    }
+
+    /// A smart playlist with the given rules and materialized tracks, and empty
+    /// `source_ids` / `extras`.
+    pub fn smart(name: impl Into<String>, rules: SmartRules, materialized: Vec<TrackId>) -> Node {
+        Node::Smart {
+            name: name.into(),
+            rules,
+            materialized,
+            source_ids: BTreeMap::new(),
+            extras: Extras::new(),
+        }
+    }
+
     /// The node's name.
     pub fn name(&self) -> &str {
         match self {
@@ -239,25 +271,9 @@ mod tests {
 
     #[test]
     fn node_helpers() {
-        let p = Node::Playlist {
-            name: "A".into(),
-            entries: vec![TrackId(1), TrackId(1)],
-            source_ids: BTreeMap::new(),
-            extras: Extras::new(),
-        };
-        let s = Node::Smart {
-            name: "S".into(),
-            rules: SmartRules::default(),
-            materialized: vec![TrackId(2)],
-            source_ids: BTreeMap::new(),
-            extras: Extras::new(),
-        };
-        let f = Node::Folder {
-            name: "F".into(),
-            children: vec![p.clone(), s.clone()],
-            source_ids: BTreeMap::new(),
-            extras: Extras::new(),
-        };
+        let p = Node::playlist("A", vec![TrackId(1), TrackId(1)]);
+        let s = Node::smart("S", SmartRules::default(), vec![TrackId(2)]);
+        let f = Node::folder("F", vec![p.clone(), s.clone()]);
         assert_eq!(p.name(), "A");
         assert_eq!(f.name(), "F");
         assert!(f.is_folder() && !p.is_folder());
@@ -268,27 +284,45 @@ mod tests {
     }
 
     #[test]
-    fn node_accessors_mut() {
-        for mut n in [
-            Node::Folder {
-                name: "F".into(),
-                children: vec![],
-                source_ids: BTreeMap::new(),
-                extras: Extras::new(),
-            },
+    fn constructors_match_literals() {
+        let p = Node::playlist(String::from("P"), vec![TrackId(3)]);
+        assert_eq!(
+            p,
             Node::Playlist {
                 name: "P".into(),
-                entries: vec![],
+                entries: vec![TrackId(3)],
                 source_ids: BTreeMap::new(),
                 extras: Extras::new(),
-            },
+            }
+        );
+        let s = Node::smart("S", SmartRules::default(), vec![TrackId(4)]);
+        assert_eq!(
+            s,
             Node::Smart {
                 name: "S".into(),
                 rules: SmartRules::default(),
-                materialized: vec![],
+                materialized: vec![TrackId(4)],
                 source_ids: BTreeMap::new(),
                 extras: Extras::new(),
-            },
+            }
+        );
+        assert_eq!(
+            Node::folder("F", vec![p.clone(), s.clone()]),
+            Node::Folder {
+                name: "F".into(),
+                children: vec![p, s],
+                source_ids: BTreeMap::new(),
+                extras: Extras::new(),
+            }
+        );
+    }
+
+    #[test]
+    fn node_accessors_mut() {
+        for mut n in [
+            Node::folder("F", vec![]),
+            Node::playlist("P", vec![]),
+            Node::smart("S", SmartRules::default(), vec![]),
         ] {
             *n.name_mut() = "renamed".into();
             n.source_ids_mut()

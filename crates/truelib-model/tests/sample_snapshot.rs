@@ -124,9 +124,9 @@ fn sample() -> Library {
     });
 
     lib.playlists = vec![
-        Node::Folder {
-            name: "Gigs".into(),
-            children: vec![Node::Playlist {
+        Node::folder(
+            "Gigs",
+            vec![Node::Playlist {
                 name: "Friday".into(),
                 entries: vec![b, a, b],
                 source_ids: BTreeMap::from([(FormatId::REKORDBOX_XML, "4021".into())]),
@@ -135,12 +135,10 @@ fn sample() -> Library {
                     serde_json::Value::from(0),
                 )]),
             }],
-            source_ids: BTreeMap::new(),
-            extras: Extras::new(),
-        },
-        Node::Smart {
-            name: "Fast minor".into(),
-            rules: SmartRules {
+        ),
+        Node::smart(
+            "Fast minor",
+            SmartRules {
                 canonical: Some(RuleSet {
                     match_all: true,
                     rules: vec![
@@ -158,10 +156,8 @@ fn sample() -> Library {
                 }),
                 native: None,
             },
-            materialized: vec![a],
-            source_ids: BTreeMap::new(),
-            extras: Extras::new(),
-        },
+            vec![a],
+        ),
     ];
     lib
 }
