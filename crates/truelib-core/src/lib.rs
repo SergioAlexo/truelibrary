@@ -18,6 +18,7 @@
 mod caps;
 mod error;
 mod format;
+pub mod io;
 mod location;
 mod options;
 mod registry;
