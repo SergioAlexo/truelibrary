@@ -3,7 +3,7 @@
 | ID | State | Branch | Agent notes |
 |---|---|---|---|
 | T00 | merged | task/T00-scaffold | workspace scaffold, all crates as stubs |
-| T01 | review | task/T01-model | canonical model + key/colour/grid helpers, proptest strategies |
+| T01 | merged | task/T01-model | canonical model + key/colour/grid helpers, proptest strategies |
 | T02–T28 | todo | | |
 
 States: todo · in progress · review · merged · blocked
