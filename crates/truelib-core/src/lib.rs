@@ -33,7 +33,7 @@ pub use truelib_model as model;
 pub use caps::{
     Capabilities, ColorSupport, CueKindTag, GridSupport, Limit, LoopSupport, WriteMode,
 };
-pub use error::{BoxError, DjxError, Result};
+pub use error::{BoxError, Result, TruelibError};
 pub use format::Format;
 pub use location::{Location, LocationKind};
 pub use options::{CuePolicy, ReadOptions, WriteOptions};

@@ -220,6 +220,9 @@ pub enum WriteMode {
     Create,
     /// Modify an existing library in place. Must preserve rows/attributes not in the model.
     Upsert,
+    /// Like [`WriteMode::Upsert`], but may delete tracks, cues and playlists that are not in
+    /// the source (`--mode replace`).
+    Replace,
 }
 
 #[cfg(test)]
@@ -262,6 +265,13 @@ mod tests {
         assert!(!caps.supports_cue_kind(CueKindTag::Loop));
         assert!(caps.supports_write_mode(WriteMode::Create));
         assert!(!caps.supports_write_mode(WriteMode::Upsert));
+        assert!(!caps.supports_write_mode(WriteMode::Replace));
+        let db = Capabilities {
+            write_modes: &[WriteMode::Upsert, WriteMode::Replace],
+            ..Capabilities::NONE
+        };
+        assert!(db.supports_write_mode(WriteMode::Replace));
+        assert!(!db.supports_write_mode(WriteMode::Create));
         assert!(!Capabilities::default().has_cues());
     }
 }

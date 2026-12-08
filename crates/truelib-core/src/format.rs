@@ -5,7 +5,7 @@ use std::path::PathBuf;
 use truelib_model::{Codec, FormatId, Library};
 
 use crate::{
-    Capabilities, DjxError, Location, ReadOptions, TimingFrame, WriteOptions, WriteReport,
+    Capabilities, Location, ReadOptions, TimingFrame, TruelibError, WriteOptions, WriteReport,
 };
 
 /// A DJ library or playlist format.
@@ -29,7 +29,7 @@ pub trait Format: Send + Sync {
     fn detect(&self) -> Vec<Location>;
 
     /// Reads a library.
-    fn read(&self, loc: &Location, opts: &ReadOptions) -> Result<Library, DjxError>;
+    fn read(&self, loc: &Location, opts: &ReadOptions) -> Result<Library, TruelibError>;
 
     /// Every file [`write`](Format::write) would modify for this library and location, so the
     /// pipeline can back them up first. Serato returns the audio files.
@@ -41,7 +41,7 @@ pub trait Format: Send + Sync {
         lib: &Library,
         loc: &Location,
         opts: &WriteOptions,
-    ) -> Result<WriteReport, DjxError>;
+    ) -> Result<WriteReport, TruelibError>;
 
     /// The timing frame this format's positions use for a codec (see [`TimingFrame`]).
     /// Defaults to [`TimingFrame::Gapless`].

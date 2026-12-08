@@ -176,9 +176,9 @@ pub trait Format: Send + Sync {
     fn display_name(&self) -> &'static str;
     fn capabilities(&self) -> &Capabilities;
     fn detect(&self) -> Vec<Location>;              // default install/library locations on this OS
-    fn read(&self, loc: &Location, opts: &ReadOptions) -> Result<Library, DjxError>;
+    fn read(&self, loc: &Location, opts: &ReadOptions) -> Result<Library, TruelibError>;
     fn files_touched(&self, lib: &Library, loc: &Location) -> Vec<PathBuf>; // for backups (Serato returns audio files)
-    fn write(&self, lib: &Library, loc: &Location, opts: &WriteOptions) -> Result<WriteReport, DjxError>;
+    fn write(&self, lib: &Library, loc: &Location, opts: &WriteOptions) -> Result<WriteReport, TruelibError>;
     fn timing_frame(&self, codec: Codec) -> TimingFrame { TimingFrame::Gapless }
 }
 
@@ -197,12 +197,13 @@ pub struct Capabilities {
     pub folders: bool, pub smart_playlists: bool,
     pub writes_audio_files: bool,        // true for Serato
     pub requires_app_closed: bool,       // DB formats
-    pub write_modes: &'static [WriteMode], // Create | Upsert
+    pub write_modes: &'static [WriteMode], // Create | Upsert | Replace
 }
 
 pub enum WriteMode {
     Create,   // produce a fresh library file (XML exports, playlists)
     Upsert,   // modify an existing library in place; MUST preserve rows/attributes not in the model
+    Replace,  // like Upsert, but may delete tracks, cues and playlists that are not in the source
 }
 ```
 

@@ -64,7 +64,7 @@ impl std::fmt::Debug for Registry {
 mod tests {
     use super::*;
     use crate::{
-        Capabilities, CueKindTag, DjxError, GridSupport, Limit, ReadOptions, TimingFrame,
+        Capabilities, CueKindTag, GridSupport, Limit, ReadOptions, TimingFrame, TruelibError,
         WriteMode, WriteOptions, WriteReport,
     };
     use std::path::PathBuf;
@@ -110,14 +110,14 @@ mod tests {
         fn detect(&self) -> Vec<Location> {
             vec![Location::file(format!("/dummy/{}.lib", self.id)).with_label("default")]
         }
-        fn read(&self, loc: &Location, _opts: &ReadOptions) -> Result<Library, DjxError> {
+        fn read(&self, loc: &Location, _opts: &ReadOptions) -> Result<Library, TruelibError> {
             let guard = self
                 .stored
                 .lock()
-                .map_err(|_| DjxError::Other("poisoned".into()))?;
+                .map_err(|_| TruelibError::Other("poisoned".into()))?;
             let mut lib = guard
                 .clone()
-                .ok_or_else(|| DjxError::NotFound(loc.path.display().to_string()))?;
+                .ok_or_else(|| TruelibError::NotFound(loc.path.display().to_string()))?;
             lib.source = SourceInfo {
                 format: Some(self.id()),
                 path: Some(loc.path.clone()),
@@ -133,7 +133,7 @@ mod tests {
             lib: &Library,
             loc: &Location,
             opts: &WriteOptions,
-        ) -> Result<WriteReport, DjxError> {
+        ) -> Result<WriteReport, TruelibError> {
             let mut report = WriteReport {
                 files_written: vec![loc.path.clone()],
                 tracks_written: lib.tracks.len(),
@@ -144,7 +144,7 @@ mod tests {
                 *self
                     .stored
                     .lock()
-                    .map_err(|_| DjxError::Other("poisoned".into()))? = Some(lib.clone());
+                    .map_err(|_| TruelibError::Other("poisoned".into()))? = Some(lib.clone());
             } else {
                 report.files_written.clear();
             }
@@ -196,7 +196,7 @@ mod tests {
         let loc = Location::file("/dummy/out.lib");
         assert!(matches!(
             f.read(&loc, &ReadOptions::default()),
-            Err(DjxError::NotFound(_))
+            Err(TruelibError::NotFound(_))
         ));
 
         let mut lib = Library::default();

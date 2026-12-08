@@ -10,10 +10,10 @@ pub type BoxError = Box<dyn std::error::Error + Send + Sync + 'static>;
 /// Error returned by format readers/writers and the pipeline.
 ///
 /// Back-end errors (SQLite, XML) are boxed so this crate does not depend on those crates:
-/// `DjxError::Sqlite(e.into())` works for any `std::error::Error + Send + Sync` and for
+/// `TruelibError::Sqlite(e.into())` works for any `std::error::Error + Send + Sync` and for
 /// `String`/`&str` messages.
 #[derive(Debug, thiserror::Error)]
-pub enum DjxError {
+pub enum TruelibError {
     /// File system or other I/O failure.
     #[error("I/O error: {0}")]
     Io(#[from] std::io::Error),
@@ -74,10 +74,10 @@ fn fmt_line(line: &Option<usize>) -> String {
     line.map(|l| format!(" at line {l}")).unwrap_or_default()
 }
 
-impl DjxError {
-    /// A [`DjxError::Parse`] without file or line information.
-    pub fn parse(format: FormatId, msg: impl Into<String>) -> DjxError {
-        DjxError::Parse {
+impl TruelibError {
+    /// A [`TruelibError::Parse`] without file or line information.
+    pub fn parse(format: FormatId, msg: impl Into<String>) -> TruelibError {
+        TruelibError::Parse {
             format,
             file: None,
             line: None,
@@ -86,8 +86,8 @@ impl DjxError {
     }
 }
 
-/// `Result` with [`DjxError`].
-pub type Result<T> = std::result::Result<T, DjxError>;
+/// `Result` with [`TruelibError`].
+pub type Result<T> = std::result::Result<T, TruelibError>;
 
 #[cfg(test)]
 mod tests {
@@ -95,7 +95,7 @@ mod tests {
 
     #[test]
     fn display_messages() {
-        let e = DjxError::Parse {
+        let e = TruelibError::Parse {
             format: FormatId::TRAKTOR,
             file: Some(PathBuf::from("collection.nml")),
             line: Some(12),
@@ -106,20 +106,20 @@ mod tests {
             "traktor: parse error in collection.nml at line 12: bad attribute"
         );
         assert_eq!(
-            DjxError::parse(FormatId::M3U, "empty").to_string(),
+            TruelibError::parse(FormatId::M3U, "empty").to_string(),
             "m3u: parse error: empty"
         );
         assert_eq!(
-            DjxError::Sqlite("locked".into()).to_string(),
+            TruelibError::Sqlite("locked".into()).to_string(),
             "SQLite error: locked"
         );
-        let io: DjxError = std::io::Error::other("boom").into();
-        assert!(matches!(io, DjxError::Io(_)));
+        let io: TruelibError = std::io::Error::other("boom").into();
+        assert!(matches!(io, TruelibError::Io(_)));
     }
 
     #[test]
     fn is_send_sync() {
         fn check<T: Send + Sync + 'static>() {}
-        check::<DjxError>();
+        check::<TruelibError>();
     }
 }

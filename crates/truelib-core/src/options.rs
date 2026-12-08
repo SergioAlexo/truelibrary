@@ -65,3 +65,24 @@ impl Default for WriteOptions {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn write_options_serde_round_trip_with_replace() {
+        let opts = WriteOptions {
+            mode: WriteMode::Replace,
+            cue_policy: CuePolicy::FillEmpty,
+            path_map: vec![("D:/Music".into(), "/Volumes/USB/Music".into())],
+            ..WriteOptions::default()
+        };
+        let json = serde_json::to_string(&opts).expect("serialize");
+        assert!(json.contains("\"Replace\""), "{json}");
+        let back: WriteOptions = serde_json::from_str(&json).expect("deserialize");
+        assert_eq!(back, opts);
+        assert_eq!(WriteOptions::default().mode, WriteMode::Create);
+        assert!(ReadOptions::default().include_unreferenced_tracks);
+    }
+}

@@ -13,6 +13,9 @@ truelib-model = { path = "../truelib-model" }
 serde = { workspace = true }
 thiserror = { workspace = true }
 
+[dev-dependencies]
+serde_json = { workspace = true }
+
 [features]
 # Exposes `truelib_core::test_support` (library comparison under capabilities) for format
 # crates' round-trip tests. Enable it from a format crate's [dev-dependencies].
