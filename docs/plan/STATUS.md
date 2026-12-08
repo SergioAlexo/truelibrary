@@ -2,7 +2,7 @@
 
 | ID | State | Branch | Agent notes |
 |---|---|---|---|
-| T00 | review | task/T00-scaffold | workspace scaffold, all crates as stubs |
+| T00 | merged | task/T00-scaffold | workspace scaffold, all crates as stubs |
 | T01–T28 | todo | | |
 
 States: todo · in progress · review · merged · blocked
