@@ -9,4 +9,5 @@ repository.workspace = true
 authors.workspace = true
 
 [dependencies]
+truelib-core = { path = "../../truelib-core" }
 
