@@ -8,6 +8,7 @@
 | T02 | merged | task/T02-core | Format trait, registry, caps, TruelibError, reports, TimingFrame, test_support; formats() stubs in every format crate |
 | T05 | merged | task/T05-paths | CanonicalPath, per-app encoders (rekordbox/iTunes/Traktor/Serato/VDJ/Engine/Mixxx/M3U/PLS/XSPF), PathMap, TrackMatcher, FsCache |
 | T04 | merged | task/T04-timing | probe (MP3 Xing/LAME/VBRI, MP4 iTunSMPB/elst, symphonia for the rest), to/from_canonical, timing.toml table (all Gapless), ProbeCache |
+| T17 | review | task/T17-djay-research | djay decision doc, TSAF codec, experimental MediaLibrary.db reader (feature djay-experimental), write via rekordbox XML import, T23 brief |
 | T03–T28 | todo | | |
 
 States: todo · in progress · review · merged · blocked
@@ -84,3 +85,11 @@ Not done / limitations: no T03 fixture MP3s yet; real encoder files should be ad
 Open questions: (1) Should warnings use a dedicated `LossKind` (e.g. `TimingUncertain`) instead of `FieldUnsupported("timing")`? (2) Should an AAC-priming frame (`AacPrimingIncluded`) exist for apps that do not trim AAC priming? T26 will tell.
 Requests: none now; (1)/(2) above would be truelib-core changes if wanted.
 How to try it: cargo test -p truelib-timing
+
+### T17: djay Pro research spike (2026-12-09)
+Done: `docs/formats/djay.md` (locations per OS, YapDatabase `database2` + TSAF blobs, collections, field mapping, units, import-route evidence, why direct DB write is rejected, fixtures wanted, sources). Decision: **write** = rekordbox XML for djay's External apps import (djay 5.3/5.4+, imports playlists, cues, loops; grids not imported); **read** = experimental. `truelib-fmt-djay`: `tsaf` (clean-room TSAF parser/serializer), `reader` (feature `djay-experimental`; copies db+wal+shm to a temp dir, reads tracks, locations, BPM, cues/loops, play count, manual grid anchor, heuristic playlists, reports skipped records in `extras["djay.read_warnings"]`), `Djay` format (conservative caps, `detect()`, write delegates to `rekordbox-xml` via `truelib_fmt_rekordbox::xml::formats()` and errors clearly until T10 lands; refuses targets inside djay's library, non-.xml targets and non-Create modes; `IMPORT_INSTRUCTIONS`). T23 brief rewritten. Merged main (T04/T05) cleanly.
+Tests: default build: TSAF unit tests, URL decoding, registry/refusal tests, proptest round-trip and mutation-no-panic. With `--all-features`: 4 synthetic-DB reader tests incl. an insta snapshot, read-only guarantee (db bytes unchanged, no -wal created), empty and missing db. fmt, clippy `--all-targets` (with and without `--all-features`, `-D warnings`) and `cargo test --workspace --all-features` pass.
+Not done / limitations: nothing verified against a real djay library; fixtures are built from public descriptions, so tests prove self-consistency only. Playlist structure, `keySignatureIndex` mapping, colour palette, loop storage and the `0x14` tag are unknown (djay.md "Unknowns"). Real beat grids live in `.djayMetadata` (bplist) and are not read. `url.rs` is a local helper (TODO: truelib_paths); timing uses the Gapless frame (TODO: truelib_timing/T26). New deps changed Cargo.lock.
+Open questions: does External apps read rekordbox XML or master.db (test in H4)? Are MP3 cues offset in djay (T26)? Is direct DB write wanted at all (recommended no)?
+Requests: (1) truelib-core: optional `WriteReport.notes: Vec<String>` for user instructions after an import-route write, or the CLI prints `truelib_fmt_djay::IMPORT_INSTRUCTIONS`. (2) T07: the verify step must skip or re-read as `rekordbox-xml` for `djay` writes. (3) THIRD_PARTY.md: attribution for facts from djay-pro-autohotcue (MIT), djay-connect (MIT), djtools (Apache-2.0); no code was copied. (4) HUMAN H2: djay fixtures listed in djay.md "Unknowns".
+How to try it: cargo test -p truelib-fmt-djay --all-features; after T10: truelib convert --from <fmt> --to djay=~/Music/truelib-for-djay.xml, then djay External apps > rekordbox > Configure.
