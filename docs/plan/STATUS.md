@@ -12,7 +12,7 @@
 | T03 | merged | task/T03-fixtures | click/tempo/normal audio (WAV, AIFF, FLAC, MP3 x3, M4A) + ground truth + manifest, gen-fixtures tool, synthetic libraries; fixture_copy NOT done (see Requests) |
 | T17 | merged | task/T17-djay-research | djay decision doc, TSAF codec, experimental MediaLibrary.db reader (feature djay-experimental), write via rekordbox XML import, T23 brief |
 | T07 | merged | task/T07-pipeline | pipeline + backup/restore + safety + verify; core::io (atomic_write, with_sqlite_tx); fit seam still local (T06) |
-| T07b | review | task/T07b-integrate | pipeline uses real truelib-transform; core: Cancelled, notes, new LossKinds, fixture_copy |
+| T07b | merged | task/T07b-integrate | pipeline uses real truelib-transform; core: Cancelled, notes, new LossKinds, fixture_copy |
 | T03–T28 | todo | | |
 
 States: todo · in progress · review · merged · blocked
