@@ -1,87 +1,21 @@
-//! Integration seam to truelib-paths (T05) and truelib-transform (T06).
+//! Integration seam to truelib-paths (T05, integrated) and truelib-transform (T06).
 //!
-//! Those crates were written in parallel with this one. Everything the pipeline needs from
-//! them goes through this module, with a small local implementation, so integrating them is
-//! a swap confined to this file:
-//!
-//! - [`PathMap`] → `truelib_paths::PathMap` (prefix rewrites, `exists_cached`).
-//! - [`match_tracks`] → `truelib_paths::TrackMatcher` (path, mapped path, name + size,
-//!   artist + title + duration; ambiguous matches are never merged).
-//! - [`fit`], [`FitPolicy`], [`LossSummary`] → `truelib_transform::{fit, FitPolicy,
-//!   LossSummary}`.
-//!
-//! The local versions are deliberately minimal: exact-path matching only, and a fit that
-//! enforces only the basic capability limits.
+//! Path mapping and track matching come from `truelib-paths`. truelib-transform was written
+//! in parallel and is not integrated yet: [`fit`], [`FitPolicy`] and [`LossSummary`] are
+//! small local stand-ins. To integrate T06, delete them and re-export
+//! `truelib_transform::{fit, FitPolicy, LossSummary}` here (the call site is
+//! `seams::fit(&lib, caps, &policy) -> (Library, Vec<Loss>)`).
 
-use std::collections::{BTreeSet, HashMap};
-use std::path::{Path, PathBuf};
+use std::collections::BTreeSet;
 
 use serde::{Deserialize, Serialize};
-use truelib_core::{Capabilities, ColorSupport, CueKindTag, GridSupport, Limit, Loss, LossKind};
+use truelib_core::{
+    Capabilities, ColorSupport, CueKindTag, GridSupport, Limit, Loss, LossKind, TruelibError,
+};
 use truelib_model::{Library, Node, TrackId};
 
 // ---------------------------------------------------------------------------------------
-// Path map (T05: truelib_paths::PathMap)
-// ---------------------------------------------------------------------------------------
-
-/// Ordered `--map-path FROM=TO` prefix rewrites; the first matching rule wins.
-/// Case-insensitive and separator-agnostic on Windows.
-#[derive(Debug, Clone, Default)]
-pub(crate) struct PathMap {
-    rules: Vec<(String, String)>,
-}
-
-impl PathMap {
-    pub(crate) fn new(rules: &[(String, String)]) -> PathMap {
-        PathMap {
-            rules: rules.to_vec(),
-        }
-    }
-
-    /// The rewritten path, or `None` if no rule applies.
-    pub(crate) fn apply(&self, path: &Path) -> Option<PathBuf> {
-        let s = path.to_string_lossy();
-        for (from, to) in &self.rules {
-            if from.is_empty() {
-                continue;
-            }
-            if let Some(rest) = strip_prefix(&s, from) {
-                let boundary =
-                    rest.is_empty() || rest.starts_with(['/', '\\']) || from.ends_with(['/', '\\']);
-                if boundary {
-                    return Some(PathBuf::from(format!("{to}{rest}")));
-                }
-            }
-        }
-        None
-    }
-}
-
-fn strip_prefix<'a>(s: &'a str, prefix: &str) -> Option<&'a str> {
-    if cfg!(windows) {
-        let norm = |c: char| {
-            if c == '\\' {
-                '/'
-            } else {
-                c.to_ascii_lowercase()
-            }
-        };
-        let mut it = s.char_indices();
-        for pc in prefix.chars() {
-            let (_, sc) = it.next()?;
-            if norm(sc) != norm(pc) {
-                return None;
-            }
-        }
-        let idx = it.next().map(|(i, _)| i).unwrap_or(s.len());
-        Some(&s[idx..])
-    } else {
-        s.strip_prefix(prefix)
-    }
-}
-
-// ---------------------------------------------------------------------------------------
-// Track matching (T05: truelib_paths::TrackMatcher)
+// Paths and matching (truelib-paths)
 // ---------------------------------------------------------------------------------------
 
 /// Source → target track matches.
@@ -94,28 +28,36 @@ pub(crate) struct Matches {
     pub(crate) ambiguous: Vec<(TrackId, Vec<TrackId>)>,
 }
 
-/// Matches source tracks to target tracks by exact canonical path (paths are already
-/// mapped). Several target tracks with the same path make the match ambiguous.
+/// Parses `--map-path` rules (`(from, to)` pairs) into a [`truelib_paths::PathMap`].
+pub(crate) fn build_path_map(
+    rules: &[(String, String)],
+) -> Result<truelib_paths::PathMap, TruelibError> {
+    let args: Vec<String> = rules.iter().map(|(f, t)| format!("{f}={t}")).collect();
+    truelib_paths::PathMap::from_args(args)
+        .map_err(|e| TruelibError::Other(format!("bad --map-path rule: {e}")))
+}
+
+/// Matches source tracks to target tracks with [`truelib_paths::TrackMatcher`] (path, name +
+/// size, artist + title + duration). The source paths are already mapped.
 pub(crate) fn match_tracks(source: &Library, target: &Library) -> Matches {
-    let mut by_path: HashMap<&Path, Vec<TrackId>> = HashMap::new();
-    for t in &target.tracks {
-        by_path
-            .entry(t.location.path.as_path())
-            .or_default()
-            .push(t.id);
+    let fs = truelib_paths::FsCache::new();
+    let report = truelib_paths::TrackMatcher::new()
+        .with_fs_cache(&fs)
+        .match_libraries(source, target);
+    let by_source = source
+        .tracks
+        .iter()
+        .map(|t| report.target_of(t.id))
+        .collect();
+    let ambiguous = report
+        .ambiguous
+        .iter()
+        .map(|a| (a.source, a.candidates.clone()))
+        .collect();
+    Matches {
+        by_source,
+        ambiguous,
     }
-    let mut m = Matches::default();
-    for s in &source.tracks {
-        match by_path.get(s.location.path.as_path()).map(Vec::as_slice) {
-            Some([one]) => m.by_source.push(Some(*one)),
-            Some(many) if many.len() > 1 => {
-                m.ambiguous.push((s.id, many.to_vec()));
-                m.by_source.push(None);
-            }
-            _ => m.by_source.push(None),
-        }
-    }
-    m
 }
 
 // ---------------------------------------------------------------------------------------
@@ -325,35 +267,8 @@ fn flatten(nodes: Vec<Node>, prefix: &str, out: &mut Vec<Node>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::path::PathBuf;
     use truelib_model::{Cue, CueKind, Ms, SmartRules, Track};
-
-    #[test]
-    fn path_map_first_rule_wins_and_respects_boundaries() {
-        let m = PathMap::new(&[
-            ("/Music/Old".into(), "/Volumes/X".into()),
-            ("/Music".into(), "/M".into()),
-        ]);
-        assert_eq!(
-            m.apply(Path::new("/Music/Old/a.mp3")),
-            Some(PathBuf::from("/Volumes/X/a.mp3"))
-        );
-        assert_eq!(
-            m.apply(Path::new("/Music/b.mp3")),
-            Some(PathBuf::from("/M/b.mp3"))
-        );
-        assert_eq!(m.apply(Path::new("/Musical/c.mp3")), None);
-        assert_eq!(m.apply(Path::new("/Other/c.mp3")), None);
-    }
-
-    #[cfg(windows)]
-    #[test]
-    fn path_map_is_case_and_separator_insensitive_on_windows() {
-        let m = PathMap::new(&[("d:/music".into(), "E:\\Tunes".into())]);
-        assert_eq!(
-            m.apply(Path::new("D:\\Music\\a.mp3")),
-            Some(PathBuf::from("E:\\Tunes\\a.mp3"))
-        );
-    }
 
     fn track(path: &str) -> Track {
         let mut t = Track::default();

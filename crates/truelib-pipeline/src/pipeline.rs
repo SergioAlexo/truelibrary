@@ -16,7 +16,7 @@ use crate::plan::Plan;
 use crate::progress::{CancelToken, Progress, Stage};
 use crate::request::ConvertRequest;
 use crate::safety::{running_app, ProcessLister, SystemProcessLister};
-use crate::seams::{self, LossSummary, PathMap};
+use crate::seams::{self, LossSummary};
 use crate::select::select_playlists;
 
 /// How many missing audio files are named in the warning before "... and N more".
@@ -258,19 +258,17 @@ impl Pipeline {
         progress: &dyn Progress,
         warnings: &mut Vec<String>,
     ) -> Result<(), TruelibError> {
-        let map = PathMap::new(rules);
-        let mut missing = Vec::new();
-        for t in &mut lib.tracks {
-            self.cancel.check()?;
-            if let Some(p) = map.apply(&t.location.path) {
-                t.location.original = p.display().to_string();
-                t.location.path = p;
-            }
-            if !t.location.path.as_os_str().is_empty() && !t.location.path.exists() {
-                missing.push(t.location.path.display().to_string());
-            }
-            progress.inc(1);
-        }
+        let map = seams::build_path_map(rules)?;
+        self.cancel.check()?;
+        let fs = truelib_paths::FsCache::new();
+        let report = map.apply_to_library(lib, &fs);
+        progress.inc(lib.tracks.len() as u64);
+        let missing: Vec<String> = report
+            .mapped_missing
+            .iter()
+            .chain(&report.unmapped_missing)
+            .map(|m| m.path.to_path_buf().display().to_string())
+            .collect();
         if !missing.is_empty() {
             let mut msg = format!("{} audio file(s) not found:", missing.len());
             for m in missing.iter().take(MISSING_LISTED) {

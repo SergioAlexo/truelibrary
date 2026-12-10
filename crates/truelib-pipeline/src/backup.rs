@@ -434,7 +434,7 @@ mod tests {
         assert_eq!(m.files[0].size, Some(10));
         assert!(m.files[2].stored.is_none());
         let m2 = store
-            .create(&FormatId::SERATO, &[a.clone()])
+            .create(&FormatId::SERATO, std::slice::from_ref(&a))
             .expect("backup 2");
         assert_ne!(m.id, m2.id);
         assert_eq!(store.list().expect("list").len(), 2);
@@ -457,7 +457,7 @@ mod tests {
         fs::write(&a, b"original").expect("write");
         let store = BackupStore::new(tmp.path().join("backups"));
         let m = store
-            .create(&FormatId::TRAKTOR, &[a.clone()])
+            .create(&FormatId::TRAKTOR, std::slice::from_ref(&a))
             .expect("backup");
         let stored = store
             .root()
