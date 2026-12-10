@@ -10,4 +10,28 @@ authors.workspace = true
 
 [dependencies]
 truelib-core = { path = "../../truelib-core" }
+# Write delegates to the rekordbox-xml writer (djay imports rekordbox XML).
+truelib-fmt-rekordbox = { path = "../truelib-fmt-rekordbox" }
+serde_json = { workspace = true, optional = true }
+rusqlite = { workspace = true, optional = true }
+tempfile = { workspace = true, optional = true }
+percent-encoding = { workspace = true, optional = true }
+chrono = { workspace = true, optional = true }
 
+[features]
+# Experimental read-only MediaLibrary.db reader (copy-on-read; never writes djay's DB).
+djay-experimental = [
+    "dep:serde_json",
+    "dep:rusqlite",
+    "dep:tempfile",
+    "dep:percent-encoding",
+    "dep:chrono",
+]
+
+[dev-dependencies]
+truelib-core = { path = "../../truelib-core", features = ["test-support"] }
+rusqlite = { workspace = true }
+tempfile = { workspace = true }
+serde_json = { workspace = true }
+insta = { workspace = true }
+proptest = { workspace = true }

@@ -1,0 +1,247 @@
+---
+source: crates/formats/truelib-fmt-djay/tests/read_synthetic.rs
+expression: snap
+---
+{
+  "tracks": [
+    {
+      "id": 0,
+      "location": {
+        "path": "",
+        "original": "beatport:track:123",
+        "volume": null
+      },
+      "file": {
+        "size": null,
+        "mtime": null,
+        "codec": null,
+        "sample_rate": null,
+        "bitrate": null,
+        "channels": null,
+        "duration_ms": 180000.0
+      },
+      "tags": {
+        "title": "Streamed",
+        "artist": "C",
+        "album": null,
+        "album_artist": null,
+        "remixer": null,
+        "original_artist": null,
+        "composer": null,
+        "label": null,
+        "genre": null,
+        "grouping": null,
+        "comment": null,
+        "year": null,
+        "track_no": null,
+        "disc_no": null,
+        "mix_name": null,
+        "isrc": null
+      },
+      "bpm": null,
+      "key": null,
+      "rating": null,
+      "play_count": null,
+      "date_added": null,
+      "last_played": null,
+      "color": null,
+      "grid": null,
+      "cues": [],
+      "source_ids": {
+        "djay": "00000000000000000000000000000003"
+      },
+      "extras": {
+        "djay.source_uris": [
+          "beatport:track:123",
+          "spotify:track:abc"
+        ]
+      }
+    },
+    {
+      "id": 1,
+      "location": {
+        "path": "/Users/dj/Music/Café Nuit.mp3",
+        "original": "file:///Users/dj/Music/Caf%C3%A9%20Nuit.mp3",
+        "volume": null
+      },
+      "file": {
+        "size": null,
+        "mtime": null,
+        "codec": "Mp3",
+        "sample_rate": null,
+        "bitrate": null,
+        "channels": null,
+        "duration_ms": 301500.0
+      },
+      "tags": {
+        "title": "Café Nuit",
+        "artist": "Ünïcode Artist",
+        "album": null,
+        "album_artist": null,
+        "remixer": null,
+        "original_artist": null,
+        "composer": null,
+        "label": null,
+        "genre": null,
+        "grouping": null,
+        "comment": null,
+        "year": null,
+        "track_no": null,
+        "disc_no": null,
+        "mix_name": null,
+        "isrc": null
+      },
+      "bpm": 124.0,
+      "key": null,
+      "rating": null,
+      "play_count": 7,
+      "date_added": null,
+      "last_played": null,
+      "color": null,
+      "grid": {
+        "markers": [
+          {
+            "pos": 250.0,
+            "bpm": 124.0,
+            "beat_in_bar": 1
+          }
+        ]
+      },
+      "cues": [
+        {
+          "kind": "Cue",
+          "start": 500.0,
+          "end": null,
+          "slot": 0,
+          "name": "Intro",
+          "color": null,
+          "active_loop": false,
+          "locked": false
+        },
+        {
+          "kind": "Loop",
+          "start": 60250.0,
+          "end": 75500.0,
+          "slot": 4,
+          "name": null,
+          "color": null,
+          "active_loop": false,
+          "locked": false
+        }
+      ],
+      "source_ids": {
+        "djay": "0123456789abcdef0123456789abcdef"
+      },
+      "extras": {
+        "djay.color_index": 3.0,
+        "djay.is_straight_grid": true,
+        "djay.key_signature_index": 21.0,
+        "djay.non_pad_cue_points": [
+          {
+            "number": 0,
+            "time_s": 10.0
+          }
+        ]
+      }
+    },
+    {
+      "id": 2,
+      "location": {
+        "path": "D:\\Music\\Second.flac",
+        "original": "file:///D:%5CMusic%5CSecond.flac",
+        "volume": null
+      },
+      "file": {
+        "size": null,
+        "mtime": null,
+        "codec": "Flac",
+        "sample_rate": null,
+        "bitrate": null,
+        "channels": null,
+        "duration_ms": 200000.0
+      },
+      "tags": {
+        "title": "Second",
+        "artist": "B",
+        "album": null,
+        "album_artist": null,
+        "remixer": null,
+        "original_artist": null,
+        "composer": null,
+        "label": null,
+        "genre": null,
+        "grouping": null,
+        "comment": null,
+        "year": null,
+        "track_no": null,
+        "disc_no": null,
+        "mix_name": null,
+        "isrc": null
+      },
+      "bpm": null,
+      "key": null,
+      "rating": null,
+      "play_count": null,
+      "date_added": null,
+      "last_played": null,
+      "color": null,
+      "grid": null,
+      "cues": [],
+      "source_ids": {
+        "djay": "fedcba9876543210fedcba9876543210"
+      },
+      "extras": {}
+    }
+  ],
+  "playlists": [
+    {
+      "Folder": {
+        "name": "Gigs",
+        "children": [
+          {
+            "Playlist": {
+              "name": "Friday",
+              "entries": [
+                2,
+                1,
+                2
+              ],
+              "source_ids": {
+                "djay": "pl-a"
+              },
+              "extras": {
+                "djay.entries_field": "itemUUIDs"
+              }
+            }
+          }
+        ],
+        "source_ids": {
+          "djay": "pl-folder"
+        },
+        "extras": {}
+      }
+    },
+    {
+      "Playlist": {
+        "name": "Empty",
+        "entries": [],
+        "source_ids": {
+          "djay": "pl-b"
+        },
+        "extras": {}
+      }
+    }
+  ],
+  "source": {
+    "format": "djay",
+    "app_version": null,
+    "path": null,
+    "read_at": null
+  },
+  "extras": {
+    "djay.read_warnings": [
+      "mediaItemUserData/fedcba9876543210fedcba9876543210: not a TSAF blob (keyed archive or unknown), skipped",
+      "mediaItemAnalyzedData/fedcba9876543210fedcba9876543210: TSAF error at byte 8: unexpected end of data reading 8 bytes"
+    ]
+  }
+}
