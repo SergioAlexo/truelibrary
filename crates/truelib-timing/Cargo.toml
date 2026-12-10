@@ -9,4 +9,12 @@ repository.workspace = true
 authors.workspace = true
 
 [dependencies]
+truelib-model = { path = "../truelib-model" }
+truelib-core = { path = "../truelib-core" }
+serde = { workspace = true }
+symphonia = { workspace = true }
+toml = { version = "1", default-features = false, features = ["parse", "serde", "std"] }
 
+[dev-dependencies]
+tempfile = { workspace = true }
+proptest = { workspace = true }
