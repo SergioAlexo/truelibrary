@@ -14,15 +14,17 @@ serde = { workspace = true }
 thiserror = { workspace = true }
 # Optional: only for `io::with_sqlite_tx` (feature `sqlite`).
 rusqlite = { workspace = true, optional = true }
+# Optional: only for `test_support::fixture_copy` (feature `test-support`).
+tempfile = { workspace = true, optional = true }
 
 [dev-dependencies]
 serde_json = { workspace = true }
 tempfile = { workspace = true }
 
 [features]
-# Exposes `truelib_core::test_support` (library comparison under capabilities) for format
-# crates' round-trip tests. Enable it from a format crate's [dev-dependencies].
-test-support = []
+# Adds `truelib_core::test_support::fixture_copy` for format crates' tests. Enable it from a
+# format crate's [dev-dependencies].
+test-support = ["dep:tempfile"]
 # Enables `io::with_sqlite_tx` / `io::with_sqlite_tx_conn` (adds rusqlite). Enable it from
 # SQLite-based format crates.
 sqlite = ["dep:rusqlite"]

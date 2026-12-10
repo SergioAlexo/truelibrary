@@ -12,6 +12,7 @@
 | T03 | merged | task/T03-fixtures | click/tempo/normal audio (WAV, AIFF, FLAC, MP3 x3, M4A) + ground truth + manifest, gen-fixtures tool, synthetic libraries; fixture_copy NOT done (see Requests) |
 | T17 | merged | task/T17-djay-research | djay decision doc, TSAF codec, experimental MediaLibrary.db reader (feature djay-experimental), write via rekordbox XML import, T23 brief |
 | T07 | merged | task/T07-pipeline | pipeline + backup/restore + safety + verify; core::io (atomic_write, with_sqlite_tx); fit seam still local (T06) |
+| T07b | review | task/T07b-integrate | pipeline uses real truelib-transform; core: Cancelled, notes, new LossKinds, fixture_copy |
 | T03–T28 | todo | | |
 
 States: todo · in progress · review · merged · blocked
@@ -130,3 +131,10 @@ Not done / limitations: the fit step is a local stand-in. **To integrate T06:** 
 Open questions: should the pipeline auto-restore the backup when a write fails or verification finds mismatches? Should `library_diffs_under` move out of the `test-support` feature?
 Requests: truelib-core: add `TruelibError::Cancelled` and consider un-gating `library_diffs_under` (e.g. a `compare` module). Backup `restore` does not check whether the app is running; the CLI (T08) should call `running_app` first.
 How to try it: cargo test -p truelib-pipeline
+
+### T07b: integrate T06 into the pipeline + core follow-ups (2026-12-09)
+Done: (1) the pipeline's local fit/FitPolicy/LossSummary are gone; `seams.rs` re-exports `truelib_transform::{fit, FitPolicy, LossSummary}` (`LossSummary::new`). (2) `TruelibError::Cancelled`, used for cancellation. (3) `LossKind::MemoryCueDropped` and `LossKind::CueKindConverted(String)`; truelib-transform uses them (one kind for both converted and dropped unsupported cue kinds, the detail says which); tests and `LossSummary` display updated. (4) `WriteReport::notes` (`#[serde(default)]`), passed through as `TargetOutcome::notes`. (5) `test_support::fixture_copy(rel)` (copies a dir's contents, or one file, from tests/fixtures into a fresh TempDir; tempfile optional dep behind `test-support`), tested on `synthetic`. (6) `test_support` module is no longer feature-gated and `library_diffs_under` is re-exported at the crate root; the pipeline no longer enables `test-support`. (7) THIRD_PARTY.md rows for djay-pro-autohotcue, djay-connect, djtools (facts only).
+Tests: workspace `--all-features` all pass; new: `fixture_copy` test, pipeline asserts `Cancelled` and notes pass-through. fmt, clippy `--all-features -D warnings`, rustdoc `-D warnings` (core with and without features, pipeline, transform), `cargo deny check licenses`, `cargo +1.91 check --workspace --all-targets --all-features --locked` pass.
+Not done / limitations: none. `fixture_copy` is only available with feature `test-support` (or in core's own tests).
+Open questions: none.
+Requests: none.

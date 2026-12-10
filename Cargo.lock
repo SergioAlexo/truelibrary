@@ -1193,6 +1193,7 @@ dependencies = [
  "truelib-core",
  "truelib-model",
  "truelib-paths",
+ "truelib-transform",
 ]
 
 [[package]]

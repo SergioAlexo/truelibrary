@@ -59,6 +59,10 @@ pub enum TruelibError {
     #[error("XML error: {0}")]
     Xml(#[source] BoxError),
 
+    /// The operation was cancelled by the user (Ctrl-C / cancellation token).
+    #[error("cancelled")]
+    Cancelled,
+
     /// Anything else.
     #[error("{0}")]
     Other(String),

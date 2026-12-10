@@ -4,8 +4,7 @@ use std::path::PathBuf;
 use std::time::Instant;
 
 use truelib_core::{
-    test_support::library_diffs_under, Format, Location, ReadOptions, Registry, TruelibError,
-    WriteMode,
+    library_diffs_under, Format, Location, ReadOptions, Registry, TruelibError, WriteMode,
 };
 use truelib_model::{FormatId, Library};
 
@@ -140,7 +139,7 @@ impl Pipeline {
     /// - [`TruelibError::NotFound`]: unknown format ID, or a selected playlist does not exist.
     /// - [`TruelibError::AppRunning`]: a target app is running and `force` is not set.
     /// - [`TruelibError::Other`]: the format cannot be read/written in this mode, a format
-    ///   that writes audio files was requested without `yes`, cancellation (`"cancelled"`),
+    ///   that writes audio files was requested without `yes`, cancellation ([`TruelibError::Cancelled`]),
     ///   or a failed write (the message names the backup to restore).
     /// - Any error of the source/target reader, the backup or the writer.
     pub fn convert(
@@ -364,10 +363,11 @@ impl Pipeline {
                 location: loc.clone(),
                 plan,
                 report: None,
-                losses: LossSummary::from_losses(&losses),
+                losses: LossSummary::new(&losses),
                 mismatches: Vec::new(),
                 backup: None,
                 warnings,
+                notes: Vec::new(),
                 timings,
             });
         }
@@ -391,6 +391,7 @@ impl Pipeline {
         })?;
         end(&mut timings, Stage::Write, &mut t);
         losses.extend(report.losses.iter().cloned());
+        let notes = report.notes.clone();
 
         // 10. Verify.
         let mut t = begin(progress, Stage::Verify, 0);
@@ -412,10 +413,11 @@ impl Pipeline {
             location: loc.clone(),
             plan,
             report: Some(report),
-            losses: LossSummary::from_losses(&losses),
+            losses: LossSummary::new(&losses),
             mismatches,
             backup: Some(backup.id),
             warnings,
+            notes,
             timings,
         })
     }

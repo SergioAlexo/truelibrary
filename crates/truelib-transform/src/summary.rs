@@ -70,6 +70,7 @@ impl Extend<Loss> for LossSummary {
 fn kind_name(kind: &LossKind) -> String {
     match kind {
         LossKind::FieldUnsupported(f) => format!("unsupported field ({f})"),
+        LossKind::CueKindConverted(k) => format!("{k} cue converted or dropped"),
         LossKind::TrackSkipped(r) => format!("track skipped ({r})"),
         other => format!("{other:?}"),
     }

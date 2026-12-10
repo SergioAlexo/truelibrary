@@ -47,6 +47,9 @@ pub struct TargetOutcome {
     pub backup: Option<String>,
     /// Non-fatal problems specific to this target.
     pub warnings: Vec<String>,
+    /// User-facing hints from the writer (`WriteReport::notes`), e.g. how to import the
+    /// written file into the app.
+    pub notes: Vec<String>,
     /// Time spent per stage.
     pub timings: Vec<StageTiming>,
 }

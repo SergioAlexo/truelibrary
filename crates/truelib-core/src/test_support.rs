@@ -1,4 +1,6 @@
-//! Test helpers for format crates (feature `test-support`).
+//! Test helpers for format crates. [`library_diffs_under`] and [`assert_library_eq_under`] are
+//! always available (the pipeline uses them to verify writes); `fixture_copy` needs
+//! feature `test-support`.
 //!
 //! Every format's round-trip test compares the library it wrote with the library it read
 //! back using [`assert_library_eq_under`], which only checks what the format's
@@ -369,8 +371,61 @@ fn leaf(n: &Node) -> (&[TrackId], Option<&SmartRules>) {
     }
 }
 
+/// Copies a path under the repository's `tests/fixtures` directory into a fresh temporary
+/// directory and returns it, so tests never touch (or modify) the committed fixtures.
+///
+/// `rel_path` is relative to `tests/fixtures` (`"synthetic"`, `"synthetic/m3u/playlist.m3u"`).
+/// A directory's **contents** are copied into the root of the temp dir; a file is copied
+/// into the root under its own name. The workspace root is located from this crate's
+/// `CARGO_MANIFEST_DIR`. Dropping the returned [`tempfile::TempDir`] deletes the copy.
+///
+/// # Panics
+/// If `rel_path` does not exist or cannot be copied (this is a test helper).
+#[cfg(any(test, feature = "test-support"))]
+pub fn fixture_copy(rel_path: &str) -> tempfile::TempDir {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures");
+    let src = root.join(rel_path);
+    assert!(src.exists(), "fixture not found: {}", src.display());
+    let tmp = tempfile::tempdir().expect("create temp dir");
+    if src.is_dir() {
+        copy_dir(&src, tmp.path());
+    } else {
+        let name = src.file_name().expect("fixture file name");
+        std::fs::copy(&src, tmp.path().join(name)).expect("copy fixture file");
+    }
+    tmp
+}
+
+#[cfg(any(test, feature = "test-support"))]
+fn copy_dir(src: &std::path::Path, dst: &std::path::Path) {
+    for entry in std::fs::read_dir(src).expect("read fixture dir") {
+        let entry = entry.expect("fixture dir entry");
+        let to = dst.join(entry.file_name());
+        if entry.path().is_dir() {
+            std::fs::create_dir_all(&to).expect("create dir");
+            copy_dir(&entry.path(), &to);
+        } else {
+            std::fs::copy(entry.path(), &to).expect("copy fixture file");
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn fixture_copy_copies_synthetic_into_a_temp_dir() {
+        let tmp = super::fixture_copy("synthetic");
+        assert!(tmp.path().join("m3u").join("playlist.m3u").is_file());
+        assert!(tmp.path().join("traktor").is_dir());
+        // Modifying the copy leaves the committed fixture alone.
+        std::fs::write(tmp.path().join("m3u").join("playlist.m3u"), b"x").expect("write");
+        let again = super::fixture_copy("synthetic/m3u/playlist.m3u");
+        assert_ne!(
+            std::fs::read(again.path().join("playlist.m3u")).expect("read"),
+            b"x"
+        );
+    }
+
     use super::*;
     use crate::{Limit, LoopSupport};
     use truelib_model::{GridMarker, Ms, Rgb};
