@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SYNTHETIC fixture (TrueLibrary T03); see tests/fixtures/README.md. -->
+<VirtualFolder>
+ <song path="{{FIXTURE_AUDIO}}/東京の夜.mp3" size="145600" songlength="6.000000" bpm="128.000000" key="C" artist="ДиДжей Тест" title="東京の夜" idx="0" />
+ <song path="{{FIXTURE_AUDIO}}/ünïcødé — test/Zoë Ångström - Ñandú Señor.mp3" size="145612" songlength="6.000000" bpm="120.000000" key="Am" artist="Zoë Ångström" title="Ñandú Señor" idx="1" />
+ <song path="{{FIXTURE_AUDIO}}/東京の夜.mp3" size="145600" songlength="6.000000" bpm="128.000000" key="C" artist="ДиДжей Тест" title="東京の夜" idx="2" />
+</VirtualFolder>

@@ -1,0 +1,4 @@
+# Brief-length (90 s) set from `gen-fixtures --long`: ~55 MB, regenerate locally.
+long/
+# Scratch file of the generator.
+.gen-tmp.wav

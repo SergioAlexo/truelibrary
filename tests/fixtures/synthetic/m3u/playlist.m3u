@@ -1,0 +1,7 @@
+#EXTM3U
+#EXTINF:16,TrueLibrary - click
+{{FIXTURE_AUDIO}}/click.wav
+#EXTINF:17,TrueLibrary - tempo_change
+{{FIXTURE_AUDIO}}/tempo_change.wav
+#EXTINF:6,DJ Ampersand & Friends - Rock & Roll #1 (100% Mix)
+{{FIXTURE_AUDIO}}/Rock & Roll #1 100% Mix.wav
