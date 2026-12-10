@@ -115,6 +115,7 @@ impl Format for JsonFormat {
             tracks_written: lib.tracks.len(),
             playlists_written: lib.all_playlists_flat().len(),
             losses: Vec::new(),
+            notes: vec!["fake note".into()],
         })
     }
 }
@@ -307,6 +308,7 @@ fn create_writes_and_verifies() {
         .any(|w| w.contains("2 audio file(s) not found")));
     let t = &out.targets[0];
     assert!(t.verified(), "{:?}", t.mismatches);
+    assert_eq!(t.notes, vec!["fake note".to_string()]);
     assert_eq!(t.plan.tracks_added.len(), 2);
     assert_eq!(t.plan.playlists_added, vec!["Gigs/Friday", "New"]);
     assert!(t.losses.is_empty());
@@ -652,7 +654,7 @@ fn cancelled_pipeline_writes_nothing() {
         .with_cancel_token(token)
         .convert(&req, &env.registry, &NoProgress)
         .expect_err("cancelled");
-    assert!(err.to_string().contains("cancelled"));
+    assert!(matches!(err, TruelibError::Cancelled));
     assert!(!env.path("dst.json").exists());
 }
 

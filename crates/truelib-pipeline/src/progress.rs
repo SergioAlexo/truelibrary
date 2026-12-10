@@ -62,9 +62,6 @@ impl Progress for NoProgress {
 #[derive(Debug, Clone, Default)]
 pub struct CancelToken(Arc<AtomicBool>);
 
-/// Message of the [`TruelibError::Other`] returned when the pipeline was cancelled.
-pub(crate) const CANCELLED: &str = "cancelled";
-
 impl CancelToken {
     /// A token that is not cancelled.
     pub fn new() -> CancelToken {
@@ -81,10 +78,10 @@ impl CancelToken {
         self.0.load(Ordering::SeqCst)
     }
 
-    /// `Err(TruelibError::Other("cancelled"))` if cancelled.
+    /// `Err(TruelibError::Cancelled)` if cancelled.
     pub(crate) fn check(&self) -> Result<(), TruelibError> {
         if self.is_cancelled() {
-            Err(TruelibError::Other(CANCELLED.into()))
+            Err(TruelibError::Cancelled)
         } else {
             Ok(())
         }
@@ -102,7 +99,7 @@ mod tests {
         assert!(a.check().is_ok());
         b.cancel();
         assert!(a.is_cancelled());
-        assert!(matches!(a.check(), Err(TruelibError::Other(m)) if m == CANCELLED));
+        assert!(matches!(a.check(), Err(TruelibError::Cancelled)));
         let p = NoProgress;
         p.start(Stage::Write, 3);
         p.inc(1);

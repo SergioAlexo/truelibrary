@@ -107,7 +107,7 @@ pub(crate) fn fit_cues(t: &mut Track, caps: &Capabilities, policy: &FitPolicy, s
             }
             sink.track(
                 id,
-                LossKind::FieldUnsupported(format!("{label} cue")),
+                LossKind::CueKindConverted(label.to_string()),
                 format!(
                     "{label} cue at {} converted to a memory cue: format has no {label} cues",
                     fmt_pos(c.start)
@@ -117,7 +117,7 @@ pub(crate) fn fit_cues(t: &mut Track, caps: &Capabilities, policy: &FitPolicy, s
         } else {
             sink.track(
                 id,
-                LossKind::FieldUnsupported(format!("{label} cue")),
+                LossKind::CueKindConverted(label.to_string()),
                 format!(
                     "{label} cue at {} dropped: format cannot store it",
                     fmt_pos(c.start)
@@ -245,10 +245,7 @@ pub(crate) fn fit_cues(t: &mut Track, caps: &Capabilities, policy: &FitPolicy, s
             let (kind, what) = if c.is_loop() {
                 (LossKind::LoopDropped, "memory loop")
             } else {
-                (
-                    LossKind::FieldUnsupported("memory cue".into()),
-                    "memory cue",
-                )
+                (LossKind::MemoryCueDropped, "memory cue")
             };
             sink.track(
                 id,

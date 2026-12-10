@@ -268,10 +268,7 @@ fn unsupported_kinds_become_named_memory_cues() {
     assert_eq!(names, vec![Some("Fade In"), Some("Start"), Some("Intro")]);
     assert_eq!(cues[2].end, None);
     assert_eq!(losses.len(), 3);
-    assert_eq!(
-        losses[0].kind,
-        LossKind::FieldUnsupported("Fade In cue".into())
-    );
+    assert_eq!(losses[0].kind, LossKind::CueKindConverted("Fade In".into()));
 
     let policy = FitPolicy {
         unsupported_cue_kinds: KindFallback::Drop,

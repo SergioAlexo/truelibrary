@@ -8,8 +8,9 @@
 //! The canonical model is re-exported as [`model`] so format crates can depend on this crate
 //! alone.
 //!
-//! Feature `test-support` exposes `test_support` (library comparison under a capability
-//! set, used by every format's round-trip test).
+//! `test_support` (library comparison under a capability set, used by every format's
+//! round-trip test and by the pipeline's verify step) is always available; feature
+//! `test-support` adds `test_support::fixture_copy`.
 //!
 //! Owning task: T02 (see `docs/plan/tasks/`).
 
@@ -25,7 +26,6 @@ mod registry;
 mod report;
 mod timing;
 
-#[cfg(any(test, feature = "test-support"))]
 pub mod test_support;
 
 /// The canonical data model (`truelib-model`), re-exported for format crates.
@@ -40,4 +40,5 @@ pub use location::{Location, LocationKind};
 pub use options::{CuePolicy, ReadOptions, WriteOptions};
 pub use registry::Registry;
 pub use report::{Loss, LossKind, WriteReport};
+pub use test_support::library_diffs_under;
 pub use timing::TimingFrame;

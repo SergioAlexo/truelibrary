@@ -10,9 +10,9 @@ authors.workspace = true
 
 [dependencies]
 truelib-model = { path = "../truelib-model" }
-# `test-support` provides `library_diffs_under`, the comparison used by the verify step.
+truelib-transform = { path = "../truelib-transform" }
 truelib-paths = { path = "../truelib-paths" }
-truelib-core = { path = "../truelib-core", features = ["test-support"] }
+truelib-core = { path = "../truelib-core" }
 serde = { workspace = true }
 serde_json = { workspace = true }
 chrono = { workspace = true }

@@ -15,6 +15,9 @@ pub struct WriteReport {
     pub playlists_written: usize,
     /// Everything that could not be written exactly.
     pub losses: Vec<Loss>,
+    /// User-facing hints (for example how to import the written file into an app).
+    #[serde(default)]
+    pub notes: Vec<String>,
 }
 
 /// One piece of data that was dropped or changed while writing (or fitting) a library.
@@ -47,6 +50,11 @@ pub enum LossKind {
     NameTruncated,
     /// A smart playlist was written as a plain playlist of its current tracks.
     SmartPlaylistMaterialized,
+    /// A memory cue was dropped because the format's memory cue limit was exceeded.
+    MemoryCueDropped,
+    /// A cue of a kind the format cannot store (Fade In, Intro, ...) was converted to a
+    /// memory cue or dropped; the string is the kind label and the loss detail says which.
+    CueKindConverted(String),
     /// A field the format cannot store (field name).
     FieldUnsupported(String),
     /// A whole track was skipped (reason).
