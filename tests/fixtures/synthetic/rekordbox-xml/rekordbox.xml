@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SYNTHETIC fixture (TrueLibrary T03): hand-written from public format knowledge, NOT
+     exported by rekordbox. Real-app fixtures under tests/fixtures/rekordbox/<version>/
+     take precedence. {{FIXTURE_AUDIO_URL}} is replaced at test time (see
+     tests/fixtures/README.md). Positions are canonical seconds; synthetic files do not
+     model rekordbox's per-codec MP3 offset. -->
+<DJ_PLAYLISTS Version="1.0.0">
+  <PRODUCT Name="rekordbox" Version="6.8.5" Company="AlphaTheta"/>
+  <COLLECTION Entries="3">
+    <TRACK TrackID="1" Name="Ñandú Señor (Café Mix)" Artist="Zoë Ångström" Composer="" Album="TrueLibrary Synthetic Fixtures" Grouping="" Genre="Tech House" Kind="MP3 File" Size="145612" TotalTime="6" DiscNumber="0" TrackNumber="1" Year="2026" AverageBpm="120.00" DateAdded="2026-12-08" BitRate="192" SampleRate="44100" Comments="synthetic fixture" PlayCount="2" Rating="153" Location="file://localhost{{FIXTURE_AUDIO_URL}}/%C3%BCn%C3%AFc%C3%B8d%C3%A9%20%E2%80%94%20test/Zo%C3%AB%20%C3%85ngstr%C3%B6m%20-%20%C3%91and%C3%BA%20Se%C3%B1or.mp3" Remixer="" Tonality="Am" Label="" Mix="Café Mix" Colour="0xFF0000">
+      <TEMPO Inizio="0.500" Bpm="120.00" Metro="4/4" Battito="1"/>
+      <POSITION_MARK Name="Start" Type="0" Start="0.500" Num="0" Red="40" Green="226" Blue="20"/>
+      <POSITION_MARK Name="" Type="0" Start="1.500" Num="-1"/>
+      <POSITION_MARK Name="Build" Type="0" Start="2.500" Num="1" Red="48" Green="90" Blue="255"/>
+      <POSITION_MARK Name="Drop" Type="0" Start="4.500" Num="2" Red="230" Green="40" Blue="40"/>
+      <POSITION_MARK Name="" Type="4" Start="2.500" End="4.500" Num="-1"/>
+    </TRACK>
+    <TRACK TrackID="2" Name="Rock &amp; Roll #1 (100% Mix)" Artist="DJ Ämpersand &amp; Friends" Composer="" Album="TrueLibrary Synthetic Fixtures" Grouping="" Genre="Melodic Techno" Kind="WAV File" Size="1058622" TotalTime="6" DiscNumber="0" TrackNumber="2" Year="2026" AverageBpm="125.00" DateAdded="2026-12-08" BitRate="1411" SampleRate="44100" Comments="" PlayCount="0" Rating="0" Location="file://localhost{{FIXTURE_AUDIO_URL}}/Rock%20%26%20Roll%20%231%20100%25%20Mix.wav" Remixer="" Tonality="Fm" Label="" Mix="100% Mix">
+      <TEMPO Inizio="0.250" Bpm="125.00" Metro="4/4" Battito="1"/>
+      <POSITION_MARK Name="" Type="0" Start="0.250" Num="0" Red="40" Green="226" Blue="20"/>
+      <POSITION_MARK Name="" Type="0" Start="1.210" Num="-1"/>
+      <POSITION_MARK Name="" Type="0" Start="2.170" Num="1" Red="48" Green="90" Blue="255"/>
+      <POSITION_MARK Name="" Type="0" Start="4.090" Num="2" Red="230" Green="40" Blue="40"/>
+      <POSITION_MARK Name="" Type="4" Start="2.170" End="4.090" Num="-1"/>
+    </TRACK>
+    <TRACK TrackID="3" Name="東京の夜" Artist="ДиДжей Тест" Composer="" Album="TrueLibrary Synthetic Fixtures" Grouping="" Genre="Techno" Kind="MP3 File" Size="145600" TotalTime="6" DiscNumber="0" TrackNumber="3" Year="2026" AverageBpm="128.00" DateAdded="2026-12-08" BitRate="192" SampleRate="44100" Comments="" PlayCount="0" Rating="0" Location="file://localhost{{FIXTURE_AUDIO_URL}}/%E6%9D%B1%E4%BA%AC%E3%81%AE%E5%A4%9C.mp3" Remixer="" Tonality="C" Label="" Mix="">
+      <TEMPO Inizio="0.100" Bpm="128.00" Metro="4/4" Battito="1"/>
+      <POSITION_MARK Name="" Type="0" Start="0.100" Num="0" Red="40" Green="226" Blue="20"/>
+      <POSITION_MARK Name="" Type="0" Start="1.0375" Num="-1"/>
+      <POSITION_MARK Name="" Type="0" Start="1.975" Num="1" Red="48" Green="90" Blue="255"/>
+      <POSITION_MARK Name="" Type="0" Start="3.850" Num="2" Red="230" Green="40" Blue="40"/>
+      <POSITION_MARK Name="" Type="4" Start="1.975" End="3.850" Num="-1"/>
+    </TRACK>
+  </COLLECTION>
+  <PLAYLISTS>
+    <NODE Type="0" Name="ROOT" Count="2">
+      <NODE Type="0" Name="Synthetic Folder" Count="1">
+        <NODE Name="Playlist A" Type="1" KeyType="0" Entries="3">
+          <TRACK Key="1"/>
+          <TRACK Key="2"/>
+          <TRACK Key="3"/>
+        </NODE>
+      </NODE>
+      <NODE Name="Playlist B" Type="1" KeyType="0" Entries="3">
+        <TRACK Key="3"/>
+        <TRACK Key="1"/>
+        <TRACK Key="3"/>
+      </NODE>
+    </NODE>
+  </PLAYLISTS>
+</DJ_PLAYLISTS>

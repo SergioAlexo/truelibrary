@@ -1,0 +1,22 @@
+[package]
+name = "gen-fixtures"
+description = "Generates TrueLibrary's deterministic fixture audio (click tracks) and its ground truth."
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.91"
+license = "MIT"
+publish = false
+
+# Standalone: excluded from the root workspace (root Cargo.toml has `exclude = ["tools"]`).
+# Run with: cargo run --manifest-path tools/gen-fixtures/Cargo.toml -- [--long] [--out DIR]
+[workspace]
+
+[dependencies]
+hound = "3.5"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+
+[dev-dependencies]
+tempfile = "3"
+quick-xml = "0.42"
