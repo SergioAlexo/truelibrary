@@ -8,8 +8,8 @@
 | T02 | merged | task/T02-core | Format trait, registry, caps, TruelibError, reports, TimingFrame, test_support; formats() stubs in every format crate |
 | T05 | merged | task/T05-paths | CanonicalPath, per-app encoders (rekordbox/iTunes/Traktor/Serato/VDJ/Engine/Mixxx/M3U/PLS/XSPF), PathMap, TrackMatcher, FsCache |
 | T04 | merged | task/T04-timing | probe (MP3 Xing/LAME/VBRI, MP4 iTunSMPB/elst, symphonia for the rest), to/from_canonical, timing.toml table (all Gapless), ProbeCache |
-| T06 | review | task/T06-transform | fit(), FitPolicy, satisfies/violations, smart-rule evaluator, LossSummary, pair_losses |
-| T03 | review | task/T03-fixtures | click/tempo/normal audio (WAV, AIFF, FLAC, MP3 x3, M4A) + ground truth + manifest, gen-fixtures tool, synthetic libraries; fixture_copy NOT done (see Requests) |
+| T06 | merged | task/T06-transform | fit(), FitPolicy, satisfies/violations, smart-rule evaluator, LossSummary, pair_losses |
+| T03 | merged | task/T03-fixtures | click/tempo/normal audio (WAV, AIFF, FLAC, MP3 x3, M4A) + ground truth + manifest, gen-fixtures tool, synthetic libraries; fixture_copy NOT done (see Requests) |
 | T03–T28 | todo | | |
 
 States: todo · in progress · review · merged · blocked
