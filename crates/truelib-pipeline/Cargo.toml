@@ -9,4 +9,16 @@ repository.workspace = true
 authors.workspace = true
 
 [dependencies]
+truelib-model = { path = "../truelib-model" }
+# `test-support` provides `library_diffs_under`, the comparison used by the verify step.
+truelib-paths = { path = "../truelib-paths" }
+truelib-core = { path = "../truelib-core", features = ["test-support"] }
+serde = { workspace = true }
+serde_json = { workspace = true }
+chrono = { workspace = true }
+sha2 = { workspace = true }
+directories = { workspace = true }
+sysinfo = { workspace = true }
 
+[dev-dependencies]
+tempfile = { workspace = true }

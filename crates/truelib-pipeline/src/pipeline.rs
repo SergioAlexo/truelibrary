@@ -1,0 +1,440 @@
+//! The pipeline itself.
+
+use std::path::PathBuf;
+use std::time::Instant;
+
+use truelib_core::{
+    test_support::library_diffs_under, Format, Location, ReadOptions, Registry, TruelibError,
+    WriteMode,
+};
+use truelib_model::{FormatId, Library};
+
+use crate::backup::BackupStore;
+use crate::merge::merge;
+use crate::outcome::{ConvertOutcome, StageTiming, TargetOutcome};
+use crate::plan::Plan;
+use crate::progress::{CancelToken, Progress, Stage};
+use crate::request::ConvertRequest;
+use crate::safety::{running_app, ProcessLister, SystemProcessLister};
+use crate::seams::{self, LossSummary};
+use crate::select::select_playlists;
+
+/// How many missing audio files are named in the warning before "... and N more".
+const MISSING_LISTED: usize = 10;
+
+/// Runs conversions. Holds what [`convert`] takes from the system (backup directory,
+/// process list) so tests and embedders can replace it.
+pub struct Pipeline {
+    backups: BackupStore,
+    processes: Box<dyn ProcessLister>,
+    cancel: CancelToken,
+}
+
+impl std::fmt::Debug for Pipeline {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Pipeline")
+            .field("backups", &self.backups)
+            .field("cancelled", &self.cancel.is_cancelled())
+            .finish_non_exhaustive()
+    }
+}
+
+/// Converts with the system defaults: backups in
+/// [`BackupStore::default_root`], the real process list, no cancellation.
+///
+/// # Errors
+/// See [`Pipeline::convert`].
+pub fn convert(
+    req: ConvertRequest,
+    registry: &Registry,
+    progress: &dyn Progress,
+) -> Result<ConvertOutcome, TruelibError> {
+    Pipeline::system()?.convert(&req, registry, progress)
+}
+
+/// [`convert`] in upsert mode (a `Create` mode in `req` becomes `Upsert`), for
+/// `truelib sync`: the source is read once and merged into every target.
+///
+/// # Errors
+/// See [`Pipeline::convert`].
+pub fn sync(
+    req: ConvertRequest,
+    registry: &Registry,
+    progress: &dyn Progress,
+) -> Result<ConvertOutcome, TruelibError> {
+    Pipeline::system()?.sync(&req, registry, progress)
+}
+
+/// True if the request writes to a format that modifies audio files and `yes` is not set:
+/// the CLI should ask the user, then set [`ConvertRequest::yes`]. Unknown formats are
+/// ignored here (convert reports them).
+pub fn needs_confirmation(req: &ConvertRequest, registry: &Registry) -> bool {
+    !req.yes
+        && !req.write.dry_run
+        && req.to.iter().any(|(id, _)| {
+            registry
+                .get(id.as_str())
+                .is_some_and(|f| f.capabilities().writes_audio_files)
+        })
+}
+
+impl Pipeline {
+    /// A pipeline with backups under `backup_root` and the real process list.
+    pub fn new(backup_root: impl Into<PathBuf>) -> Pipeline {
+        Pipeline {
+            backups: BackupStore::new(backup_root),
+            processes: Box::new(SystemProcessLister),
+            cancel: CancelToken::new(),
+        }
+    }
+
+    /// A pipeline with backups under [`BackupStore::default_root`].
+    ///
+    /// # Errors
+    /// [`TruelibError::NotFound`] if there is no user data directory.
+    pub fn system() -> Result<Pipeline, TruelibError> {
+        Ok(Pipeline::new(BackupStore::default_root()?))
+    }
+
+    /// Replaces the process list used by the app-running check.
+    pub fn with_process_lister(mut self, lister: Box<dyn ProcessLister>) -> Pipeline {
+        self.processes = lister;
+        self
+    }
+
+    /// Uses this cancellation token (keep a clone to cancel).
+    pub fn with_cancel_token(mut self, token: CancelToken) -> Pipeline {
+        self.cancel = token;
+        self
+    }
+
+    /// The backup store (for `truelib backup list | restore`).
+    pub fn backups(&self) -> &BackupStore {
+        &self.backups
+    }
+
+    /// [`convert`](Pipeline::convert) with `Create` mode turned into `Upsert`.
+    ///
+    /// # Errors
+    /// See [`Pipeline::convert`].
+    pub fn sync(
+        &self,
+        req: &ConvertRequest,
+        registry: &Registry,
+        progress: &dyn Progress,
+    ) -> Result<ConvertOutcome, TruelibError> {
+        let mut req = req.clone();
+        if req.write.mode == WriteMode::Create {
+            req.write.mode = WriteMode::Upsert;
+        }
+        self.convert(&req, registry, progress)
+    }
+
+    /// Runs the whole pipeline (see the crate docs for the steps).
+    ///
+    /// Targets are processed in order; the first failing target stops the run (targets
+    /// already written stay written, each with its own backup). The safety checks run for
+    /// all targets before anything is written.
+    ///
+    /// # Errors
+    /// - [`TruelibError::NotFound`]: unknown format ID, or a selected playlist does not exist.
+    /// - [`TruelibError::AppRunning`]: a target app is running and `force` is not set.
+    /// - [`TruelibError::Other`]: the format cannot be read/written in this mode, a format
+    ///   that writes audio files was requested without `yes`, cancellation (`"cancelled"`),
+    ///   or a failed write (the message names the backup to restore).
+    /// - Any error of the source/target reader, the backup or the writer.
+    pub fn convert(
+        &self,
+        req: &ConvertRequest,
+        registry: &Registry,
+        progress: &dyn Progress,
+    ) -> Result<ConvertOutcome, TruelibError> {
+        let (src_id, src_loc) = &req.from;
+        let source_fmt = lookup(registry, src_id)?;
+        if !source_fmt.capabilities().read {
+            return Err(TruelibError::Other(format!("{src_id} cannot be read")));
+        }
+        if req.to.is_empty() {
+            return Err(TruelibError::Other("no target given".into()));
+        }
+        let mut targets: Vec<(&dyn Format, &Location)> = Vec::with_capacity(req.to.len());
+        for (id, loc) in &req.to {
+            let f = lookup(registry, id)?;
+            let caps = f.capabilities();
+            if !caps.write {
+                return Err(TruelibError::Other(format!("{id} cannot be written")));
+            }
+            if !caps.supports_write_mode(req.write.mode) {
+                return Err(TruelibError::Other(format!(
+                    "{id} does not support write mode {:?} (supported: {:?})",
+                    req.write.mode, caps.write_modes
+                )));
+            }
+            targets.push((f, loc));
+        }
+
+        let mut warnings = Vec::new();
+        let mut timings = Vec::new();
+
+        // Safety first, for every target, so a refused target does not leave the others
+        // half done. A dry run only warns.
+        let mut t0 = begin(progress, Stage::SafetyCheck, targets.len());
+        for (f, _) in &targets {
+            if let Err(e) = self.safety_check(*f, req) {
+                if req.write.dry_run {
+                    warnings.push(format!("a real run would refuse: {e}"));
+                } else {
+                    return Err(e);
+                }
+            }
+            progress.inc(1);
+        }
+        end(&mut timings, Stage::SafetyCheck, &mut t0);
+
+        // 1. Read the source once.
+        self.cancel.check()?;
+        let mut t = begin(progress, Stage::ReadSource, 0);
+        let read_opts = ReadOptions {
+            playlists_filter: req.playlists.clone(),
+            include_unreferenced_tracks: req.playlists.is_empty(),
+            ..ReadOptions::default()
+        };
+        let source = source_fmt.read(src_loc, &read_opts)?;
+        end(&mut timings, Stage::ReadSource, &mut t);
+
+        let mut t = begin(progress, Stage::SelectPlaylists, 0);
+        let mut source = select_playlists(&source, &req.playlists)?;
+        end(&mut timings, Stage::SelectPlaylists, &mut t);
+
+        // 2. Path map + missing files.
+        let mut t = begin(progress, Stage::MapPaths, source.tracks.len());
+        self.map_paths(&mut source, &req.write.path_map, progress, &mut warnings)?;
+        end(&mut timings, Stage::MapPaths, &mut t);
+
+        let mut out = ConvertOutcome {
+            source: src_id.clone(),
+            source_location: src_loc.clone(),
+            source_tracks: source.tracks.len(),
+            dry_run: req.write.dry_run,
+            warnings,
+            timings,
+            targets: Vec::new(),
+        };
+        let n = targets.len();
+        for (i, (f, loc)) in targets.into_iter().enumerate() {
+            self.cancel.check()?;
+            progress.message(&format!(
+                "target {}/{n}: {} -> {}",
+                i + 1,
+                f.id(),
+                loc.path.display()
+            ));
+            out.targets
+                .push(self.run_target(f, loc, &source, req, progress)?);
+        }
+        Ok(out)
+    }
+
+    fn safety_check(&self, f: &dyn Format, req: &ConvertRequest) -> Result<(), TruelibError> {
+        let caps = f.capabilities();
+        if !req.force {
+            if let Some(name) = running_app(caps, self.processes.as_ref()) {
+                return Err(TruelibError::AppRunning(name));
+            }
+        }
+        if caps.writes_audio_files && !req.yes {
+            return Err(TruelibError::Other(format!(
+                "{} modifies audio files; confirm with --yes",
+                f.id()
+            )));
+        }
+        Ok(())
+    }
+
+    fn map_paths(
+        &self,
+        lib: &mut Library,
+        rules: &[(String, String)],
+        progress: &dyn Progress,
+        warnings: &mut Vec<String>,
+    ) -> Result<(), TruelibError> {
+        let map = seams::build_path_map(rules)?;
+        self.cancel.check()?;
+        let fs = truelib_paths::FsCache::new();
+        let report = map.apply_to_library(lib, &fs);
+        progress.inc(lib.tracks.len() as u64);
+        let missing: Vec<String> = report
+            .mapped_missing
+            .iter()
+            .chain(&report.unmapped_missing)
+            .map(|m| m.path.to_path_buf().display().to_string())
+            .collect();
+        if !missing.is_empty() {
+            let mut msg = format!("{} audio file(s) not found:", missing.len());
+            for m in missing.iter().take(MISSING_LISTED) {
+                msg.push_str("\n  ");
+                msg.push_str(m);
+            }
+            if missing.len() > MISSING_LISTED {
+                msg.push_str(&format!(
+                    "\n  ... and {} more",
+                    missing.len() - MISSING_LISTED
+                ));
+            }
+            progress.message(&msg);
+            warnings.push(msg);
+        }
+        Ok(())
+    }
+
+    /// Steps 3–11 for one target.
+    fn run_target(
+        &self,
+        f: &dyn Format,
+        loc: &Location,
+        source: &Library,
+        req: &ConvertRequest,
+        progress: &dyn Progress,
+    ) -> Result<TargetOutcome, TruelibError> {
+        let caps = f.capabilities();
+        let id = f.id();
+        let mode = req.write.mode;
+        let mut timings = Vec::new();
+        let mut warnings = Vec::new();
+
+        // 3. Read the existing target and merge.
+        let existing = if mode != WriteMode::Create && loc.path.exists() {
+            let mut t = begin(progress, Stage::ReadTarget, 0);
+            let lib = f.read(loc, &ReadOptions::default())?;
+            end(&mut timings, Stage::ReadTarget, &mut t);
+            Some(lib)
+        } else {
+            if mode != WriteMode::Create {
+                warnings.push(format!(
+                    "{} does not exist yet; it will be created",
+                    loc.path.display()
+                ));
+            }
+            None
+        };
+        let merged = match &existing {
+            Some(target) => {
+                let mut t = begin(progress, Stage::Merge, source.tracks.len());
+                let matches = seams::match_tracks(source, target);
+                let (lib, notes) = merge(
+                    source,
+                    target,
+                    &matches,
+                    mode,
+                    req.write.cue_policy,
+                    &self.cancel,
+                    progress,
+                )?;
+                for p in notes.ambiguous {
+                    warnings.push(format!("ambiguous match, track skipped: {p}"));
+                }
+                end(&mut timings, Stage::Merge, &mut t);
+                lib
+            }
+            None => source.clone(),
+        };
+
+        // 4. Fit.
+        let mut t = begin(progress, Stage::Fit, 0);
+        let (fitted, mut losses) = seams::fit(&merged, caps, &req.fit);
+        end(&mut timings, Stage::Fit, &mut t);
+
+        // 5. Plan.
+        let mut t = begin(progress, Stage::Plan, 0);
+        let files = f.files_touched(&fitted, loc);
+        let plan = Plan::compute(
+            id.clone(),
+            loc.clone(),
+            mode,
+            existing.as_ref(),
+            &fitted,
+            files,
+        );
+        end(&mut timings, Stage::Plan, &mut t);
+
+        // 6. Dry run stops here.
+        if req.write.dry_run {
+            return Ok(TargetOutcome {
+                format: id,
+                location: loc.clone(),
+                plan,
+                report: None,
+                losses: LossSummary::from_losses(&losses),
+                mismatches: Vec::new(),
+                backup: None,
+                warnings,
+                timings,
+            });
+        }
+
+        // 7. Safety was checked for all targets up front. 8. Backup.
+        self.cancel.check()?;
+        let mut t = begin(progress, Stage::Backup, plan.files_touched.len());
+        let backup = self.backups.create(&id, &plan.files_touched)?;
+        end(&mut timings, Stage::Backup, &mut t);
+
+        // 9. Write. Not cancellable: the format writes atomically.
+        let mut t = begin(progress, Stage::Write, fitted.tracks.len());
+        let report = f.write(&fitted, loc, &req.write).map_err(|e| {
+            TruelibError::Other(format!(
+                "writing {id} to {} failed: {e} (backup {} can undo partial changes: \
+                 truelib backup restore {})",
+                loc.path.display(),
+                backup.id,
+                backup.id
+            ))
+        })?;
+        end(&mut timings, Stage::Write, &mut t);
+        losses.extend(report.losses.iter().cloned());
+
+        // 10. Verify.
+        let mut t = begin(progress, Stage::Verify, 0);
+        let mismatches = match f.read(loc, &ReadOptions::default()) {
+            Ok(back) => library_diffs_under(caps, &fitted, &back),
+            Err(e) => vec![format!("re-reading the target failed: {e}")],
+        };
+        end(&mut timings, Stage::Verify, &mut t);
+        if !mismatches.is_empty() {
+            progress.message(&format!(
+                "{id}: {} difference(s) after writing; backup {}",
+                mismatches.len(),
+                backup.id
+            ));
+        }
+
+        Ok(TargetOutcome {
+            format: id,
+            location: loc.clone(),
+            plan,
+            report: Some(report),
+            losses: LossSummary::from_losses(&losses),
+            mismatches,
+            backup: Some(backup.id),
+            warnings,
+            timings,
+        })
+    }
+}
+
+fn lookup<'r>(registry: &'r Registry, id: &FormatId) -> Result<&'r dyn Format, TruelibError> {
+    registry
+        .get(id.as_str())
+        .ok_or_else(|| TruelibError::NotFound(format!("format {id}")))
+}
+
+fn begin(progress: &dyn Progress, stage: Stage, total: usize) -> Instant {
+    progress.start(stage, total as u64);
+    Instant::now()
+}
+
+fn end(timings: &mut Vec<StageTiming>, stage: Stage, started: &mut Instant) {
+    timings.push(StageTiming {
+        stage,
+        ms: started.elapsed().as_secs_f64() * 1000.0,
+    });
+}
