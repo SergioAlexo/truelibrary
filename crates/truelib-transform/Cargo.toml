@@ -9,4 +9,13 @@ repository.workspace = true
 authors.workspace = true
 
 [dependencies]
+truelib-core = { path = "../truelib-core" }
+truelib-model = { path = "../truelib-model" }
+serde = { workspace = true }
+chrono = { workspace = true }
+thiserror = { workspace = true }
 
+[dev-dependencies]
+truelib-model = { path = "../truelib-model", features = ["proptest"] }
+proptest = { workspace = true }
+serde_json = { workspace = true }
