@@ -14,7 +14,7 @@
 | T07 | merged | task/T07-pipeline | pipeline + backup/restore + safety + verify; core::io (atomic_write, with_sqlite_tx); fit seam still local (T06) |
 | T07b | merged | task/T07b-integrate | pipeline uses real truelib-transform; core: Cancelled, notes, new LossKinds, fixture_copy |
 | T13 | merged | task/T13-mixxx | Mixxx mixxxdb.sqlite read/Create/Upsert/Replace, hand-written beat protobuf, synthetic tests only |
-| T10 | review | task/T10-rekordbox-xml | rekordbox XML read/write (Create/Upsert/Replace), palettes, docs/formats/rekordbox.md XML sections, snapshot + proptest tests |
+| T10 | merged | task/T10-rekordbox-xml | rekordbox XML read/write (Create/Upsert/Replace), palettes, docs/formats/rekordbox.md XML sections, snapshot + proptest tests |
 | T03–T28 | todo | | |
 
 States: todo · in progress · review · merged · blocked
