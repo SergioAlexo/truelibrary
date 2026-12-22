@@ -1268,7 +1268,17 @@ dependencies = [
 name = "truelib-fmt-traktor"
 version = "0.1.0"
 dependencies = [
+ "chrono",
+ "directories",
+ "insta",
+ "proptest",
+ "serde_json",
+ "tempfile",
  "truelib-core",
+ "truelib-model",
+ "truelib-paths",
+ "truelib-timing",
+ "truelib-transform",
 ]
 
 [[package]]
