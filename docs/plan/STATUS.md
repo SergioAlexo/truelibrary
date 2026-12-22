@@ -13,6 +13,7 @@
 | T17 | merged | task/T17-djay-research | djay decision doc, TSAF codec, experimental MediaLibrary.db reader (feature djay-experimental), write via rekordbox XML import, T23 brief |
 | T07 | merged | task/T07-pipeline | pipeline + backup/restore + safety + verify; core::io (atomic_write, with_sqlite_tx); fit seam still local (T06) |
 | T07b | merged | task/T07b-integrate | pipeline uses real truelib-transform; core: Cancelled, notes, new LossKinds, fixture_copy |
+| T09 | review | task/T09-playlists | m3u/pls/xspf/itunes-xml read+write, tests green |
 | T03–T28 | todo | | |
 
 States: todo · in progress · review · merged · blocked
@@ -138,3 +139,11 @@ Tests: workspace `--all-features` all pass; new: `fixture_copy` test, pipeline a
 Not done / limitations: none. `fixture_copy` is only available with feature `test-support` (or in core's own tests).
 Open questions: none.
 Requests: none.
+
+### T09: generic playlist formats (2026-12-22)
+Done: crate `truelib-fmt-playlists` with `formats()` -> `m3u`, `pls`, `xspf`, `itunes-xml` (also `formats_with(WriteConfig { absolute_paths })`). m3u/pls/xspf read/write one file or a directory tree (sub-directories = folders, one file per playlist); tags from audio via lofty + truelib_timing probe when `read_audio_tags`; relative paths by default (same drive), `.m3u` falls back to UTF-8 `.m3u8` with a note when non-ASCII; unknown `#` lines/XSPF elements/iTunes keys kept in extras. `itunes-xml`: complete plist (`Create`), `Upsert` that preserves unknown keys/tracks/playlists (tracks matched by path, playlists by parent+name), smart lists materialized unless itunes-to-itunes, stable persistent IDs = SHA-256 of path. Docs: `docs/formats/playlists.md`.
+Tests: 8 unit, 9 fixture (insta snapshots of all synthetic fixtures + round trips), 20 behaviour (edge cases, unicode, long names, duplicates, empty library, upsert preservation, version refusal), 5 proptest (arb_library -> fit -> write -> read, iTunes upsert idempotence; also run at 600 cases). fmt, clippy `--workspace --all-targets --all-features -D warnings`, workspace tests, rustdoc, `cargo +1.91 check --locked` pass.
+Not done / limitations: no real iTunes/Music export seen (synthetic fixture only). Directory order is alphabetical; `Upsert` never deletes playlist files; tracks in no playlist and empty folders are dropped with a loss; iTunes BPM is rounded to integers (loss). New deps (crate only): quick-xml, lofty, chrono, sha2, truelib-paths/timing, serde_json.
+Open questions: do rekordbox/djay/Traktor accept our `#EXTART:`/`#PLAYLIST:` lines and relative paths (H4)? Does Music.app still write `file://localhost/` locations?
+Requests: truelib-core `WriteOptions`: add a way to pass format switches such as `absolute_paths` (now only via `formats_with`); CLI T08 should use it.
+How to try it: cargo test -p truelib-fmt-playlists; real-app check (H4): `truelib convert --from rekordbox-xml --to itunes-xml=~/Music/truelib-itunes.xml` (then import it in djay/Traktor/rekordbox) and `truelib convert --from <fmt> --to m3u=~/Music/lists --playlist "<name>"`.

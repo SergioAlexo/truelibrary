@@ -1,0 +1,167 @@
+---
+source: crates/formats/truelib-fmt-playlists/tests/fixtures.rs
+expression: lib
+---
+{
+  "tracks": [
+    {
+      "id": 0,
+      "location": {
+        "path": "{AUDIO}/ünïcødé — test/Zoë Ångström - Ñandú Señor.mp3",
+        "original": "",
+        "volume": null
+      },
+      "file": {
+        "size": null,
+        "mtime": null,
+        "codec": "Mp3",
+        "sample_rate": 44100,
+        "bitrate": null,
+        "channels": 2,
+        "duration_ms": null
+      },
+      "tags": {
+        "title": "Ñandú Señor (Café Mix)",
+        "artist": "Zoë Ångström",
+        "album": "TrueLibrary Synthetic Fixtures",
+        "album_artist": null,
+        "remixer": null,
+        "original_artist": null,
+        "composer": null,
+        "label": null,
+        "genre": "Tech House",
+        "grouping": null,
+        "comment": null,
+        "year": null,
+        "track_no": null,
+        "disc_no": null,
+        "mix_name": null,
+        "isrc": null
+      },
+      "bpm": 120.0,
+      "key": null,
+      "rating": null,
+      "play_count": null,
+      "date_added": null,
+      "last_played": null,
+      "color": null,
+      "grid": null,
+      "cues": [],
+      "source_ids": {},
+      "extras": {}
+    },
+    {
+      "id": 1,
+      "location": {
+        "path": "{AUDIO}/Rock & Roll #1 100% Mix.wav",
+        "original": "",
+        "volume": null
+      },
+      "file": {
+        "size": null,
+        "mtime": null,
+        "codec": "Wav",
+        "sample_rate": 44100,
+        "bitrate": null,
+        "channels": 2,
+        "duration_ms": null
+      },
+      "tags": {
+        "title": "Rock & Roll #1 (100% Mix)",
+        "artist": "DJ Ämpersand & Friends",
+        "album": "TrueLibrary Synthetic Fixtures",
+        "album_artist": null,
+        "remixer": null,
+        "original_artist": null,
+        "composer": null,
+        "label": null,
+        "genre": "Melodic Techno",
+        "grouping": null,
+        "comment": "synthetic fixture, 125 BPM",
+        "year": null,
+        "track_no": null,
+        "disc_no": null,
+        "mix_name": null,
+        "isrc": null
+      },
+      "bpm": null,
+      "key": null,
+      "rating": null,
+      "play_count": null,
+      "date_added": null,
+      "last_played": null,
+      "color": null,
+      "grid": null,
+      "cues": [],
+      "source_ids": {},
+      "extras": {}
+    },
+    {
+      "id": 2,
+      "location": {
+        "path": "{AUDIO}/東京の夜.mp3",
+        "original": "",
+        "volume": null
+      },
+      "file": {
+        "size": null,
+        "mtime": null,
+        "codec": "Mp3",
+        "sample_rate": 44100,
+        "bitrate": null,
+        "channels": 2,
+        "duration_ms": null
+      },
+      "tags": {
+        "title": "東京の夜",
+        "artist": "ДиДжей Тест",
+        "album": "TrueLibrary Synthetic Fixtures",
+        "album_artist": null,
+        "remixer": null,
+        "original_artist": null,
+        "composer": null,
+        "label": null,
+        "genre": "Techno",
+        "grouping": null,
+        "comment": null,
+        "year": null,
+        "track_no": null,
+        "disc_no": null,
+        "mix_name": null,
+        "isrc": null
+      },
+      "bpm": 128.0,
+      "key": null,
+      "rating": null,
+      "play_count": null,
+      "date_added": null,
+      "last_played": null,
+      "color": null,
+      "grid": null,
+      "cues": [],
+      "source_ids": {},
+      "extras": {}
+    }
+  ],
+  "playlists": [
+    {
+      "Playlist": {
+        "name": "playlist",
+        "entries": [
+          0,
+          1,
+          2
+        ],
+        "source_ids": {},
+        "extras": {}
+      }
+    }
+  ],
+  "source": {
+    "format": "m3u",
+    "app_version": null,
+    "path": null,
+    "read_at": null
+  },
+  "extras": {}
+}

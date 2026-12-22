@@ -1,0 +1,240 @@
+---
+source: crates/formats/truelib-fmt-playlists/tests/fixtures.rs
+expression: lib
+---
+{
+  "tracks": [
+    {
+      "id": 0,
+      "location": {
+        "path": "{AUDIO}/ünïcødé — test/Zoë Ångström - Ñandú Señor.mp3",
+        "original": "",
+        "volume": null
+      },
+      "file": {
+        "size": 145612,
+        "mtime": "2026-12-08T06:00:00Z",
+        "codec": "Mp3",
+        "sample_rate": 44100,
+        "bitrate": 192,
+        "channels": null,
+        "duration_ms": 6000.0
+      },
+      "tags": {
+        "title": "Ñandú Señor (Café Mix)",
+        "artist": "Zoë Ångström",
+        "album": "TrueLibrary Synthetic Fixtures",
+        "album_artist": null,
+        "remixer": null,
+        "original_artist": null,
+        "composer": null,
+        "label": null,
+        "genre": "Tech House",
+        "grouping": null,
+        "comment": "synthetic fixture",
+        "year": 2026,
+        "track_no": 1,
+        "disc_no": null,
+        "mix_name": null,
+        "isrc": null
+      },
+      "bpm": 120.0,
+      "key": null,
+      "rating": 3,
+      "play_count": 2,
+      "date_added": "2026-12-08T06:00:00Z",
+      "last_played": null,
+      "color": null,
+      "grid": null,
+      "cues": [],
+      "source_ids": {
+        "itunes-xml": "A1B2C3D4E5F60001"
+      },
+      "extras": {
+        "itunes-xml.File Folder Count": -1,
+        "itunes-xml.Kind": "MPEG audio file",
+        "itunes-xml.Library Folder Count": -1,
+        "itunes-xml.Track ID": 101,
+        "itunes-xml.Track Type": "File"
+      }
+    },
+    {
+      "id": 1,
+      "location": {
+        "path": "{AUDIO}/Rock & Roll #1 100% Mix.wav",
+        "original": "",
+        "volume": null
+      },
+      "file": {
+        "size": 1058622,
+        "mtime": "2026-12-08T06:00:00Z",
+        "codec": "Wav",
+        "sample_rate": 44100,
+        "bitrate": 1411,
+        "channels": null,
+        "duration_ms": 6000.0
+      },
+      "tags": {
+        "title": "Rock & Roll #1 (100% Mix)",
+        "artist": "DJ Ämpersand & Friends",
+        "album": "TrueLibrary Synthetic Fixtures",
+        "album_artist": null,
+        "remixer": null,
+        "original_artist": null,
+        "composer": null,
+        "label": null,
+        "genre": "Melodic Techno",
+        "grouping": null,
+        "comment": null,
+        "year": 2026,
+        "track_no": 2,
+        "disc_no": null,
+        "mix_name": null,
+        "isrc": null
+      },
+      "bpm": 125.0,
+      "key": null,
+      "rating": null,
+      "play_count": null,
+      "date_added": "2026-12-08T06:00:00Z",
+      "last_played": null,
+      "color": null,
+      "grid": null,
+      "cues": [],
+      "source_ids": {
+        "itunes-xml": "A1B2C3D4E5F60002"
+      },
+      "extras": {
+        "itunes-xml.File Folder Count": -1,
+        "itunes-xml.Kind": "WAV audio file",
+        "itunes-xml.Library Folder Count": -1,
+        "itunes-xml.Track ID": 102,
+        "itunes-xml.Track Type": "File"
+      }
+    },
+    {
+      "id": 2,
+      "location": {
+        "path": "{AUDIO}/東京の夜.mp3",
+        "original": "",
+        "volume": null
+      },
+      "file": {
+        "size": 145600,
+        "mtime": "2026-12-08T06:00:00Z",
+        "codec": "Mp3",
+        "sample_rate": 44100,
+        "bitrate": 192,
+        "channels": null,
+        "duration_ms": 6000.0
+      },
+      "tags": {
+        "title": "東京の夜",
+        "artist": "ДиДжей Тест",
+        "album": "TrueLibrary Synthetic Fixtures",
+        "album_artist": null,
+        "remixer": null,
+        "original_artist": null,
+        "composer": null,
+        "label": null,
+        "genre": "Techno",
+        "grouping": null,
+        "comment": null,
+        "year": 2026,
+        "track_no": 3,
+        "disc_no": null,
+        "mix_name": null,
+        "isrc": null
+      },
+      "bpm": 128.0,
+      "key": null,
+      "rating": null,
+      "play_count": null,
+      "date_added": "2026-12-08T06:00:00Z",
+      "last_played": null,
+      "color": null,
+      "grid": null,
+      "cues": [],
+      "source_ids": {
+        "itunes-xml": "A1B2C3D4E5F60003"
+      },
+      "extras": {
+        "itunes-xml.File Folder Count": -1,
+        "itunes-xml.Kind": "MPEG audio file",
+        "itunes-xml.Library Folder Count": -1,
+        "itunes-xml.Track ID": 103,
+        "itunes-xml.Track Type": "File"
+      }
+    }
+  ],
+  "playlists": [
+    {
+      "Folder": {
+        "name": "Synthetic Folder",
+        "children": [
+          {
+            "Playlist": {
+              "name": "Playlist A",
+              "entries": [
+                0,
+                1,
+                2
+              ],
+              "source_ids": {
+                "itunes-xml": "B000000000000202"
+              },
+              "extras": {
+                "itunes-xml.All Items": true,
+                "itunes-xml.Description": "",
+                "itunes-xml.Playlist ID": 202
+              }
+            }
+          }
+        ],
+        "source_ids": {
+          "itunes-xml": "B000000000000201"
+        },
+        "extras": {
+          "itunes-xml.All Items": true,
+          "itunes-xml.Description": "",
+          "itunes-xml.Playlist ID": 201
+        }
+      }
+    },
+    {
+      "Playlist": {
+        "name": "Playlist B",
+        "entries": [
+          2,
+          0,
+          2
+        ],
+        "source_ids": {
+          "itunes-xml": "B000000000000203"
+        },
+        "extras": {
+          "itunes-xml.All Items": true,
+          "itunes-xml.Description": "",
+          "itunes-xml.Playlist ID": 203
+        }
+      }
+    }
+  ],
+  "source": {
+    "format": "itunes-xml",
+    "app_version": "12.13.2.3",
+    "path": null,
+    "read_at": null
+  },
+  "extras": {
+    "itunes-xml.Application Version": "12.13.2.3",
+    "itunes-xml.Date": {
+      "$date": "2026-12-08T06:00:00Z"
+    },
+    "itunes-xml.Features": 5,
+    "itunes-xml.Library Persistent ID": "5A1E7C0F3B2D4E6F",
+    "itunes-xml.Major Version": 1,
+    "itunes-xml.Minor Version": 1,
+    "itunes-xml.Show Content Ratings": true
+  }
+}
