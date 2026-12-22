@@ -1124,10 +1124,20 @@ dependencies = [
 name = "truelib-fmt-rekordbox"
 version = "0.1.0"
 dependencies = [
+ "chrono",
+ "insta",
  "percent-encoding",
+ "proptest",
  "quick-xml",
  "rusqlite",
+ "serde",
+ "serde_json",
+ "tempfile",
  "truelib-core",
+ "truelib-model",
+ "truelib-paths",
+ "truelib-timing",
+ "truelib-transform",
 ]
 
 [[package]]

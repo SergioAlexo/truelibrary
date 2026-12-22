@@ -10,6 +10,20 @@ authors.workspace = true
 
 [dependencies]
 truelib-core = { path = "../../truelib-core" }
+truelib-model = { path = "../../truelib-model" }
+truelib-paths = { path = "../../truelib-paths" }
+truelib-timing = { path = "../../truelib-timing" }
 quick-xml = { workspace = true }
 rusqlite = { workspace = true }
 percent-encoding = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+chrono = { workspace = true }
+
+[dev-dependencies]
+truelib-core = { path = "../../truelib-core", features = ["test-support"] }
+truelib-model = { path = "../../truelib-model", features = ["proptest"] }
+truelib-transform = { path = "../../truelib-transform" }
+insta = { workspace = true }
+proptest = { workspace = true }
+tempfile = { workspace = true }
