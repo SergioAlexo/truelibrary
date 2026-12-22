@@ -13,6 +13,7 @@
 | T17 | merged | task/T17-djay-research | djay decision doc, TSAF codec, experimental MediaLibrary.db reader (feature djay-experimental), write via rekordbox XML import, T23 brief |
 | T07 | merged | task/T07-pipeline | pipeline + backup/restore + safety + verify; core::io (atomic_write, with_sqlite_tx); fit seam still local (T06) |
 | T07b | merged | task/T07b-integrate | pipeline uses real truelib-transform; core: Cancelled, notes, new LossKinds, fixture_copy |
+| T05b | review | task/T05b-fileurl-edge | file URL: POSIX folder named `X:` no longer decoded as a drive |
 | T03–T28 | todo | | |
 
 States: todo · in progress · review · merged · blocked
@@ -138,3 +139,6 @@ Tests: workspace `--all-features` all pass; new: `fixture_copy` test, pipeline a
 Not done / limitations: none. `fixture_copy` is only available with feature `test-support` (or in core's own tests).
 Open questions: none.
 Requests: none.
+
+### T05b: file URL drive-letter edge case (2026-12-22)
+Done: the encoder writes a POSIX first segment exactly `X:` as `X%3A`; the decoder detects `/X:` / `/X|` drives on the raw (not yet percent-decoded) path, so `file:///A%3A` is the folder `/A:` while `file:///A:` is still drive `A:\`. Unit test `posix_folder_named_like_drive_round_trips`; proptest `round_trip_any_segment` passed 3x at PROPTEST_CASES=50000. Limitation: a drive URL written as `file:///C%3A/x` (encoded colon) now decodes as POSIX `/C:/x`. Open questions/requests: none.
