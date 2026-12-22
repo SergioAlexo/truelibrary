@@ -3,11 +3,12 @@
      written by VirtualDJ. Real-app fixtures under tests/fixtures/virtualdj/<version>/ take
      precedence. {{FIXTURE_AUDIO}} is replaced at test time (see tests/fixtures/README.md).
      Positions are canonical seconds; Bpm attributes are seconds per beat (60 / BPM).
-     Unverified guesses: loop Size is in beats; a cue without Num is a memory cue. -->
+     Unverified guesses: loop Size is in seconds (T12 changed it from beats); a cue without
+     Num is a memory cue; UserColor is 0xAARRGGBB. -->
 <VirtualDJ_Database Version="8.5">
  <Song FilePath="{{FIXTURE_AUDIO}}/ünïcødé — test/Zoë Ångström - Ñandú Señor.mp3" FileSize="145612">
   <Tags Author="Zoë Ångström" Title="Ñandú Señor" Genre="Tech House" Album="TrueLibrary Synthetic Fixtures" TrackNumber="1" Year="2026" Remix="Café Mix" Stars="3" Flag="1" />
-  <Infos SongLength="6.000000" FirstSeen="1796688000" PlayCount="2" Bitrate="192" />
+  <Infos SongLength="6.000000" FirstSeen="1796688000" PlayCount="2" Bitrate="192" UserColor="0xFFFF0000" />
   <Comment>synthetic fixture</Comment>
   <Scan Version="801" Bpm="0.500000" AltBpm="" Volume="1.000000" Key="Am" Flag="32768" />
   <Poi Pos="0.500000" Type="beatgrid" />
@@ -15,7 +16,7 @@
   <Poi Name="Build" Pos="2.500000" Num="2" Type="cue" />
   <Poi Name="Drop" Pos="4.500000" Num="3" Type="cue" />
   <Poi Name="Memory" Pos="1.500000" Type="cue" />
-  <Poi Name="Loop" Pos="2.500000" Size="4.000000" Type="loop" />
+  <Poi Name="Loop" Pos="2.500000" Size="2.000000" Type="loop" />
  </Song>
  <Song FilePath="{{FIXTURE_AUDIO}}/Rock &amp; Roll #1 100% Mix.wav" FileSize="1058622">
   <Tags Author="DJ Ämpersand &amp; Friends" Title="Rock &amp; Roll #1" Genre="Melodic Techno" Album="TrueLibrary Synthetic Fixtures" TrackNumber="2" Year="2026" Remix="100% Mix" Flag="1" />
@@ -26,7 +27,7 @@
   <Poi Pos="2.170000" Num="2" Type="cue" />
   <Poi Pos="4.090000" Num="3" Type="cue" />
   <Poi Pos="1.210000" Type="cue" />
-  <Poi Pos="2.170000" Size="4.000000" Type="loop" />
+  <Poi Pos="2.170000" Size="1.920000" Type="loop" />
  </Song>
  <Song FilePath="{{FIXTURE_AUDIO}}/東京の夜.mp3" FileSize="145600">
   <Tags Author="ДиДжей Тест" Title="東京の夜" Genre="Techno" Album="TrueLibrary Synthetic Fixtures" TrackNumber="3" Year="2026" Flag="1" />
@@ -37,6 +38,6 @@
   <Poi Pos="1.975000" Num="2" Type="cue" />
   <Poi Pos="3.850000" Num="3" Type="cue" />
   <Poi Pos="1.037500" Type="cue" />
-  <Poi Pos="1.975000" Size="4.000000" Type="loop" />
+  <Poi Pos="1.975000" Size="1.875000" Type="loop" />
  </Song>
 </VirtualDJ_Database>

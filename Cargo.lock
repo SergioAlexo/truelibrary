@@ -1285,7 +1285,19 @@ dependencies = [
 name = "truelib-fmt-virtualdj"
 version = "0.1.0"
 dependencies = [
+ "chrono",
+ "directories",
+ "insta",
+ "proptest",
+ "quick-xml",
+ "serde",
+ "serde_json",
+ "tempfile",
  "truelib-core",
+ "truelib-model",
+ "truelib-paths",
+ "truelib-timing",
+ "truelib-transform",
 ]
 
 [[package]]
