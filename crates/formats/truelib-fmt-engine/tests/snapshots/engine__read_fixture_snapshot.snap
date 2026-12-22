@@ -1,0 +1,360 @@
+---
+source: crates/formats/truelib-fmt-engine/tests/engine.rs
+expression: "snapshot_json(&lib, tmp.path())"
+---
+{
+  "extras": {
+    "engine.read_warnings": [
+      "4 track(s) have no audio file at the stored path; cue and grid positions are kept as stored (no encoder-delay correction)"
+    ],
+    "engine.schema_version": "3.20.1",
+    "engine.uuid": "fixture-uuid"
+  },
+  "playlists": [
+    {
+      "Folder": {
+        "children": [
+          {
+            "Playlist": {
+              "entries": [
+                0,
+                1
+              ],
+              "extras": {},
+              "name": "Warmup",
+              "source_ids": {
+                "engine": "2"
+              }
+            }
+          },
+          {
+            "Playlist": {
+              "entries": [
+                1
+              ],
+              "extras": {},
+              "name": "Peak",
+              "source_ids": {
+                "engine": "3"
+              }
+            }
+          }
+        ],
+        "extras": {},
+        "name": "Sets",
+        "source_ids": {
+          "engine": "1"
+        }
+      }
+    },
+    {
+      "Playlist": {
+        "entries": [
+          2,
+          0,
+          0
+        ],
+        "extras": {},
+        "name": "Favourites",
+        "source_ids": {
+          "engine": "4"
+        }
+      }
+    },
+    {
+      "Playlist": {
+        "entries": [],
+        "extras": {},
+        "name": "OrphanList",
+        "source_ids": {
+          "engine": "5"
+        }
+      }
+    }
+  ],
+  "source": {
+    "app_version": "schema 3.20.1",
+    "format": "engine",
+    "path": null,
+    "read_at": null
+  },
+  "tracks": [
+    {
+      "bpm": 128.0,
+      "color": null,
+      "cues": [
+        {
+          "active_loop": false,
+          "color": "#FF0000",
+          "end": null,
+          "kind": "Cue",
+          "locked": false,
+          "name": "Intro",
+          "slot": 0,
+          "start": 1000.0
+        },
+        {
+          "active_loop": false,
+          "color": "#0080FF",
+          "end": null,
+          "kind": "Cue",
+          "locked": false,
+          "name": "Drop",
+          "slot": 3,
+          "start": 10000.0
+        },
+        {
+          "active_loop": false,
+          "color": "#010203",
+          "end": 4000.0,
+          "kind": "Loop",
+          "locked": false,
+          "name": "Loop",
+          "slot": 1,
+          "start": 2000.0
+        }
+      ],
+      "date_added": "2020-09-13T12:28:20Z",
+      "extras": {
+        "engine.columns": {
+          "customCol": "keep-1",
+          "mustHave": 5
+        },
+        "engine.loudness": 0.25,
+        "engine.main_cue": {
+          "default": 0.0,
+          "main": 0.0,
+          "overridden": false
+        },
+        "engine.overview_waveform": "AQIDBAU=",
+        "engine.sample_rate": 44100.0,
+        "engine.samples": 8820000.0
+      },
+      "file": {
+        "bitrate": null,
+        "channels": null,
+        "codec": "Mp3",
+        "duration_ms": 200000.0,
+        "mtime": null,
+        "sample_rate": 44100,
+        "size": null
+      },
+      "grid": {
+        "markers": [
+          {
+            "beat_in_bar": 1,
+            "bpm": 128.0,
+            "pos": 226.75736961451247
+          }
+        ]
+      },
+      "id": 0,
+      "key": {
+        "minor": false,
+        "tonic": 0
+      },
+      "last_played": null,
+      "location": {
+        "original": "../Music/alpha.mp3",
+        "path": "<TMP>/Music/alpha.mp3",
+        "volume": null
+      },
+      "play_count": null,
+      "rating": 4,
+      "source_ids": {
+        "engine": "1"
+      },
+      "tags": {
+        "album": null,
+        "album_artist": null,
+        "artist": "Artist A",
+        "comment": null,
+        "composer": null,
+        "disc_no": null,
+        "genre": null,
+        "grouping": null,
+        "isrc": null,
+        "label": null,
+        "mix_name": null,
+        "original_artist": null,
+        "remixer": null,
+        "title": "Alpha",
+        "track_no": null,
+        "year": 2020
+      }
+    },
+    {
+      "bpm": null,
+      "color": null,
+      "cues": [],
+      "date_added": "2020-09-13T12:28:20Z",
+      "extras": {
+        "engine.columns": {
+          "customCol": "keep-2",
+          "mustHave": 5
+        },
+        "engine.loudness": 0.25,
+        "engine.sample_rate": 44100.0,
+        "engine.samples": 8820000.0
+      },
+      "file": {
+        "bitrate": null,
+        "channels": null,
+        "codec": "Mp3",
+        "duration_ms": 200000.0,
+        "mtime": null,
+        "sample_rate": 44100,
+        "size": null
+      },
+      "grid": null,
+      "id": 1,
+      "key": {
+        "minor": true,
+        "tonic": 9
+      },
+      "last_played": null,
+      "location": {
+        "original": "../Music/ünï/beta.flac",
+        "path": "<TMP>/Music/ünï/beta.flac",
+        "volume": null
+      },
+      "play_count": null,
+      "rating": 5,
+      "source_ids": {
+        "engine": "2"
+      },
+      "tags": {
+        "album": null,
+        "album_artist": null,
+        "artist": "Artist É",
+        "comment": null,
+        "composer": null,
+        "disc_no": null,
+        "genre": null,
+        "grouping": null,
+        "isrc": null,
+        "label": null,
+        "mix_name": null,
+        "original_artist": null,
+        "remixer": null,
+        "title": "Beta",
+        "track_no": null,
+        "year": 2020
+      }
+    },
+    {
+      "bpm": null,
+      "color": null,
+      "cues": [],
+      "date_added": "2020-09-13T12:28:20Z",
+      "extras": {
+        "engine.columns": {
+          "customCol": "keep-3",
+          "mustHave": 5
+        },
+        "engine.sample_rate": 44100.0
+      },
+      "file": {
+        "bitrate": null,
+        "channels": null,
+        "codec": "Mp3",
+        "duration_ms": 200000.0,
+        "mtime": null,
+        "sample_rate": 44100,
+        "size": null
+      },
+      "grid": null,
+      "id": 2,
+      "key": {
+        "minor": true,
+        "tonic": 2
+      },
+      "last_played": null,
+      "location": {
+        "original": "../Music/gamma.wav",
+        "path": "<TMP>/Music/gamma.wav",
+        "volume": null
+      },
+      "play_count": null,
+      "rating": null,
+      "source_ids": {
+        "engine": "3"
+      },
+      "tags": {
+        "album": null,
+        "album_artist": null,
+        "artist": "Artist G",
+        "comment": null,
+        "composer": null,
+        "disc_no": null,
+        "genre": null,
+        "grouping": null,
+        "isrc": null,
+        "label": null,
+        "mix_name": null,
+        "original_artist": null,
+        "remixer": null,
+        "title": "Gamma",
+        "track_no": null,
+        "year": 2020
+      }
+    },
+    {
+      "bpm": null,
+      "color": null,
+      "cues": [],
+      "date_added": "2020-09-13T12:28:20Z",
+      "extras": {
+        "engine.columns": {
+          "customCol": "keep-4",
+          "mustHave": 5
+        },
+        "engine.sample_rate": 44100.0
+      },
+      "file": {
+        "bitrate": null,
+        "channels": null,
+        "codec": "Mp3",
+        "duration_ms": 200000.0,
+        "mtime": null,
+        "sample_rate": 44100,
+        "size": null
+      },
+      "grid": null,
+      "id": 3,
+      "key": {
+        "minor": true,
+        "tonic": 11
+      },
+      "last_played": null,
+      "location": {
+        "original": "../Music/orphan.mp3",
+        "path": "<TMP>/Music/orphan.mp3",
+        "volume": null
+      },
+      "play_count": null,
+      "rating": 1,
+      "source_ids": {
+        "engine": "4"
+      },
+      "tags": {
+        "album": null,
+        "album_artist": null,
+        "artist": "Nobody",
+        "comment": null,
+        "composer": null,
+        "disc_no": null,
+        "genre": null,
+        "grouping": null,
+        "isrc": null,
+        "label": null,
+        "mix_name": null,
+        "original_artist": null,
+        "remixer": null,
+        "title": "Orphan",
+        "track_no": null,
+        "year": 2020
+      }
+    }
+  ]
+}
