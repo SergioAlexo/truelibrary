@@ -18,7 +18,7 @@
 | T09 | merged | task/T09-playlists | m3u/pls/xspf/itunes-xml read+write, tests green |
 | T11 | merged | task/T11-traktor | Traktor NML v19/v20 read/write (Create, in-place Upsert, Replace), extras round-trip, docs/formats/traktor.md |
 | T12 | merged | task/T12-virtualdj | VirtualDJ database.xml + .vdjfolder/.vdjfilter read/write (Create/Upsert/Replace), DOM edit in place, extras round-trip; cue/loop encodings still unverified |
-| T14 | review | task/T14-engine | Engine DJ m.db read/write (Create/Upsert/Replace), blob codecs, linked-list playlists; synthetic fixtures only, schema unverified vs real libraries |
+| T14 | merged | task/T14-engine | Engine DJ m.db read/write (Create/Upsert/Replace), blob codecs, linked-list playlists; synthetic fixtures only, schema unverified vs real libraries |
 | T03–T28 | todo | | |
 
 States: todo · in progress · review · merged · blocked
