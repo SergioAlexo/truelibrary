@@ -100,9 +100,21 @@ pub fn encode(p: &CanonicalPath, host: FileUrlHost) -> String {
             }
         }
     }
-    for seg in p.segments() {
+    for (i, seg) in p.segments().iter().enumerate() {
         out.push('/');
-        out.push_str(&encode_segment(seg));
+        let b = seg.as_bytes();
+        // A POSIX folder literally named `A:` must not look like `/A:` (a drive) to the decoder.
+        if i == 0
+            && matches!(p.root(), Root::Posix)
+            && b.len() == 2
+            && b[0].is_ascii_alphabetic()
+            && b[1] == b':'
+        {
+            out.push(b[0] as char);
+            out.push_str("%3A");
+        } else {
+            out.push_str(&encode_segment(seg));
+        }
     }
     out
 }
@@ -154,13 +166,15 @@ pub fn decode(url: &str) -> Result<CanonicalPath, PathError> {
         None => ("", rest),
     };
     let host = percent_decode(host, url)?;
+    // Drive detection uses the raw path: an encoded `%3A` (`/A%3A`) is a folder named `A:`.
+    let raw_drive = is_slash_drive(path);
     let path = percent_decode(path, url)?;
     let local = host.is_empty() || host.eq_ignore_ascii_case("localhost");
     let native = if !local {
         format!("\\\\{host}{}", path.replace('/', "\\"))
     } else if path.starts_with("//") {
         path.replace('/', "\\")
-    } else if is_slash_drive(&path) {
+    } else if raw_drive {
         let mut s = path[1..].to_string();
         s.replace_range(1..2, ":");
         s
@@ -262,6 +276,19 @@ mod tests {
         for (url, want) in cases {
             assert_eq!(decode(url).unwrap().as_str(), want, "{url}");
         }
+    }
+
+    #[test]
+    fn posix_folder_named_like_drive_round_trips() {
+        for native in ["/A:", "/A:/b.mp3", "/z:/x/y"] {
+            let p = cp(native);
+            for host in [FileUrlHost::Localhost, FileUrlHost::Empty] {
+                let url = encode(&p, host);
+                assert!(url.contains("%3A"), "{url}");
+                assert_eq!(decode(&url).unwrap().as_str(), native, "{url}");
+            }
+        }
+        assert_eq!(decode("file:///A:").unwrap().as_str(), r"A:\");
     }
 
     #[test]

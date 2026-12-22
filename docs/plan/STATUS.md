@@ -19,6 +19,7 @@
 | T11 | merged | task/T11-traktor | Traktor NML v19/v20 read/write (Create, in-place Upsert, Replace), extras round-trip, docs/formats/traktor.md |
 | T12 | merged | task/T12-virtualdj | VirtualDJ database.xml + .vdjfolder/.vdjfilter read/write (Create/Upsert/Replace), DOM edit in place, extras round-trip; cue/loop encodings still unverified |
 | T14 | merged | task/T14-engine | Engine DJ m.db read/write (Create/Upsert/Replace), blob codecs, linked-list playlists; synthetic fixtures only, schema unverified vs real libraries |
+| T05b | review | task/T05b-fileurl-edge | file URL: POSIX folder named `X:` no longer decoded as a drive |
 | T03–T28 | todo | | |
 
 States: todo · in progress · review · merged · blocked
@@ -187,3 +188,5 @@ Not done / limitations: everything is unverified against a real Engine library (
 Open questions: (1) should the model get a place for the Engine main/load cue that survives fitting for targets without memory cues? (2) Does Engine accept a template-created `m.db` (needs H2/H4)?
 Requests: none (everything is worked around locally). HUMAN H2: please supply real Engine Library samples (Engine DJ 3.x/4.x desktop and a USB export, with analysed tracks, hot cues, loops, playlists in folders, plus a dump of `SELECT sql FROM sqlite_master`) so the schema, blob and trigger guesses can be checked.
 How to try it: `cargo test -p truelib-fmt-engine`. Real-app check (H4, Engine DJ closed, on a COPY of the library first): `truelib convert --from rekordbox-xml=<file> --to engine=<copy of Engine Library> --mode upsert --dry-run`, then without `--dry-run`, then open the copy in Engine DJ and check grids, cues, loops and playlist order.
+### T05b: file URL drive-letter edge case (2026-12-22)
+Done: the encoder writes a POSIX first segment exactly `X:` as `X%3A`; the decoder detects `/X:` / `/X|` drives on the raw (not yet percent-decoded) path, so `file:///A%3A` is the folder `/A:` while `file:///A:` is still drive `A:\`. Unit test `posix_folder_named_like_drive_round_trips`; proptest `round_trip_any_segment` passed 3x at PROPTEST_CASES=50000. Limitation: a drive URL written as `file:///C%3A/x` (encoded colon) now decodes as POSIX `/C:/x`. Open questions/requests: none.
