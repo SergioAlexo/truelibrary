@@ -1,0 +1,5 @@
+---
+source: crates/formats/truelib-fmt-rekordbox/tests/xml_format.rs
+expression: "{\n    let start = text.find(\"<TRACK \").unwrap(); let end =\n    text[start..].find('>').unwrap() + start; let tag = &text[start..=end];\n    let loc = tag.find(\"Location=\\\"\").unwrap(); let loc_end =\n    tag[loc + 10..].find('\"').unwrap() + loc + 10;\n    format!(\"{}Location=\\\"<LOC>\\\"{}\", &tag[..loc], &tag[loc_end + 1..])\n}"
+---
+<TRACK TrackID="1" Name="Ñandú Señor (Café Mix)" Artist="Zoë Ångström" Composer="" Album="TrueLibrary Synthetic Fixtures" Grouping="" Genre="Tech House" Kind="MP3 File" Size="145612" TotalTime="6" DiscNumber="0" TrackNumber="1" Year="2026" AverageBpm="120.00" DateAdded="2026-12-08" BitRate="192" SampleRate="44100" Comments="synthetic fixture" PlayCount="2" Rating="153" Location="<LOC>" Remixer="" Tonality="Am" Label="" Mix="Café Mix" Colour="0xFF0000">

@@ -1,0 +1,383 @@
+---
+source: crates/formats/truelib-fmt-rekordbox/tests/xml_format.rs
+expression: v
+---
+{
+  "extras": {},
+  "playlists": [
+    {
+      "Folder": {
+        "children": [
+          {
+            "Playlist": {
+              "entries": [
+                0,
+                1,
+                2
+              ],
+              "extras": {},
+              "name": "Playlist A",
+              "source_ids": {}
+            }
+          }
+        ],
+        "extras": {},
+        "name": "Synthetic Folder",
+        "source_ids": {}
+      }
+    },
+    {
+      "Playlist": {
+        "entries": [
+          2,
+          0,
+          2
+        ],
+        "extras": {},
+        "name": "Playlist B",
+        "source_ids": {}
+      }
+    }
+  ],
+  "source": {
+    "app_version": "6.8.5",
+    "format": "rekordbox-xml",
+    "path": null,
+    "read_at": null
+  },
+  "tracks": [
+    {
+      "bpm": 120.0,
+      "color": {
+        "name": "Red",
+        "rgb": "#FF0000"
+      },
+      "cues": [
+        {
+          "active_loop": false,
+          "color": "#28E214",
+          "end": null,
+          "kind": "Cue",
+          "locked": false,
+          "name": "Start",
+          "slot": 0,
+          "start": 500.0
+        },
+        {
+          "active_loop": false,
+          "color": null,
+          "end": null,
+          "kind": "Cue",
+          "locked": false,
+          "name": null,
+          "slot": null,
+          "start": 1500.0
+        },
+        {
+          "active_loop": false,
+          "color": "#305AFF",
+          "end": null,
+          "kind": "Cue",
+          "locked": false,
+          "name": "Build",
+          "slot": 1,
+          "start": 2500.0
+        },
+        {
+          "active_loop": false,
+          "color": "#E62828",
+          "end": null,
+          "kind": "Cue",
+          "locked": false,
+          "name": "Drop",
+          "slot": 2,
+          "start": 4500.0
+        },
+        {
+          "active_loop": false,
+          "color": null,
+          "end": 4500.0,
+          "kind": "Loop",
+          "locked": false,
+          "name": null,
+          "slot": null,
+          "start": 2500.0
+        }
+      ],
+      "date_added": "2026-12-08T00:00:00Z",
+      "extras": {},
+      "file": {
+        "bitrate": 192,
+        "channels": null,
+        "codec": "Mp3",
+        "duration_ms": 6000.0,
+        "mtime": null,
+        "sample_rate": 44100,
+        "size": 145612
+      },
+      "grid": {
+        "markers": [
+          {
+            "beat_in_bar": 1,
+            "bpm": 120.0,
+            "pos": 500.0
+          }
+        ]
+      },
+      "id": 0,
+      "key": {
+        "minor": true,
+        "tonic": 9
+      },
+      "last_played": null,
+      "location": {
+        "original": "file://localhost<AUDIO_URL>/%C3%BCn%C3%AFc%C3%B8d%C3%A9%20%E2%80%94%20test/Zo%C3%AB%20%C3%85ngstr%C3%B6m%20-%20%C3%91and%C3%BA%20Se%C3%B1or.mp3",
+        "path": "<AUDIO>/ünïcødé — test/Zoë Ångström - Ñandú Señor.mp3",
+        "volume": null
+      },
+      "play_count": 2,
+      "rating": 3,
+      "source_ids": {
+        "rekordbox-xml": "1"
+      },
+      "tags": {
+        "album": "TrueLibrary Synthetic Fixtures",
+        "album_artist": null,
+        "artist": "Zoë Ångström",
+        "comment": "synthetic fixture",
+        "composer": null,
+        "disc_no": null,
+        "genre": "Tech House",
+        "grouping": null,
+        "isrc": null,
+        "label": null,
+        "mix_name": "Café Mix",
+        "original_artist": null,
+        "remixer": null,
+        "title": "Ñandú Señor (Café Mix)",
+        "track_no": 1,
+        "year": 2026
+      }
+    },
+    {
+      "bpm": 125.0,
+      "color": null,
+      "cues": [
+        {
+          "active_loop": false,
+          "color": "#28E214",
+          "end": null,
+          "kind": "Cue",
+          "locked": false,
+          "name": null,
+          "slot": 0,
+          "start": 250.0
+        },
+        {
+          "active_loop": false,
+          "color": null,
+          "end": null,
+          "kind": "Cue",
+          "locked": false,
+          "name": null,
+          "slot": null,
+          "start": 1210.0
+        },
+        {
+          "active_loop": false,
+          "color": "#305AFF",
+          "end": null,
+          "kind": "Cue",
+          "locked": false,
+          "name": null,
+          "slot": 1,
+          "start": 2170.0
+        },
+        {
+          "active_loop": false,
+          "color": "#E62828",
+          "end": null,
+          "kind": "Cue",
+          "locked": false,
+          "name": null,
+          "slot": 2,
+          "start": 4090.0
+        },
+        {
+          "active_loop": false,
+          "color": null,
+          "end": 4090.0,
+          "kind": "Loop",
+          "locked": false,
+          "name": null,
+          "slot": null,
+          "start": 2170.0
+        }
+      ],
+      "date_added": "2026-12-08T00:00:00Z",
+      "extras": {},
+      "file": {
+        "bitrate": 1411,
+        "channels": null,
+        "codec": "Wav",
+        "duration_ms": 6000.0,
+        "mtime": null,
+        "sample_rate": 44100,
+        "size": 1058622
+      },
+      "grid": {
+        "markers": [
+          {
+            "beat_in_bar": 1,
+            "bpm": 125.0,
+            "pos": 250.0
+          }
+        ]
+      },
+      "id": 1,
+      "key": {
+        "minor": true,
+        "tonic": 5
+      },
+      "last_played": null,
+      "location": {
+        "original": "file://localhost<AUDIO_URL>/Rock%20%26%20Roll%20%231%20100%25%20Mix.wav",
+        "path": "<AUDIO>/Rock & Roll #1 100% Mix.wav",
+        "volume": null
+      },
+      "play_count": 0,
+      "rating": 0,
+      "source_ids": {
+        "rekordbox-xml": "2"
+      },
+      "tags": {
+        "album": "TrueLibrary Synthetic Fixtures",
+        "album_artist": null,
+        "artist": "DJ Ämpersand & Friends",
+        "comment": null,
+        "composer": null,
+        "disc_no": null,
+        "genre": "Melodic Techno",
+        "grouping": null,
+        "isrc": null,
+        "label": null,
+        "mix_name": "100% Mix",
+        "original_artist": null,
+        "remixer": null,
+        "title": "Rock & Roll #1 (100% Mix)",
+        "track_no": 2,
+        "year": 2026
+      }
+    },
+    {
+      "bpm": 128.0,
+      "color": null,
+      "cues": [
+        {
+          "active_loop": false,
+          "color": "#28E214",
+          "end": null,
+          "kind": "Cue",
+          "locked": false,
+          "name": null,
+          "slot": 0,
+          "start": 100.0
+        },
+        {
+          "active_loop": false,
+          "color": null,
+          "end": null,
+          "kind": "Cue",
+          "locked": false,
+          "name": null,
+          "slot": null,
+          "start": 1037.5
+        },
+        {
+          "active_loop": false,
+          "color": "#305AFF",
+          "end": null,
+          "kind": "Cue",
+          "locked": false,
+          "name": null,
+          "slot": 1,
+          "start": 1975.0
+        },
+        {
+          "active_loop": false,
+          "color": "#E62828",
+          "end": null,
+          "kind": "Cue",
+          "locked": false,
+          "name": null,
+          "slot": 2,
+          "start": 3850.0
+        },
+        {
+          "active_loop": false,
+          "color": null,
+          "end": 3850.0,
+          "kind": "Loop",
+          "locked": false,
+          "name": null,
+          "slot": null,
+          "start": 1975.0
+        }
+      ],
+      "date_added": "2026-12-08T00:00:00Z",
+      "extras": {},
+      "file": {
+        "bitrate": 192,
+        "channels": null,
+        "codec": "Mp3",
+        "duration_ms": 6000.0,
+        "mtime": null,
+        "sample_rate": 44100,
+        "size": 145600
+      },
+      "grid": {
+        "markers": [
+          {
+            "beat_in_bar": 1,
+            "bpm": 128.0,
+            "pos": 100.0
+          }
+        ]
+      },
+      "id": 2,
+      "key": {
+        "minor": false,
+        "tonic": 0
+      },
+      "last_played": null,
+      "location": {
+        "original": "file://localhost<AUDIO_URL>/%E6%9D%B1%E4%BA%AC%E3%81%AE%E5%A4%9C.mp3",
+        "path": "<AUDIO>/東京の夜.mp3",
+        "volume": null
+      },
+      "play_count": 0,
+      "rating": 0,
+      "source_ids": {
+        "rekordbox-xml": "3"
+      },
+      "tags": {
+        "album": "TrueLibrary Synthetic Fixtures",
+        "album_artist": null,
+        "artist": "ДиДжей Тест",
+        "comment": null,
+        "composer": null,
+        "disc_no": null,
+        "genre": "Techno",
+        "grouping": null,
+        "isrc": null,
+        "label": null,
+        "mix_name": null,
+        "original_artist": null,
+        "remixer": null,
+        "title": "東京の夜",
+        "track_no": 3,
+        "year": 2026
+      }
+    }
+  ]
+}
