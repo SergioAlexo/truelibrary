@@ -13,7 +13,7 @@
 | T17 | merged | task/T17-djay-research | djay decision doc, TSAF codec, experimental MediaLibrary.db reader (feature djay-experimental), write via rekordbox XML import, T23 brief |
 | T07 | merged | task/T07-pipeline | pipeline + backup/restore + safety + verify; core::io (atomic_write, with_sqlite_tx); fit seam still local (T06) |
 | T07b | merged | task/T07b-integrate | pipeline uses real truelib-transform; core: Cancelled, notes, new LossKinds, fixture_copy |
-| T13 | review | task/T13-mixxx | Mixxx mixxxdb.sqlite read/Create/Upsert/Replace, hand-written beat protobuf, synthetic tests only |
+| T13 | merged | task/T13-mixxx | Mixxx mixxxdb.sqlite read/Create/Upsert/Replace, hand-written beat protobuf, synthetic tests only |
 | T03–T28 | todo | | |
 
 States: todo · in progress · review · merged · blocked
