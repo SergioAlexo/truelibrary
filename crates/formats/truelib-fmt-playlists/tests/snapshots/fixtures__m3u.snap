@@ -1,0 +1,167 @@
+---
+source: crates/formats/truelib-fmt-playlists/tests/fixtures.rs
+expression: lib
+---
+{
+  "tracks": [
+    {
+      "id": 0,
+      "location": {
+        "path": "{AUDIO}/click.wav",
+        "original": "",
+        "volume": null
+      },
+      "file": {
+        "size": null,
+        "mtime": null,
+        "codec": "Wav",
+        "sample_rate": null,
+        "bitrate": null,
+        "channels": null,
+        "duration_ms": 16000.0
+      },
+      "tags": {
+        "title": "click",
+        "artist": "TrueLibrary",
+        "album": null,
+        "album_artist": null,
+        "remixer": null,
+        "original_artist": null,
+        "composer": null,
+        "label": null,
+        "genre": null,
+        "grouping": null,
+        "comment": null,
+        "year": null,
+        "track_no": null,
+        "disc_no": null,
+        "mix_name": null,
+        "isrc": null
+      },
+      "bpm": null,
+      "key": null,
+      "rating": null,
+      "play_count": null,
+      "date_added": null,
+      "last_played": null,
+      "color": null,
+      "grid": null,
+      "cues": [],
+      "source_ids": {},
+      "extras": {}
+    },
+    {
+      "id": 1,
+      "location": {
+        "path": "{AUDIO}/tempo_change.wav",
+        "original": "",
+        "volume": null
+      },
+      "file": {
+        "size": null,
+        "mtime": null,
+        "codec": "Wav",
+        "sample_rate": null,
+        "bitrate": null,
+        "channels": null,
+        "duration_ms": 17000.0
+      },
+      "tags": {
+        "title": "tempo_change",
+        "artist": "TrueLibrary",
+        "album": null,
+        "album_artist": null,
+        "remixer": null,
+        "original_artist": null,
+        "composer": null,
+        "label": null,
+        "genre": null,
+        "grouping": null,
+        "comment": null,
+        "year": null,
+        "track_no": null,
+        "disc_no": null,
+        "mix_name": null,
+        "isrc": null
+      },
+      "bpm": null,
+      "key": null,
+      "rating": null,
+      "play_count": null,
+      "date_added": null,
+      "last_played": null,
+      "color": null,
+      "grid": null,
+      "cues": [],
+      "source_ids": {},
+      "extras": {}
+    },
+    {
+      "id": 2,
+      "location": {
+        "path": "{AUDIO}/Rock & Roll #1 100% Mix.wav",
+        "original": "",
+        "volume": null
+      },
+      "file": {
+        "size": null,
+        "mtime": null,
+        "codec": "Wav",
+        "sample_rate": null,
+        "bitrate": null,
+        "channels": null,
+        "duration_ms": 6000.0
+      },
+      "tags": {
+        "title": "Rock & Roll #1 (100% Mix)",
+        "artist": "DJ Ampersand & Friends",
+        "album": null,
+        "album_artist": null,
+        "remixer": null,
+        "original_artist": null,
+        "composer": null,
+        "label": null,
+        "genre": null,
+        "grouping": null,
+        "comment": null,
+        "year": null,
+        "track_no": null,
+        "disc_no": null,
+        "mix_name": null,
+        "isrc": null
+      },
+      "bpm": null,
+      "key": null,
+      "rating": null,
+      "play_count": null,
+      "date_added": null,
+      "last_played": null,
+      "color": null,
+      "grid": null,
+      "cues": [],
+      "source_ids": {},
+      "extras": {}
+    }
+  ],
+  "playlists": [
+    {
+      "Playlist": {
+        "name": "playlist",
+        "entries": [
+          0,
+          1,
+          2
+        ],
+        "source_ids": {},
+        "extras": {}
+      }
+    }
+  ],
+  "source": {
+    "format": "m3u",
+    "app_version": null,
+    "path": null,
+    "read_at": null
+  },
+  "extras": {}
+}
