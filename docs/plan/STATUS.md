@@ -15,7 +15,7 @@
 | T07b | merged | task/T07b-integrate | pipeline uses real truelib-transform; core: Cancelled, notes, new LossKinds, fixture_copy |
 | T13 | merged | task/T13-mixxx | Mixxx mixxxdb.sqlite read/Create/Upsert/Replace, hand-written beat protobuf, synthetic tests only |
 | T10 | merged | task/T10-rekordbox-xml | rekordbox XML read/write (Create/Upsert/Replace), palettes, docs/formats/rekordbox.md XML sections, snapshot + proptest tests |
-| T09 | review | task/T09-playlists | m3u/pls/xspf/itunes-xml read+write, tests green |
+| T09 | merged | task/T09-playlists | m3u/pls/xspf/itunes-xml read+write, tests green |
 | T03–T28 | todo | | |
 
 States: todo · in progress · review · merged · blocked
