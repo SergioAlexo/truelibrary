@@ -1,0 +1,370 @@
+---
+source: crates/formats/truelib-fmt-mixxx/tests/mixxx.rs
+expression: lib
+---
+{
+  "tracks": [
+    {
+      "id": 0,
+      "location": {
+        "path": "/music/Artist - One.mp3",
+        "original": "/music/Artist - One.mp3",
+        "volume": null
+      },
+      "file": {
+        "size": 4000000,
+        "mtime": null,
+        "codec": "Mp3",
+        "sample_rate": 44100,
+        "bitrate": 320,
+        "channels": 2,
+        "duration_ms": 225500.0
+      },
+      "tags": {
+        "title": "One",
+        "artist": "Artist",
+        "album": "Album",
+        "album_artist": null,
+        "remixer": null,
+        "original_artist": null,
+        "composer": "Comp",
+        "label": null,
+        "genre": "House",
+        "grouping": null,
+        "comment": "nice",
+        "year": 2019,
+        "track_no": 3,
+        "disc_no": null,
+        "mix_name": null,
+        "isrc": null
+      },
+      "bpm": 126.0,
+      "key": {
+        "tonic": 9,
+        "minor": true
+      },
+      "rating": 4,
+      "play_count": 12,
+      "date_added": "2023-11-14T22:13:20Z",
+      "last_played": "2024-01-02T03:04:05Z",
+      "color": {
+        "rgb": "#FF0000",
+        "name": null
+      },
+      "grid": {
+        "markers": [
+          {
+            "pos": 500.0,
+            "bpm": 126.0,
+            "beat_in_bar": 1
+          }
+        ]
+      },
+      "cues": [
+        {
+          "kind": "Cue",
+          "start": 1000.0,
+          "end": null,
+          "slot": null,
+          "name": null,
+          "color": "#FF0000",
+          "active_loop": false,
+          "locked": false
+        },
+        {
+          "kind": "Cue",
+          "start": 5000.0,
+          "end": null,
+          "slot": 0,
+          "name": "Drop",
+          "color": "#FF0000",
+          "active_loop": false,
+          "locked": false
+        },
+        {
+          "kind": "Cue",
+          "start": 10000.0,
+          "end": null,
+          "slot": 3,
+          "name": null,
+          "color": "#00FF00",
+          "active_loop": false,
+          "locked": false
+        },
+        {
+          "kind": "Loop",
+          "start": 20000.0,
+          "end": 24000.0,
+          "slot": 5,
+          "name": "Loop A",
+          "color": "#0000FF",
+          "active_loop": false,
+          "locked": false
+        },
+        {
+          "kind": "Loop",
+          "start": 40000.0,
+          "end": 42000.0,
+          "slot": null,
+          "name": "Saved loop",
+          "color": "#FF0000",
+          "active_loop": false,
+          "locked": false
+        },
+        {
+          "kind": "Intro",
+          "start": 0.0,
+          "end": 10000.0,
+          "slot": null,
+          "name": null,
+          "color": "#FF0000",
+          "active_loop": false,
+          "locked": false
+        },
+        {
+          "kind": "Outro",
+          "start": 200000.0,
+          "end": 210000.0,
+          "slot": null,
+          "name": null,
+          "color": "#FF0000",
+          "active_loop": false,
+          "locked": false
+        }
+      ],
+      "source_ids": {
+        "mixxx": "1"
+      },
+      "extras": {
+        "mixxx.bpm_lock": 0,
+        "mixxx.raw_cues": [
+          {
+            "color": 4294901760,
+            "hotcue": -1,
+            "label": "beat marker",
+            "length": 0.0,
+            "position": 100.0,
+            "type": 3
+          },
+          {
+            "color": 4294901760,
+            "hotcue": -1,
+            "label": "n60db",
+            "length": 0.0,
+            "position": 99.0,
+            "type": 8
+          }
+        ],
+        "mixxx.replaygain": -3.5
+      }
+    },
+    {
+      "id": 1,
+      "location": {
+        "path": "/music/ünïcødé/東京の夜.flac",
+        "original": "/music/ünïcødé/東京の夜.flac",
+        "volume": null
+      },
+      "file": {
+        "size": 9000000,
+        "mtime": null,
+        "codec": "Flac",
+        "sample_rate": 48000,
+        "bitrate": 900,
+        "channels": 2,
+        "duration_ms": 300000.0
+      },
+      "tags": {
+        "title": "Tōkyō",
+        "artist": "Ünï",
+        "album": null,
+        "album_artist": null,
+        "remixer": null,
+        "original_artist": null,
+        "composer": null,
+        "label": null,
+        "genre": null,
+        "grouping": null,
+        "comment": null,
+        "year": null,
+        "track_no": null,
+        "disc_no": null,
+        "mix_name": null,
+        "isrc": null
+      },
+      "bpm": 120.0,
+      "key": null,
+      "rating": 0,
+      "play_count": 0,
+      "date_added": "2022-01-01T00:00:00Z",
+      "last_played": null,
+      "color": null,
+      "grid": {
+        "markers": [
+          {
+            "pos": 100.0,
+            "bpm": 120.0,
+            "beat_in_bar": 1
+          }
+        ]
+      },
+      "cues": [
+        {
+          "kind": "Cue",
+          "start": 1000.0,
+          "end": null,
+          "slot": 1,
+          "name": "Tokyo",
+          "color": "#003039",
+          "active_loop": false,
+          "locked": false
+        }
+      ],
+      "source_ids": {
+        "mixxx": "2"
+      },
+      "extras": {
+        "mixxx.bpm_lock": 0,
+        "mixxx.replaygain": 0.0
+      }
+    },
+    {
+      "id": 2,
+      "location": {
+        "path": "/music/unrelated.wav",
+        "original": "/music/unrelated.wav",
+        "volume": null
+      },
+      "file": {
+        "size": 1000,
+        "mtime": null,
+        "codec": "Wav",
+        "sample_rate": 44100,
+        "bitrate": null,
+        "channels": 2,
+        "duration_ms": 10000.0
+      },
+      "tags": {
+        "title": "Unrelated",
+        "artist": "Other",
+        "album": null,
+        "album_artist": null,
+        "remixer": null,
+        "original_artist": null,
+        "composer": null,
+        "label": null,
+        "genre": null,
+        "grouping": null,
+        "comment": null,
+        "year": null,
+        "track_no": null,
+        "disc_no": null,
+        "mix_name": null,
+        "isrc": null
+      },
+      "bpm": 100.0,
+      "key": null,
+      "rating": 1,
+      "play_count": 1,
+      "date_added": "2020-01-01T00:00:00Z",
+      "last_played": null,
+      "color": null,
+      "grid": null,
+      "cues": [
+        {
+          "kind": "Cue",
+          "start": 1.1337868480725624,
+          "end": null,
+          "slot": 2,
+          "name": "keep",
+          "color": "#000001",
+          "active_loop": false,
+          "locked": false
+        }
+      ],
+      "source_ids": {
+        "mixxx": "3"
+      },
+      "extras": {
+        "mixxx.bpm_lock": 0,
+        "mixxx.raw_cues": [
+          {
+            "color": 1,
+            "hotcue": -1,
+            "label": "jump",
+            "length": 50.0,
+            "position": 200.0,
+            "type": 5
+          }
+        ],
+        "mixxx.replaygain": 0.0
+      }
+    }
+  ],
+  "playlists": [
+    {
+      "Playlist": {
+        "name": "Warmup",
+        "entries": [
+          1,
+          0,
+          1
+        ],
+        "source_ids": {
+          "mixxx": "1"
+        },
+        "extras": {}
+      }
+    },
+    {
+      "Playlist": {
+        "name": "Empty",
+        "entries": [],
+        "source_ids": {
+          "mixxx": "3"
+        },
+        "extras": {}
+      }
+    },
+    {
+      "Playlist": {
+        "name": "Peak Time",
+        "entries": [
+          0,
+          2
+        ],
+        "source_ids": {
+          "mixxx": "crate:1"
+        },
+        "extras": {
+          "mixxx.kind": "crate"
+        }
+      }
+    },
+    {
+      "Playlist": {
+        "name": "Crate 2",
+        "entries": [],
+        "source_ids": {
+          "mixxx": "crate:2"
+        },
+        "extras": {
+          "mixxx.kind": "crate"
+        }
+      }
+    }
+  ],
+  "source": {
+    "format": "mixxx",
+    "app_version": "db 40",
+    "path": null,
+    "read_at": null
+  },
+  "extras": {
+    "mixxx.db_version": 40,
+    "mixxx.read_warnings": [
+      "track /music/Artist - One.mp3: 2 cue row(s) of unmapped type kept in extras",
+      "track /music/unrelated.wav: 1 cue row(s) of unmapped type kept in extras"
+    ]
+  }
+}

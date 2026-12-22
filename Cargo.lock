@@ -1110,7 +1110,17 @@ dependencies = [
 name = "truelib-fmt-mixxx"
 version = "0.1.0"
 dependencies = [
+ "chrono",
+ "insta",
+ "proptest",
+ "rusqlite",
+ "serde_json",
+ "tempfile",
  "truelib-core",
+ "truelib-model",
+ "truelib-paths",
+ "truelib-timing",
+ "truelib-transform",
 ]
 
 [[package]]
