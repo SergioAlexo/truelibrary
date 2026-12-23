@@ -1,0 +1,320 @@
+---
+source: crates/formats/truelib-fmt-rekordbox/tests/db_read.rs
+expression: v
+---
+{
+  "extras": {
+    "rekordbox-db.db_version": "6.0.0",
+    "rekordbox-db.read_warnings": [
+      "track 103 skipped: no FolderPath (streaming or missing file)",
+      "1 playlist entries refer to missing or deleted tracks, skipped",
+      "2 audio files not found, positions kept as stored",
+      "1 tracks have no readable analysis file (ANLZ), so no beat grid"
+    ]
+  },
+  "playlists": [
+    {
+      "Folder": {
+        "children": [
+          {
+            "Playlist": {
+              "entries": [
+                0,
+                1,
+                0
+              ],
+              "extras": {
+                "rekordbox-db.columns": {
+                  "ImagePath": "/img/a.png"
+                }
+              },
+              "name": "Warm-up",
+              "source_ids": {
+                "rekordbox-db": "2"
+              }
+            }
+          }
+        ],
+        "extras": {},
+        "name": "Sets",
+        "source_ids": {
+          "rekordbox-db": "1"
+        }
+      }
+    },
+    {
+      "Playlist": {
+        "entries": [
+          1
+        ],
+        "extras": {},
+        "name": "Top ☆ 40",
+        "source_ids": {
+          "rekordbox-db": "3"
+        }
+      }
+    },
+    {
+      "Smart": {
+        "extras": {},
+        "materialized": [
+          0
+        ],
+        "name": "House",
+        "rules": {
+          "canonical": {
+            "match_all": true,
+            "rules": [
+              {
+                "field": "Genre",
+                "op": "Is",
+                "value": {
+                  "Text": "House"
+                }
+              }
+            ]
+          },
+          "native": [
+            "rekordbox-db",
+            "<NODE Id=\"4\" LogicalOperator=\"1\" AutomaticUpdate=\"0\"><CONDITION PropertyName=\"genre\" Operator=\"1\" ValueUnit=\"\" ValueLeft=\"House\" ValueRight=\"\"/></NODE>"
+          ]
+        },
+        "source_ids": {
+          "rekordbox-db": "4"
+        }
+      }
+    },
+    {
+      "Smart": {
+        "extras": {
+          "rekordbox-db.smart_note": "rule \"myTag\" is not mapped"
+        },
+        "materialized": [],
+        "name": "Tagged",
+        "rules": {
+          "canonical": null,
+          "native": [
+            "rekordbox-db",
+            "<NODE Id=\"5\" LogicalOperator=\"1\" AutomaticUpdate=\"0\"><CONDITION PropertyName=\"myTag\" Operator=\"8\" ValueUnit=\"\" ValueLeft=\"-1498211681\" ValueRight=\"\"/></NODE>"
+          ]
+        },
+        "source_ids": {
+          "rekordbox-db": "5"
+        }
+      }
+    },
+    {
+      "Playlist": {
+        "entries": [],
+        "extras": {},
+        "name": "Empty",
+        "source_ids": {
+          "rekordbox-db": "7"
+        }
+      }
+    }
+  ],
+  "source": {
+    "app_version": "6.0.0",
+    "format": "rekordbox-db",
+    "path": null,
+    "read_at": null
+  },
+  "tracks": [
+    {
+      "bpm": 128.0,
+      "color": {
+        "name": "Red",
+        "rgb": "#FF0000"
+      },
+      "cues": [
+        {
+          "active_loop": false,
+          "color": "#FF0000",
+          "end": null,
+          "kind": "Cue",
+          "locked": false,
+          "name": "Intro",
+          "slot": null,
+          "start": 1000.25
+        },
+        {
+          "active_loop": false,
+          "color": "#E62828",
+          "end": null,
+          "kind": "Cue",
+          "locked": false,
+          "name": "Drop",
+          "slot": 0,
+          "start": 2000.0
+        },
+        {
+          "active_loop": false,
+          "color": "#00E0FF",
+          "end": 6000.0,
+          "kind": "Loop",
+          "locked": false,
+          "name": "Loop E",
+          "slot": 4,
+          "start": 4000.0
+        },
+        {
+          "active_loop": true,
+          "color": "#FFFF00",
+          "end": 9000.0,
+          "kind": "Loop",
+          "locked": false,
+          "name": null,
+          "slot": null,
+          "start": 8000.0
+        },
+        {
+          "active_loop": false,
+          "color": "#305AFF",
+          "end": null,
+          "kind": "Cue",
+          "locked": false,
+          "name": "Pad P",
+          "slot": 15,
+          "start": 12000.0
+        }
+      ],
+      "date_added": "2022-03-04T00:00:00Z",
+      "extras": {
+        "rekordbox-db.columns": {
+          "FileNameL": "Alpha.mp3",
+          "FileType": 1,
+          "UUID": "uuid-100"
+        },
+        "rekordbox-db.unmapped_cues": [
+          {
+            "ActiveLoop": 0,
+            "Color": -1,
+            "ColorTableIndex": 0,
+            "Comment": "Strange",
+            "ContentID": "100",
+            "ID": "c5",
+            "InMsec": 1500,
+            "Kind": 99,
+            "OutMsec": -1,
+            "rb_local_deleted": 0
+          }
+        ]
+      },
+      "file": {
+        "bitrate": 320,
+        "channels": null,
+        "codec": "Mp3",
+        "duration_ms": 240000.0,
+        "mtime": null,
+        "sample_rate": 44100,
+        "size": 9600000
+      },
+      "grid": {
+        "markers": [
+          {
+            "beat_in_bar": 1,
+            "bpm": 128.0,
+            "pos": 1000.0
+          },
+          {
+            "beat_in_bar": 1,
+            "bpm": 130.0,
+            "pos": 4750.0
+          }
+        ]
+      },
+      "id": 0,
+      "key": {
+        "minor": true,
+        "tonic": 9
+      },
+      "last_played": null,
+      "location": {
+        "original": "C:/Music/Alpha.mp3",
+        "path": null,
+        "volume": null
+      },
+      "play_count": 7,
+      "rating": 4,
+      "source_ids": {
+        "rekordbox-db": "100"
+      },
+      "tags": {
+        "album": "First Album",
+        "album_artist": "Album Artist",
+        "artist": "The Artist",
+        "comment": "Peak time",
+        "composer": "Composer Ü",
+        "disc_no": 1,
+        "genre": "House",
+        "grouping": null,
+        "isrc": null,
+        "label": "Some Label",
+        "mix_name": null,
+        "original_artist": null,
+        "remixer": "Remix Guy",
+        "title": "Alpha",
+        "track_no": 3,
+        "year": 2020
+      }
+    },
+    {
+      "bpm": null,
+      "color": null,
+      "cues": [],
+      "date_added": "2023-01-02T00:00:00Z",
+      "extras": {
+        "rekordbox-db.columns": {
+          "FileNameL": "Ünï Beta.flac",
+          "FileType": 5,
+          "UUID": "uuid-101"
+        }
+      },
+      "file": {
+        "bitrate": 1000,
+        "channels": null,
+        "codec": "Flac",
+        "duration_ms": 300000.0,
+        "mtime": null,
+        "sample_rate": 48000,
+        "size": null
+      },
+      "grid": null,
+      "id": 1,
+      "key": {
+        "minor": false,
+        "tonic": 6
+      },
+      "last_played": null,
+      "location": {
+        "original": "C:/Müsic/Ünï Beta.flac",
+        "path": null,
+        "volume": null
+      },
+      "play_count": 0,
+      "rating": 0,
+      "source_ids": {
+        "rekordbox-db": "101"
+      },
+      "tags": {
+        "album": null,
+        "album_artist": null,
+        "artist": "The Artist",
+        "comment": null,
+        "composer": null,
+        "disc_no": null,
+        "genre": "Techno",
+        "grouping": null,
+        "isrc": null,
+        "label": null,
+        "mix_name": null,
+        "original_artist": null,
+        "remixer": null,
+        "title": "Ünï Beta ☃",
+        "track_no": null,
+        "year": null
+      }
+    }
+  ]
+}

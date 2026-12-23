@@ -23,6 +23,20 @@ Process names for the app-running check: `rekordbox.exe` (Windows), `rekordbox` 
 writer does not need the app closed (`requires_app_closed: false`): rekordbox only reads the
 file when the user triggers an import.
 
+### rekordbox master.db (`rekordbox-db`, T16 read)
+
+| OS | Path |
+|---|---|
+| Windows | `%APPDATA%\Pioneer\rekordbox\master.db` |
+| macOS | `~/Library/Pioneer/rekordbox/master.db` |
+| Linux | none |
+
+Analysis files live next to it: `<rekordbox dir>/share/PIONEER/USBANLZ/<xxx>/<yyyyyyyy>/ANLZ0000.DAT|.EXT|.2EX`;
+`djmdContent.AnalysisDataPath` is relative to `share` (it starts with `/PIONEER/...`). `detect()`
+only checks that `master.db` exists (via `rb_exp::rekordbox::default_db_path`). Process names
+`rekordbox.exe` / `rekordbox`. Reading works on a **temporary copy** (rekordbox may stay open,
+`requires_app_closed: false`); writing (T21) will need the app closed.
+
 ## File format
 
 ### rekordbox XML
@@ -57,6 +71,14 @@ file when the user triggers an import.
   `TrackID`s, `KeyType="1"` entries are `Location`s. The top `ROOT` node is not a model node;
   its children are `Library::playlists`.
 - rekordbox XML has no smart playlists.
+
+### rekordbox master.db
+
+`master.db` is SQLCipher 4 (page size 4096, 80 reserved bytes). It is decrypted page by page by
+rb-exp (`rb_exp::rekordbox::with_plain_db`, MIT, pinned git dependency) into a temp file that is
+deleted afterwards, then read with plain rusqlite. A plain SQLite file (tests, exports) is copied to
+a temp dir the same way. The original is never opened for writing. Tables are read with
+`SELECT *`, so unknown columns and missing optional tables are tolerated.
 
 ## Fields → model mapping
 
@@ -154,6 +176,76 @@ Replace.
   memory cue has a colour, so a Create/read round trip keeps it; rekordbox is expected to
   ignore them.
 
+### rekordbox master.db mapping (T16)
+
+`djmdContent` (rows with `rb_local_deleted <> 0` or without `FolderPath` are skipped):
+
+| Native | Model |
+|---|---|
+| `ID` | `source_ids["rekordbox-db"]` |
+| `FolderPath` (full path incl. file name, forward slashes) | `location` (via `CanonicalPath::parse`; `file://` URLs decoded) |
+| `Title`, `Commnt`, `ReleaseYear`, `TrackNo`, `DiscNo` | `tags.title/comment/year/track_no/disc_no` |
+| `ArtistID`, `ComposerID`, `RemixerID`, `OrgArtistID` -> `djmdArtist.Name` | `tags.artist/composer/remixer/original_artist` |
+| `AlbumID` -> `djmdAlbum.Name`, `.AlbumArtistID` -> `djmdArtist.Name` | `tags.album`, `tags.album_artist` |
+| `GenreID`, `LabelID` | `tags.genre`, `tags.label` |
+| `KeyID` -> `djmdKey.ScaleName` (`Am`, `F#`, ...) | `key` (via `tonality_to_key`) |
+| `BPM` (integer, BPM x 100; 0 = not analysed) | `bpm` |
+| `Length` (seconds) | `file.duration_ms` |
+| `BitRate`, `SampleRate`, `FileSize` | `file.bitrate/sample_rate/size` |
+| `Rating` (0..5; values > 5 are read on the XML 0..255 scale) | `rating` |
+| `DJPlayCount` (text) | `play_count` |
+| `StockDate`, else `DateCreated` | `date_added` |
+| `ColorID` 1..8 | `color` (`TRACK_COLORS[ColorID-1]`, same order as the XML palette) |
+| `AnalysisDataPath` | beat grid / cue fallback (below) |
+| every other non-NULL, non-blob column | `extras["rekordbox-db.columns"]` (object) |
+
+`djmdCue` (deleted rows skipped; cues of unknown tracks ignored):
+
+- **Kind**: `0` = memory cue; `1-3` = hot cue A-C (slot 0-2); `4` = the memory loop rekordbox
+  marks as *Active Loop* (memory, `active_loop = true`); `5-9` = hot cue D-H (slot 3-7); `10-17`
+  = hot cue I-P (slot 8-15). Mapping taken from rb-exp (checked there against a real rekordbox 7
+  library); a kind outside 0-17 is kept as an object in `extras["rekordbox-db.unmapped_cues"]`.
+- **Position**: `InMsec` (integer ms). `CueMicrosec` is used instead when present and within 1 ms
+  of `InMsec` (sub-millisecond precision); the frame fields (`InFrame`, `InMpegFrame`, ...) are
+  not read. Loop end = `OutMsec` when greater than `InMsec` (NULL / -1 / 0 = no loop). A cue with
+  an end is a `Loop`, otherwise a `Cue`.
+- **Colour**: hot cues use `ColorTableIndex` (0 = none), mapped to the nearest of rekordbox's 16
+  menu colours (table from baken-export via rb-exp); memory cues use `Color` 0..7 (pink, red,
+  orange, yellow, green, aqua, blue, purple = `TRACK_COLORS`), -1/255 = none.
+- `Comment` = name. `ActiveLoop <> 0` on a loop also sets `active_loop`.
+- If a track has **no** cue rows at all, the `PCOB` list of its `.DAT` is used (hot cue number
+  `n` = slot `n-1`, 0 = memory). `PCO2`/`.EXT` is not read.
+
+`djmdPlaylist` / `djmdSongPlaylist`: tree by `ParentID` (`root` or empty = top level) ordered by
+`Seq`; `Attribute` 0 = playlist, 1 = folder, 4 = smart playlist (other values are read as a plain
+playlist, the raw value goes to `extras["rekordbox-db.attribute"]`). Entries are ordered by
+`TrackNo`, duplicates kept, entries of missing/deleted tracks dropped (one aggregated warning).
+Other columns (e.g. `ImagePath`) go to the node's `extras["rekordbox-db.columns"]`; the
+rekordbox ID is in `source_ids`.
+
+Smart playlists: `SmartList` is XML (`NODE LogicalOperator` 1 = all / 2 = any, `CONDITION
+PropertyName/Operator/ValueUnit/ValueLeft/ValueRight`). The XML is **always** kept in
+`rules.native`. `rules.canonical` is set when every condition is translatable: text properties
+`genre, artist, name, comments, label` with operators 1 (is), 2 (is not), 8 (contains), 9 (does not
+contain), 10 (starts with); numbers `bpm` (real BPM, not x100), `rating`, `year`, `counter` with
+1-5; `stockDate`/`dateCreated` with 1-4 or 6 (in the last N days/months); `key` with 1/2. Any
+other rule (`myTag`, `fileName`, ends-with, "not in the last", nested groups, ...) leaves
+`canonical = None` and a reason in `extras["rekordbox-db.smart_note"]`. When canonical rules
+exist the matching tracks are evaluated at read time into `materialized`.
+
+Beat grid (`PQTZ` in the `.DAT`; big-endian; entries at offset `0x18`, 8 bytes each: beat-in-bar
+`u16`, tempo x 100 `u16`, time ms `u32`): one `GridMarker` is created at the first beat and again
+wherever the tempo changes or the beat-in-bar sequence breaks, with the stored tempo (not
+re-derived from the ms-rounded beat times). A missing or unreadable `.DAT` leaves `grid = None`
+(counted in one warning).
+
+Timing: all positions (cues, grid) pass through `truelib_timing` with format id `rekordbox-db`
+(probe only when the audio file exists, otherwise Gapless and positions as stored). The table is
+still all Gapless (T26).
+
+Not read: `djmdHistory`, `djmdSampler`, `djmdMyTag`/`djmdSongMyTag`, `djmdRelatedTracks`, `.EXT`
+(`PQT2`, `PCO2`), `.2EX`, waveforms, artwork, `contentFile`/cloud tables.
+
 ## Units/timing
 
 ### rekordbox XML
@@ -210,6 +302,24 @@ positions are shifted. The synthetic fixture positions are canonical seconds.
 - Matching is by path only; mapping paths between machines is the pipeline's job
   (`--map-path`), applied before the library reaches the writer.
 
+### rekordbox master.db
+
+- Everything above was checked only against **synthetic** fixtures built from public descriptions
+  plus rb-exp's field notes; no real `master.db` was available (HUMAN H2).
+- Cue `Kind` 4 (Active Loop) and 10-17 (hot cues I-P) follow rb-exp; whether `Kind` 4 can also be a
+  hot loop and whether older rekordbox 6 versions differ is unknown.
+- Whether `CueMicrosec` really is the start in microseconds (and whether it can disagree with
+  `InMsec` for MP3 offsets) is a hypothesis; frame fields could be more precise for MP3s.
+- `Rating`: stored as 0..5 in recent versions per rb-exp; the >5 fallback is a guess.
+- Smart list `bpm` rule values are assumed to be real BPM (rb-exp assumption, unconfirmed), the
+  numeric and date properties follow pyrekordbox but have not been seen in a real list.
+- The 16 hot-cue menu colours differ slightly from `HOT_CUE_COLORS` in `common.rs` (written for
+  the XML format, unverified); see STATUS requests.
+- `FolderPath` of tracks on external drives and of streaming tracks (Beatport, SoundCloud...) is
+  unverified; streaming rows without a usable path are skipped with a warning.
+- Version detection: `djmdProperty.DBVersion` (if present) is stored in `source.app_version`;
+  reading is best effort for every version, writing (T21) must refuse unknown versions.
+
 ## Unknowns
 
 ### rekordbox XML
@@ -235,3 +345,13 @@ positions are shifted. The synthetic fixture positions are canonical seconds.
 - The synthetic fixture `tests/fixtures/synthetic/rekordbox-xml/rekordbox.xml` (T03).
 
 No GPL/LGPL/AGPL/EPL or unlicensed code was read or translated.
+
+### rekordbox master.db (T16)
+
+- The T16 task brief and `_FORMAT_COMMON.md`.
+- rb-exp (MIT, the owner's crate, https://github.com/SergioAlexo/rb-exp): SQLCipher handling,
+  `djmd*` queries, cue `Kind` mapping, colour tables, smart-list property/operator numbers
+  (see `THIRD_PARTY.md`).
+- Public descriptions of the ANLZ `PQTZ`/`PCOB` layouts and of pyrekordbox's table docs (MIT) as
+  summarised in the brief; no code from GPL/LGPL/EPL projects (Mixxx, crate-digger,
+  RekordBuddy, libdjinterop) was read or translated.
