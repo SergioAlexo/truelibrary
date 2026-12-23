@@ -494,3 +494,60 @@ fn matrix_json_and_text() {
         .success()
         .stdout(predicate::str::contains("lossy"));
 }
+
+#[test]
+fn writer_notes_are_printed_and_in_json() {
+    let w = World::new();
+    let target = w.out("djuced.xml");
+    w.cmd()
+        .args([
+            "convert",
+            "--from",
+            &w.from(),
+            "--to",
+            &to("djuced", &target),
+        ])
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("note: "))
+        .stdout(predicate::str::contains("Verified"));
+    let target = w.out("djuced2.xml");
+    let v = stdout_json({
+        let mut c = w.cmd();
+        c.args([
+            "--json",
+            "convert",
+            "--from",
+            &w.from(),
+            "--to",
+            &to("djuced", &target),
+        ]);
+        c
+    });
+    let notes = v["targets"][0]["notes"].as_array().expect("notes array");
+    assert!(!notes.is_empty(), "{v}");
+}
+
+#[test]
+fn non_ascii_m3u_is_written_as_m3u8_and_verifies() {
+    let w = World::new();
+    // The fixture's titles are non-ASCII, so the m3u writer must switch to .m3u8.
+    let target = w.out("out.m3u");
+    w.cmd()
+        .args([
+            "convert",
+            "--from",
+            &w.from(),
+            "--to",
+            &to("m3u", &target),
+            "--playlist",
+            "Playlist B",
+            "--format-option",
+            "absolute_paths=true",
+        ])
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("Verified"));
+    assert!(!target.exists());
+    assert!(w.out("out.m3u8").is_file());
+}

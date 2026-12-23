@@ -5,6 +5,7 @@ use std::time::Instant;
 
 use truelib_core::{
     library_diffs_under, Format, Location, ReadOptions, Registry, TruelibError, WriteMode,
+    WriteReport,
 };
 use truelib_model::{FormatId, Library};
 
@@ -196,7 +197,7 @@ impl Pipeline {
         let read_opts = ReadOptions {
             playlists_filter: req.playlists.clone(),
             include_unreferenced_tracks: req.playlists.is_empty(),
-            ..ReadOptions::default()
+            ..req.read.clone()
         };
         let source = source_fmt.read(src_loc, &read_opts)?;
         end(&mut timings, Stage::ReadSource, &mut t);
@@ -229,7 +230,7 @@ impl Pipeline {
                 loc.path.display()
             ));
             out.targets
-                .push(self.run_target(f, loc, &source, req, progress)?);
+                .push(self.run_target(f, loc, &source, req, registry, progress)?);
         }
         Ok(out)
     }
@@ -293,6 +294,7 @@ impl Pipeline {
         loc: &Location,
         source: &Library,
         req: &ConvertRequest,
+        registry: &Registry,
         progress: &dyn Progress,
     ) -> Result<TargetOutcome, TruelibError> {
         let caps = f.capabilities();
@@ -304,7 +306,7 @@ impl Pipeline {
         // 3. Read the existing target and merge.
         let existing = if mode != WriteMode::Create && loc.path.exists() {
             let mut t = begin(progress, Stage::ReadTarget, 0);
-            let lib = f.read(loc, &ReadOptions::default())?;
+            let lib = f.read(loc, &side_read_opts(req))?;
             end(&mut timings, Stage::ReadTarget, &mut t);
             Some(lib)
         } else {
@@ -395,10 +397,7 @@ impl Pipeline {
 
         // 10. Verify.
         let mut t = begin(progress, Stage::Verify, 0);
-        let mismatches = match f.read(loc, &ReadOptions::default()) {
-            Ok(back) => library_diffs_under(caps, &fitted, &back),
-            Err(e) => vec![format!("re-reading the target failed: {e}")],
-        };
+        let mismatches = verify(f, loc, &fitted, &report, registry, req);
         end(&mut timings, Stage::Verify, &mut t);
         if !mismatches.is_empty() {
             progress.message(&format!(
@@ -420,6 +419,55 @@ impl Pipeline {
             notes,
             timings,
         })
+    }
+}
+
+/// Read options for the target and for verification: only what describes *where* to read
+/// from, not what to select.
+fn side_read_opts(req: &ConvertRequest) -> ReadOptions {
+    ReadOptions {
+        include_drive_databases: req.read.include_drive_databases,
+        ..ReadOptions::default()
+    }
+}
+
+/// Re-reads what was written and compares it with `fitted`.
+///
+/// - The location is the requested one; if that path no longer exists (the writer chose
+///   another name, e.g. `out.m3u` became `out.m3u8`), the first path of
+///   `report.files_written` that exists is used instead.
+/// - If the report names a [`verify_format`](WriteReport::verify_format) (djay and DJUCED
+///   write rekordbox XML), the files are read with that format and compared under the
+///   intersection of both formats' capabilities, so fields the verify format cannot hold
+///   are not reported. An unknown verify format is reported as a mismatch.
+fn verify(
+    f: &dyn Format,
+    loc: &Location,
+    fitted: &Library,
+    report: &WriteReport,
+    registry: &Registry,
+    req: &ConvertRequest,
+) -> Vec<String> {
+    let (reader, caps) = match &report.verify_format {
+        Some(vid) => match registry.get(vid.as_str()) {
+            Some(vf) => (vf, f.capabilities().intersection(vf.capabilities())),
+            None => {
+                return vec![format!(
+                    "cannot verify: verify format {vid} is not registered"
+                )]
+            }
+        },
+        None => (f, f.capabilities().clone()),
+    };
+    let mut read_loc = loc.clone();
+    if !read_loc.path.exists() {
+        if let Some(p) = report.files_written.iter().find(|p| p.exists()) {
+            read_loc.path = p.clone();
+        }
+    }
+    match reader.read(&read_loc, &side_read_opts(req)) {
+        Ok(back) => library_diffs_under(&caps, fitted, &back),
+        Err(e) => vec![format!("re-reading the target failed: {e}")],
     }
 }
 

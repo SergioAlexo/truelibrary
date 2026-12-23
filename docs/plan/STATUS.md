@@ -28,6 +28,7 @@
 | T08 | merged | task/T08-cli | truelib CLI: formats/detect/inspect/convert/sync/matrix/backup/validate, exit codes, docs/CAPABILITIES.md |
 | T24 | merged | task/T24-djuced-adapter | XML read via sniffing + rekordbox-xml, tests; DB reader blocked on H2 |
 | T23 | merged | task/T23-djay-adapter | djay write route finished + tested via rekordbox-xml; paths/timing via truelib crates; reader still experimental (needs real fixture H2) |
+| T07c | review | task/T07c-pipeline-fixes | pipeline fixes: verify path/format, read options, notes |
 | T03–T28 | todo | | |
 
 States: todo · in progress · review · merged · blocked
@@ -257,3 +258,9 @@ Not done / limitations (all need a real djay library, HUMAN H2, or H4): reader p
 Open questions: does djay's External apps read the XML or `master.db` (H4 item 4)?
 Requests: T07/T08: verify step must skip the written file or re-read it as `rekordbox-xml` (djay output is not readable as `djay`); CLI prints `WriteReport.notes` after `--to djay` (the field exists now). truelib-core (optional): a `LoopSupport::HotOnly` variant.
 How to try it (H4): `truelib convert --from rekordbox-db --to djay=~/Music/truelib-for-djay.xml`, then in djay Pro 5.4+: sidebar > External apps > rekordbox > Configure > pick the XML (text in `IMPORT_INSTRUCTIONS`). Check cue positions on one MP3 and one FLAC, pad loops, playlist order, names.
+
+### T07c: pipeline fixes (2026-12-22)
+Done: (1) verify re-reads the first existing path of `WriteReport.files_written` when the requested path is gone (m3u -> m3u8; the playlists writer already reported the real path). (2) `WriteReport.verify_format: Option<FormatId>` (serde default); the pipeline re-reads with it and compares under `Capabilities::intersection` (new in truelib-core: min of counts/levels, AND of flags, common cue kinds; leaks one small slice if cue kinds differ); djay and djuced set it to the rekordbox-xml delegate's id. (3) `ConvertRequest.read: ReadOptions` (serde default) replaces the CLI `WithDriveDbs` wrapper (deleted); `include_drive_databases` also applies to target and verify reads, as the wrapper did. (4) CLI already printed `note:` lines; added tests for human + `--json` output.
+Tests: pipeline +4 (renamed output path, verify_format + intersection, unreadable target is a mismatch, read options reach source/verify reads), core +1 (intersection), CLI +2 (djuced notes, non-ASCII m3u -> m3u8 verifies).
+Open questions: none. Requests: none.
+

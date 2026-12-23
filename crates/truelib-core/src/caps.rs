@@ -75,6 +75,86 @@ impl Capabilities {
         write_modes: &[],
     };
 
+    /// What both formats can store: the capabilities to compare under when a library
+    /// written as `self` is verified by re-reading it as `other` (see
+    /// `WriteReport::verify_format`). Counts and levels take the smaller side, flags are
+    /// ANDed, cue kinds are the common ones. Identity fields (`process_names`,
+    /// `write_modes`, `writes_audio_files`, `requires_app_closed`) are `self`'s. Two
+    /// different colour palettes cannot be intersected; `self`'s is kept.
+    ///
+    /// If the cue kinds differ this leaks one small slice (`cue_kinds` is `'static`);
+    /// callers do this once per verified write.
+    pub fn intersection(&self, other: &Capabilities) -> Capabilities {
+        let kinds: Vec<CueKindTag> = self
+            .cue_kinds
+            .iter()
+            .copied()
+            .filter(|k| other.supports_cue_kind(*k))
+            .collect();
+        let cue_kinds: &'static [CueKindTag] = if kinds.len() == self.cue_kinds.len() {
+            self.cue_kinds
+        } else {
+            Box::leak(kinds.into_boxed_slice())
+        };
+        let color = |a: ColorSupport, b: ColorSupport| match (a, b) {
+            (ColorSupport::None, _) | (_, ColorSupport::None) => ColorSupport::None,
+            (ColorSupport::Rgb, x) => x,
+            (x, _) => x,
+        };
+        let loops = match (self.loops, other.loops) {
+            (LoopSupport::None, _) | (_, LoopSupport::None) => LoopSupport::None,
+            (LoopSupport::MemoryOnly, _) | (_, LoopSupport::MemoryOnly) => LoopSupport::MemoryOnly,
+            (
+                LoopSupport::HotAndMemory {
+                    max_hot: a,
+                    shares_slots: sa,
+                },
+                LoopSupport::HotAndMemory {
+                    max_hot: b,
+                    shares_slots: sb,
+                },
+            ) => LoopSupport::HotAndMemory {
+                max_hot: a.min(b),
+                shares_slots: sa || sb,
+            },
+        };
+        let memory_cues = match (self.memory_cues, other.memory_cues) {
+            (Limit::None, _) | (_, Limit::None) => Limit::None,
+            (Limit::Max(a), Limit::Max(b)) => Limit::Max(a.min(b)),
+            (Limit::Max(a), Limit::Unlimited) | (Limit::Unlimited, Limit::Max(a)) => Limit::Max(a),
+            (Limit::Unlimited, Limit::Unlimited) => Limit::Unlimited,
+        };
+        let grid = match (self.grid, other.grid) {
+            (GridSupport::None, _) | (_, GridSupport::None) => GridSupport::None,
+            (GridSupport::Constant, _) | (_, GridSupport::Constant) => GridSupport::Constant,
+            _ => GridSupport::Variable,
+        };
+        Capabilities {
+            read: self.read && other.read,
+            write: self.write && other.write,
+            hot_cues: self.hot_cues.min(other.hot_cues),
+            memory_cues,
+            loops,
+            cue_kinds,
+            max_cue_name_len: match (self.max_cue_name_len, other.max_cue_name_len) {
+                (Some(a), Some(b)) => Some(a.min(b)),
+                (a, b) => a.or(b),
+            },
+            process_names: self.process_names,
+            grid,
+            cue_colors: color(self.cue_colors, other.cue_colors),
+            track_colors: color(self.track_colors, other.track_colors),
+            cue_names: self.cue_names && other.cue_names,
+            rating: self.rating && other.rating,
+            play_count: self.play_count && other.play_count,
+            folders: self.folders && other.folders,
+            smart_playlists: self.smart_playlists && other.smart_playlists,
+            writes_audio_files: self.writes_audio_files,
+            requires_app_closed: self.requires_app_closed,
+            write_modes: self.write_modes,
+        }
+    }
+
     /// True if cues of this kind can be stored.
     pub fn supports_cue_kind(&self, kind: CueKindTag) -> bool {
         self.cue_kinds.contains(&kind)
@@ -273,5 +353,33 @@ mod tests {
         assert!(db.supports_write_mode(WriteMode::Replace));
         assert!(!db.supports_write_mode(WriteMode::Create));
         assert!(!Capabilities::default().has_cues());
+    }
+
+    #[test]
+    fn intersection_takes_the_common_subset() {
+        let a = Capabilities {
+            hot_cues: 8,
+            memory_cues: Limit::Unlimited,
+            cue_kinds: &[CueKindTag::Cue, CueKindTag::Loop],
+            rating: true,
+            grid: GridSupport::Variable,
+            cue_colors: ColorSupport::Rgb,
+            ..Capabilities::NONE
+        };
+        let b = Capabilities {
+            hot_cues: 4,
+            memory_cues: Limit::Max(10),
+            cue_kinds: &[CueKindTag::Cue, CueKindTag::Intro],
+            grid: GridSupport::Constant,
+            ..Capabilities::NONE
+        };
+        let i = a.intersection(&b);
+        assert_eq!(i.hot_cues, 4);
+        assert_eq!(i.memory_cues, Limit::Max(10));
+        assert_eq!(i.cue_kinds, &[CueKindTag::Cue]);
+        assert!(!i.rating);
+        assert_eq!(i.grid, GridSupport::Constant);
+        assert_eq!(i.cue_colors, ColorSupport::None);
+        assert_eq!(a.intersection(&a), a);
     }
 }

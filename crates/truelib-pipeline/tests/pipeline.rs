@@ -43,6 +43,11 @@ static RICH: Capabilities = Capabilities {
     write_modes: ALL_MODES,
 };
 
+static NO_RATING: Capabilities = Capabilities {
+    rating: false,
+    ..RICH
+};
+
 static AUDIO: Capabilities = Capabilities {
     writes_audio_files: true,
     process_names: &[],
@@ -56,15 +61,44 @@ struct JsonFormat {
     /// Drops every cue when writing (to test verification).
     lossy: bool,
     reads: Arc<AtomicUsize>,
+    /// Reported as `WriteReport::verify_format`.
+    verify_with: Option<&'static str>,
+    /// `read` always fails (a format whose output cannot be read back as itself).
+    unreadable: bool,
+    /// `read` drops ratings (a format that cannot hold them).
+    strips_rating: bool,
+    /// Writes to `<path><suffix>` instead of the requested path and reports that.
+    write_suffix: Option<&'static str>,
+    /// Counts reads that had `include_drive_databases` set.
+    drive_reads: Arc<AtomicUsize>,
 }
 
 impl JsonFormat {
+    fn plain(id: &'static str, caps: &'static Capabilities) -> JsonFormat {
+        JsonFormat {
+            id,
+            caps,
+            lossy: false,
+            reads: Arc::new(AtomicUsize::new(0)),
+            verify_with: None,
+            unreadable: false,
+            strips_rating: false,
+            write_suffix: None,
+            drive_reads: Arc::new(AtomicUsize::new(0)),
+        }
+    }
+
     fn boxed(id: &'static str, caps: &'static Capabilities, lossy: bool) -> Box<dyn Format> {
         Box::new(JsonFormat {
             id,
             caps,
             lossy,
             reads: Arc::new(AtomicUsize::new(0)),
+            verify_with: None,
+            unreadable: false,
+            strips_rating: false,
+            write_suffix: None,
+            drive_reads: Arc::new(AtomicUsize::new(0)),
         })
     }
 }
@@ -82,11 +116,24 @@ impl Format for JsonFormat {
     fn detect(&self) -> Vec<Location> {
         Vec::new()
     }
-    fn read(&self, loc: &Location, _opts: &ReadOptions) -> Result<Library, TruelibError> {
+    fn read(&self, loc: &Location, opts: &ReadOptions) -> Result<Library, TruelibError> {
         self.reads.fetch_add(1, Ordering::SeqCst);
+        if opts.include_drive_databases {
+            self.drive_reads.fetch_add(1, Ordering::SeqCst);
+        }
+        if self.unreadable {
+            return Err(TruelibError::parse(self.id(), "cannot read its own output"));
+        }
         let bytes = fs::read(&loc.path)
             .map_err(|_| TruelibError::NotFound(loc.path.display().to_string()))?;
-        serde_json::from_slice(&bytes).map_err(|e| TruelibError::parse(self.id(), e.to_string()))
+        let mut lib: Library = serde_json::from_slice(&bytes)
+            .map_err(|e| TruelibError::parse(self.id(), e.to_string()))?;
+        if self.strips_rating {
+            for t in &mut lib.tracks {
+                t.rating = None;
+            }
+        }
+        Ok(lib)
     }
     fn files_touched(&self, _lib: &Library, loc: &Location) -> Vec<PathBuf> {
         vec![loc.path.clone()]
@@ -109,13 +156,17 @@ impl Format for JsonFormat {
         }
         let json =
             serde_json::to_vec_pretty(&lib).map_err(|e| TruelibError::Other(e.to_string()))?;
-        atomic_write(&loc.path, json)?;
+        let mut path = loc.path.clone().into_os_string();
+        path.push(self.write_suffix.unwrap_or(""));
+        let path = PathBuf::from(path);
+        atomic_write(&path, json)?;
         Ok(WriteReport {
-            files_written: vec![loc.path.clone()],
+            files_written: vec![path],
             tracks_written: lib.tracks.len(),
             playlists_written: lib.all_playlists_flat().len(),
             losses: Vec::new(),
             notes: vec!["fake note".into()],
+            verify_format: self.verify_with.map(FormatId::new),
         })
     }
 }
@@ -142,6 +193,19 @@ impl Env {
                 JsonFormat::boxed("fake-b", &RICH, false),
                 JsonFormat::boxed("fake-lossy", &RICH, true),
                 JsonFormat::boxed("fake-audio", &AUDIO, false),
+                Box::new(JsonFormat {
+                    verify_with: Some("fake-xml"),
+                    unreadable: true,
+                    ..JsonFormat::plain("fake-djay", &RICH)
+                }),
+                Box::new(JsonFormat {
+                    strips_rating: true,
+                    ..JsonFormat::plain("fake-xml", &NO_RATING)
+                }),
+                Box::new(JsonFormat {
+                    write_suffix: Some("8"),
+                    ..JsonFormat::plain("fake-renamer", &RICH)
+                }),
             ]),
         }
     }
@@ -577,10 +641,8 @@ fn sync_reads_source_once_and_upserts_every_target() {
     let env = Env::new();
     let registry = Registry::new(vec![
         Box::new(JsonFormat {
-            id: "fake-a",
-            caps: &RICH,
-            lossy: false,
             reads: reads.clone(),
+            ..JsonFormat::plain("fake-a", &RICH)
         }),
         JsonFormat::boxed("fake-b", &RICH, false),
     ]);
@@ -674,4 +736,85 @@ fn rejects_unknown_formats_and_unsupported_modes() {
         .pipeline(vec![])
         .convert(&req, &env.registry, &NoProgress)
         .is_err());
+}
+
+#[test]
+fn verify_follows_the_path_the_writer_reports() {
+    // Like m3u -> m3u8: the writer picks another file name and says so.
+    let env = Env::new();
+    env.put("src.json", &source_lib());
+    let req = env.request("src.json", "fake-renamer", "out.json", WriteMode::Create);
+    let out = env
+        .pipeline(vec![])
+        .convert(&req, &env.registry, &NoProgress)
+        .expect("convert");
+    let t = &out.targets[0];
+    assert!(!env.path("out.json").exists());
+    assert!(env.path("out.json8").exists());
+    assert!(t.verified(), "{:?}", t.mismatches);
+}
+
+#[test]
+fn verify_uses_the_reports_verify_format_and_the_capability_intersection() {
+    let env = Env::new();
+    let mut lib = source_lib();
+    lib.tracks[0].rating = Some(5);
+    env.put("src.json", &lib);
+    // fake-djay cannot read itself back; fake-xml re-reads it but cannot hold ratings.
+    let req = env.request("src.json", "fake-djay", "out.json", WriteMode::Create);
+    let out = env
+        .pipeline(vec![])
+        .convert(&req, &env.registry, &NoProgress)
+        .expect("convert");
+    let t = &out.targets[0];
+    assert!(t.verified(), "{:?}", t.mismatches);
+    assert_eq!(
+        t.report.as_ref().and_then(|r| r.verify_format.clone()),
+        Some(FormatId::new("fake-xml"))
+    );
+}
+
+#[test]
+fn unreadable_target_without_verify_format_is_a_mismatch() {
+    let mut env = Env::new();
+    env.registry = Registry::new(vec![
+        JsonFormat::boxed("fake-a", &RICH, false),
+        Box::new(JsonFormat {
+            unreadable: true,
+            ..JsonFormat::plain("fake-djay", &RICH)
+        }),
+    ]);
+    env.put("src.json", &source_lib());
+    let req = env.request("src.json", "fake-djay", "out.json", WriteMode::Create);
+    let out = env
+        .pipeline(vec![])
+        .convert(&req, &env.registry, &NoProgress)
+        .expect("convert");
+    assert!(!out.targets[0].verified());
+}
+
+#[test]
+fn read_options_reach_source_target_and_verify_reads() {
+    // include_drive_databases travels in the request instead of a format wrapper.
+    let drive_reads = Arc::new(AtomicUsize::new(0));
+    let env = Env::new();
+    let registry = Registry::new(vec![Box::new(JsonFormat {
+        drive_reads: drive_reads.clone(),
+        ..JsonFormat::plain("fake-a", &RICH)
+    })]);
+    env.put("src.json", &source_lib());
+    let mut req = env.request("src.json", "fake-a", "out.json", WriteMode::Create);
+    let out = env
+        .pipeline(vec![])
+        .convert(&req, &registry, &NoProgress)
+        .expect("convert");
+    assert!(out.targets[0].verified());
+    assert_eq!(drive_reads.load(Ordering::SeqCst), 0);
+
+    req.read.include_drive_databases = true;
+    env.pipeline(vec![])
+        .convert(&req, &registry, &NoProgress)
+        .expect("convert");
+    // Source read + verify read.
+    assert_eq!(drive_reads.load(Ordering::SeqCst), 2);
 }

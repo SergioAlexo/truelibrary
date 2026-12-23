@@ -7,7 +7,7 @@ use std::path::PathBuf;
 use anyhow::{anyhow, bail, Context, Result};
 use serde::Serialize;
 use truelib_core::{
-    CuePolicy, Format, Location, ReadOptions, Registry, TruelibError, WriteMode, WriteOptions,
+    CuePolicy, Location, ReadOptions, Registry, TruelibError, WriteMode, WriteOptions,
 };
 use truelib_model::{CueKind, Library, Node, Track};
 use truelib_pipeline::{
@@ -373,44 +373,6 @@ fn validate(registry: &Registry, a: &ValidateArgs, out: &Out) -> Result<i32> {
 // convert / sync
 // ---------------------------------------------------------------------------------------
 
-/// Wraps a format so that reads ask for per-drive databases (`ReadOptions` is not part of
-/// `ConvertRequest`).
-struct WithDriveDbs(Box<dyn Format>);
-
-impl Format for WithDriveDbs {
-    fn id(&self) -> truelib_model::FormatId {
-        self.0.id()
-    }
-    fn display_name(&self) -> &'static str {
-        self.0.display_name()
-    }
-    fn capabilities(&self) -> &truelib_core::Capabilities {
-        self.0.capabilities()
-    }
-    fn detect(&self) -> Vec<Location> {
-        self.0.detect()
-    }
-    fn read(&self, loc: &Location, opts: &ReadOptions) -> Result<Library, TruelibError> {
-        let mut o = opts.clone();
-        o.include_drive_databases = true;
-        self.0.read(loc, &o)
-    }
-    fn files_touched(&self, lib: &Library, loc: &Location) -> Vec<PathBuf> {
-        self.0.files_touched(lib, loc)
-    }
-    fn write(
-        &self,
-        lib: &Library,
-        loc: &Location,
-        opts: &WriteOptions,
-    ) -> Result<truelib_core::WriteReport, TruelibError> {
-        self.0.write(lib, loc, opts)
-    }
-    fn timing_frame(&self, codec: truelib_model::Codec) -> truelib_core::TimingFrame {
-        self.0.timing_frame(codec)
-    }
-}
-
 fn split_pair(s: &str, flag: &str) -> Result<(String, String)> {
     s.split_once('=')
         .filter(|(k, _)| !k.is_empty())
@@ -460,6 +422,10 @@ fn build_request(registry: &Registry, a: &ConvertArgs, sync: bool) -> Result<Con
         from,
         to,
         playlists: a.playlist.clone(),
+        read: ReadOptions {
+            include_drive_databases: a.include_drive_databases,
+            ..ReadOptions::default()
+        },
         write,
         fit,
         force: a.force,
@@ -468,17 +434,6 @@ fn build_request(registry: &Registry, a: &ConvertArgs, sync: bool) -> Result<Con
 }
 
 fn convert(registry: Registry, a: &ConvertArgs, out: &Out, sync: bool) -> Result<i32> {
-    let registry = if a.include_drive_databases {
-        Registry::new(
-            registry
-                .formats
-                .into_iter()
-                .map(|f| Box::new(WithDriveDbs(f)) as Box<dyn Format>)
-                .collect(),
-        )
-    } else {
-        registry
-    };
     let mut req = build_request(&registry, a, sync)?;
 
     let cancel = CancelToken::new();

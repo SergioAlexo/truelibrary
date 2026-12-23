@@ -234,6 +234,8 @@ impl Format for Djuced {
         let target = Location::file(loc.path.clone());
         let mut report = xml.write(lib, &target, opts)?;
         report.notes.push(IMPORT_INSTRUCTIONS.to_string());
+        // The file is rekordbox XML, so verify by reading it as that.
+        report.verify_format = Some(xml.id());
         Ok(report)
     }
 
