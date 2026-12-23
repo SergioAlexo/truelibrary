@@ -15,3 +15,10 @@ truelib-fmt-rekordbox = { path = "../truelib-fmt-rekordbox" }
 
 [dev-dependencies]
 truelib-core = { path = "../../truelib-core", features = ["test-support"] }
+truelib-model = { path = "../../truelib-model", features = ["proptest"] }
+truelib-paths = { path = "../../truelib-paths" }
+truelib-transform = { path = "../../truelib-transform" }
+serde_json = { workspace = true }
+insta = { workspace = true }
+proptest = { workspace = true }
+tempfile = { workspace = true }

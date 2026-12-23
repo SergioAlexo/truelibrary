@@ -23,6 +23,7 @@
 | T19 | merged | task/T19-tierc-research | Tier-C research: dex3 provisional A, others P |
 | T18 | merged | task/T18-djuced-research | DJUCED decision doc (XML route, DB schema not public), skeleton crate, T24 brief |
 | T06b | merged | task/T06b-fit-fixes | fit: Constant grids set track.bpm + move off-downbeat marker; ReadOptions.include_drive_databases; WriteOptions.format_options |
+| T24 | review | task/T24-djuced-adapter | XML read via sniffing + rekordbox-xml, tests; DB reader blocked on H2 |
 | T03–T28 | todo | | |
 
 States: todo · in progress · review · merged · blocked
@@ -213,3 +214,11 @@ How to try it: cargo test -p truelib-fmt-djuced; H4: `truelib convert --from rek
 Done: `fit` for `GridSupport::Constant`: reducing a multi-marker grid sets `track.bpm` to the stored grid BPM (single-marker grids only fill a missing BPM); a first marker with `beat_in_bar != 1` moves to the next downbeat with `GridSimplified` (also when several same-tempo markers collapse). Idempotent; existing test `constant_multi_marker_grid_collapses_silently` now uses a downbeat marker, new tests cover the rest. `ReadOptions::include_drive_databases` (serde default false) used by `VirtualDj::read` (merges `detect_drives()`); `WriteOptions::format_options: BTreeMap<String,String>` (serde default) used by playlists (`absolute_paths=true`). README stale VirtualDJ loop-size line fixed.
 Tests: new unit/integration tests in transform, core (serde defaults), virtualdj (injected drive lookup, no real drives touched), playlists.
 Requests: CLI (T16/T18) may expose `--include-drive-databases` and `--format-option k=v`.
+
+### T24: DJUCED adapter (2026-12-22)
+Done: `djuced` read now accepts a rekordbox XML export (sniffs `<DJ_PLAYLISTS` in the first 8 KiB, delegates to the `rekordbox-xml` reader, sets `source.format = djuced`); SQLite/`DJUCED.db` paths and other files give clear errors with the XML export route; `capabilities.read = true`. Write unchanged from T18 (Create, .xml only, import notes). `docs/formats/djuced.md` updated with status and what stays blocked.
+Tests: 5 unit + 5 integration (`tests/djuced.rs`: synthetic fixture read + insta snapshot, write/read round trip under DJUCED caps incl. loops, <=8 hot cues, flattened playlists, empty library, non-DJ XML rejected, proptest `arb_library -> fit -> write -> read -> equal`, 64 cases). New synthetic fixture `tests/fixtures/synthetic/djuced/djuced-export.xml`.
+Not done / limitations: no DB reader (schema undocumented, no fixture; deliberately not invented); no timing row (T26); capabilities unchanged/conservative; `detect()` returns only `DJUCED.db`, which `read` rejects with guidance.
+Open questions: real `PRODUCT` name and attributes of a DJUCED PRO export; do memory cues, colours, ratings, folders survive import (H4)?
+Requests: CLI/pipeline may want a `detect()`-time note that djuced reads XML only. HUMAN H2: real `DJUCED.db` + `sqlite_master` dump, DJUCED PRO XML export of the same tracks, MP3 with DJUCED tags.
+How to try it (H4): `truelib convert --from rekordbox-db --to djuced=~/Documents/truelib-for-djuced.xml`, then in DJUCED 6.3.2+: Settings > Browser > rekordbox XML, Rekordbox.xml category > Import, right-click a playlist > Import; check cue positions on an MP3 and a FLAC, pad loops, playlist order.

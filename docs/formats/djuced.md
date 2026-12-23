@@ -8,9 +8,23 @@ real DJUCED library (none available to the agent).
 
 | Direction | Route | Status |
 |---|---|---|
-| Write | Write a **rekordbox XML** file (delegating to `rekordbox-xml`); the user imports it in DJUCED 6.3.2+. `DJUCED.db` is never written. | implemented (skeleton, T18) |
-| Read | Read the XML that **DJUCED PRO/PRO+ exports** with the existing `rekordbox-xml` reader (`--from rekordbox-xml=<file>`). `DJUCED.db` is not read. | no code needed; `djuced` read returns an explanatory error |
+| Write | Write a **rekordbox XML** file (delegating to `rekordbox-xml`); the user imports it in DJUCED 6.3.2+. `DJUCED.db` is never written. | implemented (T18 skeleton, T24 tests) |
+| Read | Read the XML that **DJUCED PRO/PRO+ exports** with the existing `rekordbox-xml` reader (`--from rekordbox-xml=<file>`). `DJUCED.db` is not read. | implemented (T24): `--from djuced=<file.xml>` sniffs the `DJ_PLAYLISTS` root, delegates to the `rekordbox-xml` reader and tags the library `djuced`. A `.db`/SQLite path gives an explanatory error |
 | Direct DB read/write | **Not possible now**: the schema is not publicly documented. | blocked on a real fixture (H2) |
+
+## Implementation status (T24)
+
+- `Djuced.read`: XML with a `DJ_PLAYLISTS` root (first 8 KiB sniffed) or a DB (SQLite header or
+  `DJUCED.db` name -> clear "not supported" error with the export route). `capabilities.read = true`
+  describes the XML route; `detect()` still only finds `DJUCED.db`, so auto-detected locations
+  will report the DB error until a DB reader exists.
+- `Djuced.write`: Create only, `.xml` targets only, via the `rekordbox-xml` writer.
+- Tests: synthetic fixture `tests/fixtures/synthetic/djuced/djuced-export.xml` (hand-written,
+  `PRODUCT Name="DJUCED"` is a guess), insta snapshot, write/read round trip under DJUCED caps,
+  proptest `arb_library -> fit -> write -> read -> equal`.
+- **Blocked on fixtures (H2/H4)**: DB reader (schema, cue units, key encoding), real PRODUCT
+  name/attributes of the DJUCED export, timing calibration (T26), raising capabilities
+  (memory cues, colours, grid, rating) after checking what survives import.
 
 ## Storage location per OS
 
