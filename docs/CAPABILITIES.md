@@ -11,8 +11,9 @@ What each format can store, and what is lost when converting between formats wit
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `rekordbox-xml` | rekordbox XML | yes | yes | create, upsert, replace | 8 | unlimited | hot (8) + memory | variable | palette (16) | palette (8) | yes | no | yes | yes | - |
 | `rekordbox-db` | rekordbox database (master.db) | yes | no | - | 16 | unlimited | hot (16) + memory | variable | palette (16) | palette (8) | yes | yes | yes | yes | - |
+| `rekordbox-usb` | rekordbox USB export (CDJ/XDJ) | yes | yes | create, upsert, replace | 8 | unlimited | hot (8) + memory | variable | palette (15) | palette (8) | yes | no | yes | yes | modifies audio files (needs --yes) |
 | `traktor` | Traktor (collection.nml) | yes | yes | create, upsert, replace | 8 | unlimited | hot (8) + memory | constant | none | palette (7) | yes | no | yes | yes | app must be closed |
-| `serato` | Serato DJ | yes | no | - | 8 | none | hot (8) + memory | variable | palette (18) | RGB | yes | yes | no | no | modifies audio files (needs --yes); app must be closed |
+| `serato` | Serato DJ | yes | yes | create, upsert, replace | 8 | none | hot (8) + memory | variable | palette (18) | RGB | yes | yes | no | no | modifies audio files (needs --yes); app must be closed |
 | `virtualdj` | VirtualDJ | yes | yes | create, upsert, replace | 128 | unlimited | hot (128) + memory | constant | RGB | RGB | yes | yes | yes | yes | app must be closed |
 | `engine` | Engine DJ | yes | yes | create, upsert, replace | 8 | none | hot (8) + memory | variable | RGB | none | yes | no | yes | no | app must be closed |
 | `mixxx` | Mixxx | yes | yes | create, upsert, replace | 36 | 1 | hot (36) + memory | constant | RGB | RGB | no | no | yes | yes | app must be closed |
@@ -27,30 +28,44 @@ What each format can store, and what is lost when converting between formats wit
 
 Rows are the source, columns the target. ✅ nothing lost by design, ⚠️ possible with losses (see below), ❌ not possible (source cannot be read or target cannot be written).
 
-| from \ to | `rekordbox-xml` | `rekordbox-db` | `traktor` | `serato` | `virtualdj` | `engine` | `mixxx` | `djay` | `djuced` | `m3u` | `pls` | `xspf` | `itunes-xml` |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `rekordbox-xml` | ✅ | ❌ | ⚠️ | ❌ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ |
-| `rekordbox-db` | ⚠️ | ❌ | ⚠️ | ❌ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ |
-| `traktor` | ⚠️ | ❌ | ✅ | ❌ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ |
-| `serato` | ⚠️ | ❌ | ⚠️ | ❌ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ |
-| `virtualdj` | ⚠️ | ❌ | ⚠️ | ❌ | ✅ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ |
-| `engine` | ⚠️ | ❌ | ⚠️ | ❌ | ⚠️ | ✅ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ |
-| `mixxx` | ⚠️ | ❌ | ⚠️ | ❌ | ✅ | ⚠️ | ✅ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ |
-| `djay` | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| `djuced` | ✅ | ❌ | ✅ | ❌ | ✅ | ⚠️ | ✅ | ✅ | ✅ | ⚠️ | ⚠️ | ⚠️ | ⚠️ |
-| `m3u` | ✅ | ❌ | ✅ | ❌ | ✅ | ✅ | ⚠️ | ⚠️ | ⚠️ | ✅ | ✅ | ✅ | ✅ |
-| `pls` | ✅ | ❌ | ✅ | ❌ | ✅ | ✅ | ⚠️ | ⚠️ | ⚠️ | ✅ | ✅ | ✅ | ✅ |
-| `xspf` | ✅ | ❌ | ✅ | ❌ | ✅ | ✅ | ⚠️ | ⚠️ | ⚠️ | ✅ | ✅ | ✅ | ✅ |
-| `itunes-xml` | ✅ | ❌ | ✅ | ❌ | ✅ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ✅ |
+| from \ to | `rekordbox-xml` | `rekordbox-db` | `rekordbox-usb` | `traktor` | `serato` | `virtualdj` | `engine` | `mixxx` | `djay` | `djuced` | `m3u` | `pls` | `xspf` | `itunes-xml` |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `rekordbox-xml` | ✅ | ❌ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ |
+| `rekordbox-db` | ⚠️ | ❌ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ |
+| `rekordbox-usb` | ⚠️ | ❌ | ✅ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ |
+| `traktor` | ⚠️ | ❌ | ⚠️ | ✅ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ |
+| `serato` | ⚠️ | ❌ | ⚠️ | ⚠️ | ✅ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ |
+| `virtualdj` | ⚠️ | ❌ | ⚠️ | ⚠️ | ⚠️ | ✅ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ |
+| `engine` | ⚠️ | ❌ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ✅ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ |
+| `mixxx` | ⚠️ | ❌ | ⚠️ | ⚠️ | ⚠️ | ✅ | ⚠️ | ✅ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ |
+| `djay` | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| `djuced` | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ⚠️ | ✅ | ✅ | ✅ | ⚠️ | ⚠️ | ⚠️ | ⚠️ |
+| `m3u` | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ | ⚠️ | ⚠️ | ⚠️ | ✅ | ✅ | ✅ | ✅ |
+| `pls` | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ | ⚠️ | ⚠️ | ⚠️ | ✅ | ✅ | ✅ | ✅ |
+| `xspf` | ✅ | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ | ⚠️ | ⚠️ | ⚠️ | ✅ | ✅ | ✅ | ✅ |
+| `itunes-xml` | ✅ | ❌ | ✅ | ✅ | ⚠️ | ✅ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ✅ |
 
 ## Losses by pair
 
 ### From `rekordbox-xml`
 
+- **→ `rekordbox-usb`**
+  - Load cues: become memory cues named "Load"
+  - Fade In cues: become memory cues named "Fade In"
+  - Fade Out cues: become memory cues named "Fade Out"
+  - cue colours: approximated to the nearest of 15 palette colours
 - **→ `traktor`**
   - cue colours: dropped
   - beat grid: variable tempo reduced to one anchor + BPM
   - track colours: approximated to the nearest of 7 palette colours
+- **→ `serato`**
+  - memory cues: dropped
+  - Load cues: dropped
+  - Fade In cues: dropped
+  - Fade Out cues: dropped
+  - cue colours: approximated to the nearest of 18 palette colours
+  - rating: dropped
+  - play count: dropped
 - **→ `virtualdj`**
   - Load cues: become memory cues named "Load"
   - Fade In cues: become memory cues named "Fade In"
@@ -122,6 +137,11 @@ Rows are the source, columns the target. ✅ nothing lost by design, ⚠️ poss
   - hot cues: 8 slots instead of 16; cues in higher slots become memory cues
   - hot loops: 8 slots instead of 16; loops in higher slots become memory loops
   - smart playlists: written as plain playlists of their tracks
+- **→ `rekordbox-usb`**
+  - hot cues: 8 slots instead of 16; cues in higher slots become memory cues
+  - hot loops: 8 slots instead of 16; loops in higher slots become memory loops
+  - cue colours: approximated to the nearest of 15 palette colours
+  - smart playlists: written as plain playlists of their tracks
 - **→ `traktor`**
   - hot cues: 8 slots instead of 16; cues in higher slots become memory cues
   - hot loops: 8 slots instead of 16; loops in higher slots become memory loops
@@ -129,6 +149,13 @@ Rows are the source, columns the target. ✅ nothing lost by design, ⚠️ poss
   - beat grid: variable tempo reduced to one anchor + BPM
   - track colours: approximated to the nearest of 7 palette colours
   - smart playlists: written as plain playlists of their tracks
+- **→ `serato`**
+  - hot cues: 8 slots instead of 16; cues in higher slots are dropped
+  - memory cues: dropped
+  - hot loops: 8 slots instead of 16; loops in higher slots become memory loops
+  - cue colours: approximated to the nearest of 18 palette colours
+  - rating: dropped
+  - play count: dropped
 - **→ `virtualdj`**
   - beat grid: variable tempo reduced to one anchor + BPM
 - **→ `engine`**
@@ -193,10 +220,85 @@ Rows are the source, columns the target. ✅ nothing lost by design, ⚠️ poss
   - track colours: dropped
   - smart playlists: written as plain playlists of their tracks
 
+### From `rekordbox-usb`
+
+- **→ `rekordbox-xml`**
+  - cue colours: approximated to the nearest of 16 palette colours
+- **→ `traktor`**
+  - cue colours: dropped
+  - beat grid: variable tempo reduced to one anchor + BPM
+  - track colours: approximated to the nearest of 7 palette colours
+- **→ `serato`**
+  - memory cues: dropped
+  - cue colours: approximated to the nearest of 18 palette colours
+  - rating: dropped
+  - play count: dropped
+- **→ `virtualdj`**
+  - beat grid: variable tempo reduced to one anchor + BPM
+- **→ `engine`**
+  - memory cues: dropped
+  - cue names: truncated to 63 characters
+  - track colours: dropped
+  - play count: dropped
+- **→ `mixxx`**
+  - memory cues: only the earliest 1 kept
+  - beat grid: variable tempo reduced to one anchor + BPM
+  - folders: flattened into playlist names ("Folder / Playlist")
+- **→ `djay`**
+  - memory cues: dropped
+  - cue colours: dropped
+  - beat grid: dropped (BPM kept)
+  - track colours: dropped
+  - rating: dropped
+  - play count: dropped
+  - folders: flattened into playlist names ("Folder / Playlist")
+- **→ `djuced`**
+  - memory cues: dropped
+  - cue colours: dropped
+  - beat grid: dropped (BPM kept)
+  - track colours: dropped
+  - rating: dropped
+  - play count: dropped
+  - folders: flattened into playlist names ("Folder / Playlist")
+- **→ `m3u`**
+  - cues: all hot cues, memory cues and loops dropped
+  - beat grid: dropped (BPM kept)
+  - track colours: dropped
+  - rating: dropped
+  - play count: dropped
+- **→ `pls`**
+  - cues: all hot cues, memory cues and loops dropped
+  - beat grid: dropped (BPM kept)
+  - track colours: dropped
+  - rating: dropped
+  - play count: dropped
+- **→ `xspf`**
+  - cues: all hot cues, memory cues and loops dropped
+  - beat grid: dropped (BPM kept)
+  - track colours: dropped
+  - rating: dropped
+  - play count: dropped
+- **→ `itunes-xml`**
+  - cues: all hot cues, memory cues and loops dropped
+  - beat grid: dropped (BPM kept)
+  - track colours: dropped
+
 ### From `traktor`
 
 - **→ `rekordbox-xml`**
   - track colours: approximated to the nearest of 8 palette colours
+- **→ `rekordbox-usb`**
+  - Load cues: become memory cues named "Load"
+  - Fade In cues: become memory cues named "Fade In"
+  - Fade Out cues: become memory cues named "Fade Out"
+  - track colours: approximated to the nearest of 8 palette colours
+- **→ `serato`**
+  - memory cues: dropped
+  - Load cues: dropped
+  - Fade In cues: dropped
+  - Fade Out cues: dropped
+  - rating: dropped
+  - play count: dropped
 - **→ `virtualdj`**
   - Load cues: become memory cues named "Load"
   - Fade In cues: become memory cues named "Fade In"
@@ -265,6 +367,11 @@ Rows are the source, columns the target. ✅ nothing lost by design, ⚠️ poss
   - cue colours: approximated to the nearest of 16 palette colours
   - track colours: approximated to the nearest of 8 palette colours
   - smart playlists: written as plain playlists of their tracks
+- **→ `rekordbox-usb`**
+  - hot loops: share the hot cue slots; a loop on a taken slot becomes a memory loop
+  - cue colours: approximated to the nearest of 15 palette colours
+  - track colours: approximated to the nearest of 8 palette colours
+  - smart playlists: written as plain playlists of their tracks
 - **→ `traktor`**
   - hot loops: share the hot cue slots; a loop on a taken slot becomes a memory loop
   - cue colours: dropped
@@ -326,12 +433,25 @@ Rows are the source, columns the target. ✅ nothing lost by design, ⚠️ poss
   - cue colours: approximated to the nearest of 16 palette colours
   - track colours: approximated to the nearest of 8 palette colours
   - smart playlists: written as plain playlists of their tracks
+- **→ `rekordbox-usb`**
+  - hot cues: 8 slots instead of 128; cues in higher slots become memory cues
+  - hot loops: 8 slots instead of 128; loops in higher slots become memory loops
+  - cue colours: approximated to the nearest of 15 palette colours
+  - track colours: approximated to the nearest of 8 palette colours
+  - smart playlists: written as plain playlists of their tracks
 - **→ `traktor`**
   - hot cues: 8 slots instead of 128; cues in higher slots become memory cues
   - hot loops: 8 slots instead of 128; loops in higher slots become memory loops
   - cue colours: dropped
   - track colours: approximated to the nearest of 7 palette colours
   - smart playlists: written as plain playlists of their tracks
+- **→ `serato`**
+  - hot cues: 8 slots instead of 128; cues in higher slots are dropped
+  - memory cues: dropped
+  - hot loops: 8 slots instead of 128; loops in higher slots become memory loops
+  - cue colours: approximated to the nearest of 18 palette colours
+  - rating: dropped
+  - play count: dropped
 - **→ `engine`**
   - hot cues: 8 slots instead of 128; cues in higher slots are dropped
   - memory cues: dropped
@@ -400,10 +520,16 @@ Rows are the source, columns the target. ✅ nothing lost by design, ⚠️ poss
 - **→ `rekordbox-xml`**
   - hot loops: share the hot cue slots; a loop on a taken slot becomes a memory loop
   - cue colours: approximated to the nearest of 16 palette colours
+- **→ `rekordbox-usb`**
+  - hot loops: share the hot cue slots; a loop on a taken slot becomes a memory loop
+  - cue colours: approximated to the nearest of 15 palette colours
 - **→ `traktor`**
   - hot loops: share the hot cue slots; a loop on a taken slot becomes a memory loop
   - cue colours: dropped
   - beat grid: variable tempo reduced to one anchor + BPM
+- **→ `serato`**
+  - cue colours: approximated to the nearest of 18 palette colours
+  - rating: dropped
 - **→ `virtualdj`**
   - hot loops: share the hot cue slots; a loop on a taken slot becomes a memory loop
   - beat grid: variable tempo reduced to one anchor + BPM
@@ -446,11 +572,23 @@ Rows are the source, columns the target. ✅ nothing lost by design, ⚠️ poss
   - hot loops: 8 slots instead of 36; loops in higher slots become memory loops
   - cue colours: approximated to the nearest of 16 palette colours
   - track colours: approximated to the nearest of 8 palette colours
+- **→ `rekordbox-usb`**
+  - hot cues: 8 slots instead of 36; cues in higher slots become memory cues
+  - hot loops: 8 slots instead of 36; loops in higher slots become memory loops
+  - cue colours: approximated to the nearest of 15 palette colours
+  - track colours: approximated to the nearest of 8 palette colours
 - **→ `traktor`**
   - hot cues: 8 slots instead of 36; cues in higher slots become memory cues
   - hot loops: 8 slots instead of 36; loops in higher slots become memory loops
   - cue colours: dropped
   - track colours: approximated to the nearest of 7 palette colours
+- **→ `serato`**
+  - hot cues: 8 slots instead of 36; cues in higher slots are dropped
+  - memory cues: dropped
+  - hot loops: 8 slots instead of 36; loops in higher slots become memory loops
+  - cue colours: approximated to the nearest of 18 palette colours
+  - rating: dropped
+  - play count: dropped
 - **→ `engine`**
   - hot cues: 8 slots instead of 36; cues in higher slots are dropped
   - memory cues: dropped
@@ -541,6 +679,9 @@ Rows are the source, columns the target. ✅ nothing lost by design, ⚠️ poss
 
 ### From `itunes-xml`
 
+- **→ `serato`**
+  - rating: dropped
+  - play count: dropped
 - **→ `engine`**
   - play count: dropped
 - **→ `mixxx`**
