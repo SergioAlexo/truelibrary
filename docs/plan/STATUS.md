@@ -21,7 +21,7 @@
 | T14 | merged | task/T14-engine | Engine DJ m.db read/write (Create/Upsert/Replace), blob codecs, linked-list playlists; synthetic fixtures only, schema unverified vs real libraries |
 | T05b | merged | task/T05b-fileurl-edge | file URL: POSIX folder named `X:` no longer decoded as a drive |
 | T19 | merged | task/T19-tierc-research | Tier-C research: dex3 provisional A, others P |
-| T18 | review | task/T18-djuced-research | DJUCED decision doc (XML route, DB schema not public), skeleton crate, T24 brief |
+| T18 | merged | task/T18-djuced-research | DJUCED decision doc (XML route, DB schema not public), skeleton crate, T24 brief |
 | T03–T28 | todo | | |
 
 States: todo · in progress · review · merged · blocked
