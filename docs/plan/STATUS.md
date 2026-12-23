@@ -33,7 +33,7 @@
 | T20 | merged | task/T20-serato-write | Serato write: database V2 upsert, crates, guarded tag writes (MP3/AIFF/WAV/FLAC/Ogg/M4A); modifies audio files; synthetic only |
 | T07c | merged | task/T07c-pipeline-fixes | pipeline fixes: verify path/format, read options, notes |
 | T21 | merged | task/T21-rekordbox-db-write | rekordbox master.db experimental write (Upsert/Replace), one tx on temp copy + verify + atomic swap; hot-cue palette unified; synthetic only |
-| T28 | review | task/T28-audit | license + safety audit, THIRD_PARTY, panic-safety tests, v0.1.0 go/no-go (below) |
+| T28 | merged | task/T28-audit | license + safety audit, THIRD_PARTY, panic-safety tests, v0.1.0 go/no-go (below) |
 | T25–T27 | todo / blocked | | T25 needs a DEX 3 fixture; T26/T27 need owner fixtures (HUMAN H1–H3) |
 
 States: todo · in progress · review · merged · blocked
