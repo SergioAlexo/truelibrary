@@ -23,7 +23,7 @@
 | T19 | merged | task/T19-tierc-research | Tier-C research: dex3 provisional A, others P |
 | T18 | merged | task/T18-djuced-research | DJUCED decision doc (XML route, DB schema not public), skeleton crate, T24 brief |
 | T06b | merged | task/T06b-fit-fixes | fit: Constant grids set track.bpm + move off-downbeat marker; ReadOptions.include_drive_databases; WriteOptions.format_options |
-| T15 | review | task/T15-serato-read | Serato read: database V2, crates, smart crates (native), GEOB/Vorbis/MP4 tag codecs (encode+decode); write = T20; synthetic only |
+| T15 | merged | task/T15-serato-read | Serato read: database V2, crates, smart crates (native), GEOB/Vorbis/MP4 tag codecs (encode+decode); write = T20; synthetic only |
 | T03–T28 | todo | | |
 
 States: todo · in progress · review · merged · blocked
