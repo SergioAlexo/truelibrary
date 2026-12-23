@@ -42,6 +42,14 @@ fn sidecar(path: &Path, suffix: &str) -> PathBuf {
 }
 
 fn create(lib: &Library, target: &Path, opts: &WriteOptions) -> Result<WriteReport, TruelibError> {
+    // Create must never silently replace an existing library (safety audit T28).
+    if target.exists() {
+        return Err(TruelibError::Other(format!(
+            "{} already exists; Create would overwrite a Mixxx library \
+             (use --mode upsert or replace)",
+            target.display()
+        )));
+    }
     let scratch = tempfile::tempdir()?;
     let (work, in_place) = if opts.dry_run {
         (scratch.path().join("mixxxdb.sqlite"), false)

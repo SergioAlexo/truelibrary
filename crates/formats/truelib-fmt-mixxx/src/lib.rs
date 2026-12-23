@@ -16,6 +16,8 @@
 #![warn(missing_docs)]
 
 mod common;
+#[cfg(test)]
+mod panic_tests;
 mod proto;
 mod reader;
 mod schema;

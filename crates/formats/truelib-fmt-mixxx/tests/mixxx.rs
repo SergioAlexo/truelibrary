@@ -553,3 +553,24 @@ fn track_color_and_key_written() {
     );
     let _ = FormatId::MIXXX;
 }
+
+#[test]
+fn create_never_replaces_an_existing_database() {
+    let (_dir, path) = fixture();
+    let before = std::fs::read(&path).expect("bytes");
+    let lib = read(&path);
+    for dry_run in [false, true] {
+        let err = Mixxx
+            .write(
+                &lib,
+                &Location::file(&path),
+                &WriteOptions {
+                    dry_run,
+                    ..WriteOptions::default()
+                },
+            )
+            .expect_err("Create over an existing database must be refused");
+        assert!(err.to_string().contains("already exists"), "{err}");
+    }
+    assert_eq!(std::fs::read(&path).expect("bytes"), before);
+}

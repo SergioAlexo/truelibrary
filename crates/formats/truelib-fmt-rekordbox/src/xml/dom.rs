@@ -85,6 +85,9 @@ impl Elem {
     }
 }
 
+/// Deepest element nesting accepted.
+const MAX_DEPTH: usize = 256;
+
 /// Parses a document and returns its root element. `Err` carries a message with the byte
 /// offset of the problem.
 pub(crate) fn parse(text: &str) -> Result<Elem, String> {
@@ -97,7 +100,14 @@ pub(crate) fn parse(text: &str) -> Result<Elem, String> {
             .read_event()
             .map_err(|e| format!("{e} (at byte {})", reader.error_position()))?;
         match ev {
-            Event::Start(s) => stack.push(elem_from_start(&s)?),
+            Event::Start(s) => {
+                // Real exports are a few levels deep; absurd nesting would overflow the stack
+                // when the tree is dropped or walked.
+                if stack.len() >= MAX_DEPTH {
+                    return Err("elements nested too deeply".into());
+                }
+                stack.push(elem_from_start(&s)?);
+            }
             Event::Empty(s) => {
                 let e = elem_from_start(&s)?;
                 close(e, &mut stack, &mut root)?;

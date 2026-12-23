@@ -155,3 +155,24 @@ proptest! {
         prop_assert!(diffs.is_empty(), "{}", diffs.join("\n"));
             }
 }
+
+#[test]
+fn dry_run_writes_nothing() {
+    let fx = fixture();
+    let lib = read(&fx.xml);
+    let dir = tempfile::tempdir().unwrap();
+    let out = dir.path().join("out.xml");
+    let report = Djuced
+        .write(
+            &lib,
+            &Location::file(&out),
+            &WriteOptions {
+                dry_run: true,
+                ..WriteOptions::default()
+            },
+        )
+        .expect("dry run");
+    assert!(report.files_written.is_empty());
+    assert!(!out.exists());
+    assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 0);
+}

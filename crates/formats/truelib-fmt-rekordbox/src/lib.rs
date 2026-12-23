@@ -11,6 +11,9 @@ pub mod db;
 pub mod usb;
 pub mod xml;
 
+#[cfg(test)]
+mod panic_tests;
+
 /// All rekordbox formats: XML, then master.db, then USB export.
 pub fn formats() -> Vec<Box<dyn truelib_core::Format>> {
     let mut all = xml::formats();

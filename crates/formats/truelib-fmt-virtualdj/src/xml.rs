@@ -149,6 +149,9 @@ fn finish(mut el: Element) -> Element {
     el
 }
 
+/// Deepest element nesting accepted.
+const MAX_DEPTH: usize = 256;
+
 /// Parses a document. Returns the document plus warnings; a truncated or corrupt file yields
 /// everything read up to the problem (open elements are closed) and a warning. `Err` only if
 /// there is no root element at all.
@@ -170,7 +173,16 @@ pub fn parse(text: &str) -> Result<(Document, Vec<String>), String> {
             }
         };
         match ev {
-            Event::Start(e) => stack.push(start_to_element(&e)),
+            Event::Start(e) => {
+                // Absurd nesting would overflow the stack when the tree is dropped or walked.
+                if stack.len() >= MAX_DEPTH {
+                    warnings.push(format!(
+                        "XML nested deeper than {MAX_DEPTH} levels; the rest of the file was ignored"
+                    ));
+                    break;
+                }
+                stack.push(start_to_element(&e));
+            }
             Event::Empty(e) => {
                 let el = start_to_element(&e);
                 match stack.last_mut() {
