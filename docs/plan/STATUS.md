@@ -27,7 +27,7 @@
 | T16 | merged | task/T16-rekordbox-db-read | rekordbox master.db read (SQLCipher via rb-exp git dep, temp copy), ANLZ PQTZ grid, cues, playlists, smart lists; synthetic fixtures only |
 | T08 | merged | task/T08-cli | truelib CLI: formats/detect/inspect/convert/sync/matrix/backup/validate, exit codes, docs/CAPABILITIES.md |
 | T24 | merged | task/T24-djuced-adapter | XML read via sniffing + rekordbox-xml, tests; DB reader blocked on H2 |
-| T23 | review | task/T23-djay-adapter | djay write route finished + tested via rekordbox-xml; paths/timing via truelib crates; reader still experimental (needs real fixture H2) |
+| T23 | merged | task/T23-djay-adapter | djay write route finished + tested via rekordbox-xml; paths/timing via truelib crates; reader still experimental (needs real fixture H2) |
 | T03–T28 | todo | | |
 
 States: todo · in progress · review · merged · blocked
