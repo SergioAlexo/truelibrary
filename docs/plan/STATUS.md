@@ -31,7 +31,7 @@
 | T06c | merged | task/T06c-fit-consistency | satisfies/violations flag lone off-downbeat marker and missing track BPM on Constant targets, matching fit |
 | T22 | merged | task/T22-rekordbox-usb | rekordbox-usb read (export.pdb + ANLZ) and write via baken-export, Create/Upsert/Replace, safety checks |
 | T20 | merged | task/T20-serato-write | Serato write: database V2 upsert, crates, guarded tag writes (MP3/AIFF/WAV/FLAC/Ogg/M4A); modifies audio files; synthetic only |
-| T07c | review | task/T07c-pipeline-fixes | pipeline fixes: verify path/format, read options, notes |
+| T07c | merged | task/T07c-pipeline-fixes | pipeline fixes: verify path/format, read options, notes |
 | T03–T28 | todo | | |
 
 States: todo · in progress · review · merged · blocked
