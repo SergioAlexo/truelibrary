@@ -14,3 +14,31 @@ path = "src/main.rs"
 
 [dependencies]
 
+truelib-model = { path = "../truelib-model" }
+truelib-core = { path = "../truelib-core" }
+truelib-transform = { path = "../truelib-transform" }
+truelib-pipeline = { path = "../truelib-pipeline" }
+truelib-fmt-playlists = { path = "../formats/truelib-fmt-playlists" }
+truelib-fmt-rekordbox = { path = "../formats/truelib-fmt-rekordbox" }
+truelib-fmt-traktor = { path = "../formats/truelib-fmt-traktor" }
+truelib-fmt-virtualdj = { path = "../formats/truelib-fmt-virtualdj" }
+truelib-fmt-mixxx = { path = "../formats/truelib-fmt-mixxx" }
+truelib-fmt-engine = { path = "../formats/truelib-fmt-engine" }
+truelib-fmt-serato = { path = "../formats/truelib-fmt-serato" }
+truelib-fmt-djay = { path = "../formats/truelib-fmt-djay" }
+truelib-fmt-djuced = { path = "../formats/truelib-fmt-djuced" }
+truelib-fmt-misc = { path = "../formats/truelib-fmt-misc" }
+clap = { workspace = true }
+anyhow = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+indicatif = "0.18"
+ctrlc = "3"
+
+[dev-dependencies]
+truelib-core = { path = "../truelib-core", features = ["test-support"] }
+truelib-paths = { path = "../truelib-paths" }
+tempfile = { workspace = true }
+insta = { workspace = true }
+assert_cmd = "2"
+predicates = "3"

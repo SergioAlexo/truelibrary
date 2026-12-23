@@ -1,0 +1,91 @@
+---
+source: crates/truelib-cli/tests/cli.rs
+expression: "String::from_utf8(out.stdout).expect(\"utf8\")"
+---
+Convert a library into another format
+
+Usage: truelib convert [OPTIONS] --from <FMT[=PATH]> --to <FMT[=PATH]>
+
+Options:
+      --from <FMT[=PATH]>
+          Source: `<format>` (auto-detected) or `<format>=<path>`
+
+  -v, --verbose
+          Print more detail (timings, every plan item and loss example)
+
+      --quiet
+          Print only errors (and the bare result of the command)
+
+      --to <FMT[=PATH]>
+          Target(s): `<format>[=<path>]`; `sync` accepts a comma-separated list
+
+      --json
+          Machine-readable output: one JSON document on stdout, no prompts, no progress bars
+
+      --playlist <NAME|PATH>
+          Only this playlist or folder (name or `Folder/Name` path) and its tracks. Repeatable
+
+      --color <COLOR>
+          When to use colours
+
+          Possible values:
+          - auto:   Colour when stdout is a terminal
+          - always: Always colour
+          - never:  Never colour
+          
+          [default: auto]
+
+      --mode <MODE>
+          Write mode (`convert` default: create; `sync` default: upsert)
+
+          Possible values:
+          - create:  Produce a fresh library file
+          - upsert:  Merge into the existing library; never deletes
+          - replace: Like upsert, but removes what the source does not have
+
+      --cues <CUES>
+          What to do with cues of tracks that already exist in the target
+
+          Possible values:
+          - overwrite:  Replace the target's cues with the source's
+          - fill-empty: Only write cues on target tracks that have none
+          - skip:       Never touch the target's cues
+          
+          [default: overwrite]
+
+      --map-path <FROM=TO>
+          Rewrite a path prefix: `D:\Music=/Volumes/USB/Music`. Repeatable, applied in order
+
+      --fit <KEY=VALUE>
+          Fit policy setting `key=value` (e.g. `loops-to-cues=false`). Repeatable
+
+      --format-option <KEY=VALUE>
+          Format-specific write option `key=value` (e.g. `absolute_paths=true`). Repeatable
+
+      --include-drive-databases
+          Also read per-drive databases of the source (VirtualDJ)
+
+      --dry-run
+          Show the plan and losses; write nothing
+
+      --yes
+          Confirm up front (required for formats that modify audio files)
+
+      --force
+          Write even if the target app is running (dangerous)
+
+      --experimental
+          Allow experimental writers (e.g. the rekordbox database)
+
+      --strict
+          Exit with code 2 if anything was lost
+
+      --report <FILE>
+          Write the full outcome as JSON to this file
+
+  -h, --help
+          Print help (see a summary with '-h')
+
+Example:
+  truelib convert --from rekordbox-xml=rekordbox.xml --to traktor=collection.nml --dry-run
+  truelib convert --from serato --to rekordbox-xml=out.xml --map-path D:\Music=/Volumes/USB/Music
