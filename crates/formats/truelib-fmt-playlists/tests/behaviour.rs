@@ -847,3 +847,31 @@ fn itunes_reads_ratings_folders_smart_lists_and_skips_streams() {
         if rules.native == Some((FormatId::ITUNES_XML, "AQID|BAUG".to_string()))));
     assert_library_eq_under(&ITUNES_CAPABILITIES, &lib, &again);
 }
+
+#[test]
+fn itunes_dry_run_writes_nothing() {
+    let lib = three();
+    let f = format("itunes-xml");
+    let dir = tempfile::tempdir().expect("tempdir");
+    let target = dir.path().join("iTunes Music Library.xml");
+    let dry = WriteOptions {
+        dry_run: true,
+        ..WriteOptions::default()
+    };
+    let r = f
+        .write(&lib, &Location::file(&target), &dry)
+        .expect("dry run");
+    assert!(r.files_written.is_empty());
+    assert!(!target.exists());
+    // An existing file stays byte-identical too (Upsert dry run).
+    write(&*f, &lib, &Location::file(&target));
+    let before = std::fs::read(&target).expect("read");
+    let upsert_dry = WriteOptions {
+        mode: WriteMode::Upsert,
+        dry_run: true,
+        ..WriteOptions::default()
+    };
+    f.write(&lib, &Location::file(&target), &upsert_dry)
+        .expect("dry upsert");
+    assert_eq!(std::fs::read(&target).expect("read"), before);
+}

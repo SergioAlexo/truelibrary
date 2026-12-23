@@ -432,10 +432,10 @@ fn round_trip_through_create() {
         back.tracks[0].extras["engine.overview_waveform"],
         src.tracks[0].extras["engine.overview_waveform"]
     );
-    // Creating again replaces the file atomically and leaves no temp files.
+    // Creating again is refused (T28: Create never replaces a library) and leaves no temp files.
     engine()
         .write(&src, &Location::directory(&out), &WriteOptions::default())
-        .unwrap();
+        .unwrap_err();
     let names: Vec<_> = std::fs::read_dir(out.join("Database2"))
         .unwrap()
         .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
@@ -780,6 +780,8 @@ fn edge_cases_round_trip() {
     let out = tmp.path().join("Engine Library");
     let l = Location::directory(&out);
     let w = |lib: &Library| {
+        // Create refuses an existing library: start from a clean folder each time.
+        let _ = std::fs::remove_dir_all(&out);
         engine().write(lib, &l, &WriteOptions::default()).unwrap();
         assert_links_valid(&out);
         read(&out)
@@ -833,6 +835,7 @@ fn edge_cases_round_trip() {
     // A cue name longer than 63 characters is shortened and reported.
     let mut long = lib.clone();
     long.tracks[0].cues[0].name = Some("n".repeat(100));
+    let _ = std::fs::remove_dir_all(&out);
     let rep = engine().write(&long, &l, &WriteOptions::default()).unwrap();
     assert!(rep
         .losses
@@ -996,4 +999,21 @@ mod props {
             prop_assert!(diffs.is_empty(), "{:#?}", diffs);
         }
     }
+}
+
+#[test]
+fn create_never_replaces_an_existing_library() {
+    let tmp = tempfile::tempdir().unwrap();
+    let lib_dir = make_fixture(tmp.path(), 3);
+    let before = std::fs::read(db_path(&lib_dir)).unwrap();
+    let lib = read(&lib_dir);
+    for dry_run in [false, true] {
+        let opts = WriteOptions {
+            dry_run,
+            ..WriteOptions::default()
+        };
+        let err = engine().write(&lib, &loc(&lib_dir), &opts).unwrap_err();
+        assert!(err.to_string().contains("already exists"), "{err}");
+    }
+    assert_eq!(std::fs::read(db_path(&lib_dir)).unwrap(), before);
 }

@@ -357,7 +357,8 @@ pub fn prune(dir: &Path, keep_files: &BTreeSet<PathBuf>, keep_dirs: &BTreeSet<Pa
     for e in rd.flatten() {
         let path = e.path();
         let name = e.file_name().to_string_lossy().into_owned();
-        if path.is_dir() {
+        // `file_type` does not follow symlinks: never recurse out of the Folders directory.
+        if e.file_type().is_ok_and(|t| t.is_dir()) {
             let sub_empty = prune(&path, keep_files, keep_dirs);
             if sub_empty && !keep_dirs.contains(&path) && std::fs::remove_dir(&path).is_ok() {
                 continue;

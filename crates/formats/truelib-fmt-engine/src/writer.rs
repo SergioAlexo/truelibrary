@@ -63,6 +63,14 @@ pub(crate) fn write(
     let ctx = Ctx::new(&dirs.lib_dir)?;
     match opts.mode {
         WriteMode::Create => {
+            // Create must never silently replace an existing library (safety audit T28).
+            if dirs.db.exists() {
+                return Err(TruelibError::Other(format!(
+                    "{} already exists; Create would overwrite an Engine library \
+                     (use --mode upsert or replace)",
+                    dirs.db.display()
+                )));
+            }
             let scratch = if opts.dry_run {
                 std::env::temp_dir().join(format!("truelib-engine-dry-{}.db", std::process::id()))
             } else {
