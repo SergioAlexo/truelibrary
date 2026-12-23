@@ -11,6 +11,10 @@
 //!   [`Format::read`] returns an error.
 //! - [`tsaf`] is a standalone codec for djay's TSAF object archive.
 //!
+//! Still blocked on a real djay library (HUMAN H2/H4): the reader stays experimental, the
+//! capabilities stay conservative, and the `djay` timing frame stays `Gapless` (T26). See
+//! `docs/formats/djay.md`, section "Status of T23".
+//!
 //! Owning tasks: T17 (research, prototype), T23 (adapter).
 
 #![warn(missing_docs)]
@@ -20,15 +24,13 @@ use std::path::{Path, PathBuf};
 use truelib_core::model::{Codec, FormatId, Library};
 use truelib_core::{
     Capabilities, ColorSupport, CueKindTag, Format, GridSupport, Limit, Location, LoopSupport,
-    ReadOptions, TimingFrame, TruelibError, WriteMode, WriteOptions, WriteReport,
+    LossKind, ReadOptions, TimingFrame, TruelibError, WriteMode, WriteOptions, WriteReport,
 };
 
 pub mod tsaf;
 
 #[cfg(feature = "djay-experimental")]
 pub mod reader;
-#[cfg(feature = "djay-experimental")]
-mod url;
 
 /// File name of djay's library database.
 pub const DB_FILE: &str = "MediaLibrary.db";
@@ -106,11 +108,21 @@ fn home_dir() -> Option<PathBuf> {
 /// True if `path` is (or is inside) djay's own library, which TrueLibrary must not write.
 fn is_djay_library(path: &Path) -> bool {
     path.components().any(|c| {
-        let s = c.as_os_str().to_string_lossy();
-        s.ends_with(".djayMediaLibrary") || s == "djay Media Library"
-    }) || path
-        .file_name()
-        .is_some_and(|n| n.eq_ignore_ascii_case(DB_FILE))
+        let s = c.as_os_str().to_string_lossy().to_ascii_lowercase();
+        s.ends_with(".djaymedialibrary") || s == "djay media library"
+    }) || path.file_name().is_some_and(|n| {
+        let n = n.to_string_lossy().to_ascii_lowercase();
+        n == DB_FILE.to_ascii_lowercase()
+            || n.starts_with(&format!("{}-", DB_FILE.to_ascii_lowercase()))
+            || n.ends_with(".djaymetadata")
+    })
+}
+
+/// True if the directory that would receive the file already holds a djay database.
+fn parent_holds_djay_db(path: &Path) -> bool {
+    path.parent()
+        .filter(|d| !d.as_os_str().is_empty())
+        .is_some_and(|d| d.join(DB_FILE).exists())
 }
 
 fn delegate() -> Option<Box<dyn Format>> {
@@ -131,6 +143,13 @@ fn check_write_target(loc: &Location, opts: &WriteOptions) -> Result<(), Truelib
         return Err(TruelibError::Other(format!(
             "djay: refusing to write into djay's own library ({}). Give an XML file path \
              instead, e.g. --to djay=~/Music/truelib-for-djay.xml",
+            loc.path.display()
+        )));
+    }
+    if parent_holds_djay_db(&loc.path) {
+        return Err(TruelibError::Other(format!(
+            "djay: refusing to write next to a {DB_FILE} ({}). Choose a folder that is not \
+             part of djay's library, e.g. ~/Music/truelib-for-djay.xml",
             loc.path.display()
         )));
     }
@@ -207,7 +226,39 @@ impl Format for Djay {
             ));
         };
         let target = Location::file(loc.path.clone());
-        xml.write(lib, &target, opts)
+
+        // djay re-analyses beat grids itself and does not import them, so none are written.
+        // (The brief's "no grid" expectation; a stray grid in the XML could only confuse.)
+        let mut prepared;
+        let mut lib = lib;
+        let with_grid: Vec<_> = lib.tracks.iter().filter(|t| t.grid.is_some()).collect();
+        let grid_losses: Vec<_> = with_grid.iter().map(|t| t.id).collect();
+        if !grid_losses.is_empty() {
+            prepared = lib.clone();
+            for t in &mut prepared.tracks {
+                t.grid = None;
+            }
+            lib = &prepared;
+        }
+
+        let mut report = xml.write(lib, &target, opts)?;
+        for id in grid_losses {
+            report.push_loss(
+                Some(id),
+                None,
+                LossKind::FieldUnsupported("grid".into()),
+                "djay does not import beat grids from rekordbox XML and analyses them itself",
+            );
+        }
+        // The delegate's notes explain the rekordbox import; the user is going to djay.
+        report.notes = vec![
+            IMPORT_INSTRUCTIONS.to_owned(),
+            "Cue and loop times are written with rekordbox's timing frame; djay's own frame \
+             is not calibrated yet (T26). After importing, check one MP3 and one FLAC: cues \
+             that sit a few tens of milliseconds off point to the MP3 encoder delay."
+                .to_owned(),
+        ];
+        Ok(report)
     }
 
     fn timing_frame(&self, codec: Codec) -> TimingFrame {

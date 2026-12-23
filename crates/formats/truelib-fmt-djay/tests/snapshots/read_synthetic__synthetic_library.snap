@@ -241,7 +241,8 @@ expression: snap
   "extras": {
     "djay.read_warnings": [
       "mediaItemUserData/fedcba9876543210fedcba9876543210: not a TSAF blob (keyed archive or unknown), skipped",
-      "mediaItemAnalyzedData/fedcba9876543210fedcba9876543210: TSAF error at byte 8: unexpected end of data reading 8 bytes"
+      "mediaItemAnalyzedData/fedcba9876543210fedcba9876543210: TSAF error at byte 8: unexpected end of data reading 8 bytes",
+      "2 audio file(s) not found; their cue and grid positions are kept as stored (no encoder-delay correction)"
     ]
   }
 }

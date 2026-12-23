@@ -97,7 +97,7 @@ row exist and must not be treated as tracks on their own.
 | `playCount` | int or marker | `play_count` | |
 | `rating` | int | `rating` if 0..=5, always in `extras["djay.rating"]` | djay Pro 2 only seen; unconfirmed in 5.x |
 | `beatGridEdits.firstDownbeatPosition` | F32 seconds | `grid` = constant grid at `bpm` | djay renders `anchor + k * 60 / bpm` [M]. Only present after a manual grid edit |
-| `.djayMetadata` `deepBeatTrackerInfo` | bplist: `compressedBeats` = zlib, big-endian f32 beat times in seconds; `bpm`, `straightGrid`, `firstDownBeatIndex` | `grid` (variable) | not read yet; needs the `plist` crate (MIT) |
+| `.djayMetadata` `deepBeatTrackerInfo` | bplist: `compressedBeats` = zlib, big-endian f32 beat times in seconds; `bpm`, `straightGrid`, `firstDownBeatIndex` | `grid` (variable) | not read yet; blocked on a real fixture (see "Status of T23") |
 | `mediaItems.addedDate` | CFAbsoluteTime | `date_added` | [L] |
 
 ## Units/timing
@@ -105,8 +105,10 @@ row exist and must not be treated as tracks on their own.
 Cue and grid positions are seconds relative to the file as djay decodes it. djay decodes MP3
 with Apple/Qt decoders; whether the encoder delay is skipped is **unverified**. Public
 reports of rekordbox-XML cues landing "slightly off" for MP3 in djay 5.4/5.5 suggest this
-matters [M]. The adapter must use the `Gapless` frame until T26 calibrates it with click
-tracks. Per-track audio alignment fingerprints (`ADCAudioAlignmentFingerprint`, 2 percent of
+matters [M]. The adapter uses the `djay` entries of `timing.toml` (all `Gapless` until T26
+calibrates them with click tracks); the reader converts cue and grid seconds through
+`truelib_timing` with a probe of the audio file (files that are missing keep their stored
+seconds and are counted in one `djay.read_warnings` entry). Per-track audio alignment fingerprints (`ADCAudioAlignmentFingerprint`, 2 percent of
 records) let djay translate cue times between copies of a song; edited cue times on a track
 that has one are risky.
 
@@ -164,8 +166,40 @@ cuePoints/beatGridEdits fields, and refuse records containing unknown object cla
   grid from `beatGridEdits`, playlists (heuristic structure), `addedDate`. Skips and
   reports unreadable records in `extras["djay.read_warnings"]`. Tests use a synthetic DB built
   by the test from the serializer, so they prove self-consistency, not fidelity.
-- Writer: delegates to `rekordbox-xml`; refuses any target inside djay's own library or not
-  ending in `.xml`; only `--mode create`.
+- Writer: delegates to `rekordbox-xml`; refuses any target inside djay's own library (a
+  `*.djayMediaLibrary` or `djay Media Library` path component, `MediaLibrary.db` and its
+  `-wal`/`-shm` sidecars, `*.djayMetadata`, or a folder that already contains a
+  `MediaLibrary.db`), anything not ending in `.xml`, and every mode except `create`.
+  Beat grids are stripped before writing (djay does not import them) and reported as
+  `FieldUnsupported("grid")`. The report's `notes` carry `IMPORT_INSTRUCTIONS` and a timing
+  caveat instead of the rekordbox import text.
+- Paths: `file://` URIs go through `truelib_paths::file_url::decode`; the Windows form with
+  percent-encoded backslashes (`file:///D:%5CMusic%5Ca.mp3`) is normalised to `/` first.
+
+## Status of T23 (no real djay library available yet)
+
+Done without a real fixture:
+- Writer finished, tested through `rekordbox-xml` (round trip under djay's capabilities,
+  hot cues <= 8, pad loops, flattened playlists in order with duplicates, no grid, XML output
+  snapshot, refusal tests, dry run, empty library, 600-character names, proptest through
+  `truelib_transform::fit`).
+- Local URL decoder replaced by `truelib_paths`; reader positions go through `truelib_timing`.
+
+Blocked on a real djay library (HUMAN H2) or the H4 check, deliberately **not** guessed:
+- Reader stays behind `djay-experimental`; `Capabilities.read` is true only with it.
+- Playlist member/child field names (heuristic in `reader::read_playlists` stays).
+- `keySignatureIndex` to `Key` table, `colorIndex` palette, loop storage (`endTime` vs
+  `loopRegions`), the `0x14` tag on Windows, `databaseInfo` app version.
+- `.djayMetadata` beat grid (needs the `plist` crate and a sample; the current constant grid
+  from `beatGridEdits` is an approximation).
+- Byte-exact test over real blobs, real-fixture snapshot.
+- Capabilities beyond cues, pad loops and names (memory cues, colours, ratings, folders):
+  H4. The `djay` timing frame: T26.
+- Direct DB write: out of scope unless the owner asks.
+
+H4 check for the owner: `truelib convert --from rekordbox-db --to djay=~/Music/truelib-for-djay.xml`,
+then the steps in `IMPORT_INSTRUCTIONS`, then compare: cue positions on one MP3 and one FLAC,
+pad loops, playlist order, names.
 
 ## Quirks
 
