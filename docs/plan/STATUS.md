@@ -24,6 +24,7 @@
 | T18 | merged | task/T18-djuced-research | DJUCED decision doc (XML route, DB schema not public), skeleton crate, T24 brief |
 | T06b | merged | task/T06b-fit-fixes | fit: Constant grids set track.bpm + move off-downbeat marker; ReadOptions.include_drive_databases; WriteOptions.format_options |
 | T15 | merged | task/T15-serato-read | Serato read: database V2, crates, smart crates (native), GEOB/Vorbis/MP4 tag codecs (encode+decode); write = T20; synthetic only |
+| T06c | review | task/T06c-fit-consistency | satisfies/violations flag lone off-downbeat marker and missing track BPM on Constant targets, matching fit |
 | T03–T28 | todo | | |
 
 States: todo · in progress · review · merged · blocked
@@ -221,3 +222,7 @@ Not done / limitations: **nothing verified against a real Serato library.** Layo
 Open questions: (1) hot cue count in current Serato DJ Pro (8 vs 16?) and do memory cues exist? (2) Keep `ColorSupport::Palette` for cue colours or declare Rgb?
 Requests: truelib-core `ReadOptions`: a flag "include external drive libraries" (use `Serato::read_merged` + `detect_drives` meanwhile; same request as VirtualDJ). truelib-timing `timing.toml`: serato rows after T26. HUMAN H2: a real `_Serato_` folder (database V2, a few crates incl. nested, a smart crate) plus audio files analysed in Serato DJ Pro in MP3/FLAC/M4A/WAV/AIFF with hot cues, saved loops, a coloured track, a beat grid with a tempo change; also what Serato writes after editing a cue (to settle the Markers2 encoding). Put them under tests/fixtures/serato/<version>/.
 How to try it: `cargo test -p truelib-fmt-serato`. Real-app check (H4, read only, on a COPY of `_Serato_` plus copies of a few audio files laid out under the same relative paths): `truelib convert --from serato=<copy>/_Serato_ --to rekordbox-xml=out.xml`, then compare cues/loops/colours/grid with Serato's screen. The reader never writes, but still use copies.
+
+### T06c: fit/violations consistency (2026-12-22)
+Cause: `fit` (T06b) rewrote lone Constant-grid markers (off-downbeat move, fill missing `track.bpm`) but `violations`/`satisfies` did not flag them. Now `check.rs` flags both; direction verified (next downbeat = later, `beat_in_bar` 1).
+Tests: unit test `constant_target_violations_match_what_fit_changes`; 3x `PROPTEST_CASES=20000` on truelib-transform green.

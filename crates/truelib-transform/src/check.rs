@@ -58,6 +58,21 @@ fn track_violations(t: &Track, caps: &Capabilities, out: &mut Vec<String>) {
                 "{tr}: {} grid markers, format stores one",
                 g.markers.len()
             )),
+            GridSupport::Constant if !g.markers.is_empty() => {
+                // `fit` normalises a lone marker: onto a downbeat, and the track BPM
+                // follows the grid it stores.
+                let m = &g.markers[0];
+                let usable = m.bpm.is_finite() && m.bpm > 0.0;
+                if usable && m.beat_in_bar != 1 {
+                    out.push(format!(
+                        "{tr}: grid marker on beat {}, format anchors on a downbeat",
+                        m.beat_in_bar
+                    ));
+                }
+                if usable && t.bpm.is_none() {
+                    out.push(format!("{tr}: track BPM missing, grid has {:.3}", m.bpm));
+                }
+            }
             _ => {}
         }
     }
