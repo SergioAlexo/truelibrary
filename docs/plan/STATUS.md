@@ -37,7 +37,7 @@
 | T28b | merged | task/T28b-followups | clean-room Mixxx DDL, Engine DDL review, CLI `--experimental` gating |
 | T25–T27 | todo / blocked | | T25 needs a DEX 3 fixture; T26/T27 need owner fixtures (HUMAN H1–H3) |
 | T27 | merged | task/T27-docs-release | partial: timing calibration pending T26 |
-| T26a | review | task/T26a-matrix | N x N matrix on synthetic fixtures (library API, S->D->S chains, real CLI), tests/matrix/RESULTS.md, 45 documented known failures; timing calibration (T26 part 1) still open |
+| T26a | merged | task/T26a-matrix | N x N matrix on synthetic fixtures (library API, S->D->S chains, real CLI), tests/matrix/RESULTS.md, 45 documented known failures; timing calibration (T26 part 1) still open |
 | T25–T26 | todo / blocked | | T25 needs a DEX 3 fixture; T26 needs owner fixtures (HUMAN H1–H3) |
 
 States: todo · in progress · review · merged · blocked
