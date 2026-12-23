@@ -14,12 +14,12 @@ use truelib_timing::ProbeCache;
 use crate::db::{crate_path, parse_crate, parse_database, parse_neworder};
 use crate::track::{apply_audio_tags, track_from_db};
 
-const X_VERSION: &str = "serato.db_version";
-const X_OTHER: &str = "serato.db_other";
-const X_WARNINGS: &str = "serato.read_warnings";
-const X_CRATE_FIELDS: &str = "serato.crate_fields";
-const X_CRATE_FILE: &str = "serato.crate_file";
-const X_FOLDER_CRATE: &str = "serato.folder_crate";
+pub(crate) const X_VERSION: &str = "serato.db_version";
+pub(crate) const X_OTHER: &str = "serato.db_other";
+pub(crate) const X_WARNINGS: &str = "serato.read_warnings";
+pub(crate) const X_CRATE_FIELDS: &str = "serato.crate_fields";
+pub(crate) const X_CRATE_FILE: &str = "serato.crate_file";
+pub(crate) const X_FOLDER_CRATE: &str = "serato.folder_crate";
 
 fn raw_json(fields: &[(String, Vec<u8>)]) -> Value {
     Value::Array(
@@ -31,7 +31,7 @@ fn raw_json(fields: &[(String, Vec<u8>)]) -> Value {
 }
 
 /// Drive root for a `_Serato_` folder.
-fn root_for(dir: &Path, over: Option<&Path>) -> Result<CanonicalPath, TruelibError> {
+pub(crate) fn root_for(dir: &Path, over: Option<&Path>) -> Result<CanonicalPath, TruelibError> {
     if let Some(o) = over {
         return CanonicalPath::from_path(o).map_err(|e| TruelibError::Other(e.to_string()));
     }

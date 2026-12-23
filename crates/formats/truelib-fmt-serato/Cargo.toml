@@ -18,11 +18,14 @@ base64 = { workspace = true }
 serde_json = { workspace = true }
 chrono = { workspace = true }
 directories = { workspace = true }
+sha2 = { workspace = true }
+thiserror = { workspace = true }
 
 [dev-dependencies]
 truelib-core = { path = "../../truelib-core", features = ["test-support"] }
 truelib-model = { path = "../../truelib-model", features = ["proptest"] }
 tempfile = { workspace = true }
 insta = { workspace = true }
+truelib-transform = { path = "../../truelib-transform" }
 proptest = { workspace = true }
 serde_json = { workspace = true }

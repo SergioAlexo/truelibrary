@@ -1,7 +1,7 @@
 mod common;
 
 use common::*;
-use truelib_core::{Format, Location, ReadOptions, TruelibError, WriteOptions};
+use truelib_core::{Format, Location, ReadOptions, TruelibError};
 use truelib_fmt_serato::Serato;
 use truelib_model::{CueKind, Library, Ms, Node, Rgb, TrackId};
 
@@ -253,21 +253,17 @@ fn location_kinds() {
 }
 
 #[test]
-fn write_is_not_implemented_and_caps_say_so() {
+fn capabilities_describe_the_writer() {
     let s = Serato::default();
-    assert!(s.capabilities().read && !s.capabilities().write);
-    assert!(s.capabilities().write_modes.is_empty());
-    let r = s.write(
-        &Library::default(),
-        &Location::directory("x"),
-        &WriteOptions::default(),
-    );
-    assert!(matches!(r, Err(TruelibError::Other(m)) if m.contains("T20")));
+    let c = s.capabilities();
+    assert!(c.read && c.write && c.writes_audio_files && c.requires_app_closed);
+    assert_eq!(c.write_modes.len(), 3);
+    assert_eq!(truelib_fmt_serato::formats().len(), 1);
+    assert_eq!(s.id().as_str(), "serato");
+    // Nothing to back up for an empty library in a folder that does not exist.
     assert!(s
         .files_touched(&Library::default(), &Location::directory("x"))
         .is_empty());
-    assert_eq!(truelib_fmt_serato::formats().len(), 1);
-    assert_eq!(s.id().as_str(), "serato");
 }
 
 #[test]

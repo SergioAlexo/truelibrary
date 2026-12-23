@@ -64,22 +64,11 @@ pub fn database_bytes(version: &str, tracks: &[TrackSpec]) -> Vec<u8> {
 }
 
 pub fn crate_bytes(paths: &[&str]) -> Vec<u8> {
-    let mut out = Vec::new();
-    write_field(
-        &mut out,
-        b"vrsn",
-        &encode_utf16be("1.0/Serato ScratchLive Crate"),
-    );
-    let mut osrt = Vec::new();
-    write_field(&mut osrt, b"tvcn", &encode_utf16be("track"));
-    write_field(&mut osrt, b"brev", &[0]);
-    write_field(&mut out, b"osrt", &osrt);
-    for p in paths {
-        let mut inner = Vec::new();
-        write_field(&mut inner, b"ptrk", &encode_utf16be(p));
-        write_field(&mut out, b"otrk", &inner);
-    }
-    out
+    let paths: Vec<String> = paths.iter().map(|p| (*p).to_string()).collect();
+    truelib_fmt_serato::dbwrite::crate_bytes(
+        &truelib_fmt_serato::dbwrite::default_crate_fields(),
+        &paths,
+    )
 }
 
 /// Everything needed to lay out a `_Serato_` folder.
@@ -266,4 +255,103 @@ pub fn sample_autotags() -> Autotags {
         auto_gain: 1.234,
         gain_db: -2.5,
     }
+}
+
+// ------------------------------------------------------------------ synthetic Ogg Vorbis
+
+fn ogg_crc(data: &[u8]) -> u32 {
+    let mut crc = 0u32;
+    for &b in data {
+        crc ^= u32::from(b) << 24;
+        for _ in 0..8 {
+            crc = if crc & 0x8000_0000 != 0 {
+                (crc << 1) ^ 0x04C1_1DB7
+            } else {
+                crc << 1
+            };
+        }
+    }
+    crc
+}
+
+fn ogg_page(flags: u8, granule: i64, seq: u32, packets: &[&[u8]]) -> Vec<u8> {
+    let mut lacing = Vec::new();
+    let mut body = Vec::new();
+    for p in packets {
+        let mut n = p.len();
+        while n >= 255 {
+            lacing.push(255u8);
+            n -= 255;
+        }
+        lacing.push(n as u8);
+        body.extend_from_slice(p);
+    }
+    let mut page = b"OggS\0".to_vec();
+    page.push(flags);
+    page.extend_from_slice(&granule.to_le_bytes());
+    page.extend_from_slice(&0x1234_5678u32.to_le_bytes());
+    page.extend_from_slice(&seq.to_le_bytes());
+    page.extend_from_slice(&[0; 4]);
+    page.push(lacing.len() as u8);
+    page.extend_from_slice(&lacing);
+    page.extend_from_slice(&body);
+    let crc = ogg_crc(&page).to_le_bytes();
+    page[22..26].copy_from_slice(&crc);
+    page
+}
+
+/// A structurally valid Ogg Vorbis file (headers are real, the "audio" packets are filler
+/// bytes), enough for lofty to read and rewrite its comments.
+pub fn synthetic_ogg() -> Vec<u8> {
+    let mut ident = b"\x01vorbis".to_vec();
+    ident.extend_from_slice(&0u32.to_le_bytes());
+    ident.push(2);
+    ident.extend_from_slice(&44_100u32.to_le_bytes());
+    ident.extend_from_slice(&0i32.to_le_bytes());
+    ident.extend_from_slice(&128_000i32.to_le_bytes());
+    ident.extend_from_slice(&0i32.to_le_bytes());
+    ident.push(0xB8);
+    ident.push(1);
+    let mut comment = b"\x03vorbis".to_vec();
+    let vendor = b"truelib test";
+    comment.extend_from_slice(&(vendor.len() as u32).to_le_bytes());
+    comment.extend_from_slice(vendor);
+    comment.extend_from_slice(&0u32.to_le_bytes());
+    comment.push(1);
+    let mut setup = b"\x05vorbis".to_vec();
+    setup.extend((0..300u32).map(|i| (i * 7 % 251) as u8));
+    let mut out = ogg_page(0x02, 0, 0, &[&ident]);
+    out.extend(ogg_page(0, 0, 1, &[&comment, &setup]));
+    for k in 0..12u32 {
+        let pkt: Vec<u8> = (0..120u32)
+            .map(|i| ((i * 31 + k * 17) % 253) as u8)
+            .collect();
+        let last = k == 11;
+        out.extend(ogg_page(
+            if last { 0x04 } else { 0 },
+            i64::from((k + 1) * 1024),
+            2 + k,
+            &[&pkt],
+        ));
+    }
+    out
+}
+
+/// Names of the committed audio fixtures that carry tags, one per container flavour.
+pub const AUDIO_FIXTURES: &[&str] = &[
+    "click_lame_cbr.mp3",
+    "click_lame_vbr.mp3",
+    "click_nolame.mp3",
+    "click.aiff",
+    "click.wav",
+    "click.flac",
+    "click.m4a",
+    "tempo_change.wav",
+];
+
+/// Copies a committed audio fixture into a fresh temp dir (never touches the original).
+pub fn audio_copy(name: &str) -> (tempfile::TempDir, PathBuf) {
+    let tmp = truelib_core::test_support::fixture_copy(&format!("audio/{name}"));
+    let p = tmp.path().join(name);
+    (tmp, p)
 }

@@ -10,14 +10,17 @@
 //!   Vorbis comments, MP4 freeform atoms); [`geob`] holds the codecs (decode and encode, so
 //!   the writer of T20 can reuse them) and [`tags`] reads them out of a file.
 //!
-//! This crate never modifies audio files or Serato data. [`Format::write`] returns an error
-//! until T20.
+//! **Writing** (T20) modifies audio files: the tags go through [`audio::guard`], which hashes
+//! the audio payload before and after and refuses (and restores) on any difference.
+//! [`Format::write`] never touches a file it cannot hash. See `docs/formats/serato.md`.
 //!
-//! Owning task: T15 (see `docs/plan/tasks/`).
+//! Owning tasks: T15 (read), T20 (write); see `docs/plan/tasks/`.
 
 #![warn(missing_docs)]
 
+pub mod audio;
 pub mod db;
+pub mod dbwrite;
 pub mod geob;
 pub mod palette;
 pub mod tags;
@@ -25,12 +28,16 @@ pub mod tlv;
 pub mod track;
 
 mod read;
+pub mod tagplan;
+mod write;
+
+pub use write::OPT_STANDARD_TAGS;
 
 use std::path::{Path, PathBuf};
 
 use truelib_core::{
     Capabilities, ColorSupport, CueKindTag, Format, GridSupport, Limit, Location, LocationKind,
-    LoopSupport, ReadOptions, TruelibError, WriteOptions, WriteReport,
+    LoopSupport, ReadOptions, TruelibError, WriteMode, WriteOptions, WriteReport,
 };
 use truelib_model::{FormatId, Library};
 
@@ -39,8 +46,7 @@ pub const SERATO_DIR: &str = "_Serato_";
 
 static CAPS: Capabilities = Capabilities {
     read: true,
-    // Reading only until T20.
-    write: false,
+    write: true,
     hot_cues: 8,
     memory_cues: Limit::None,
     // Saved loops have their own slots (8), independent of the hot cues.
@@ -66,7 +72,7 @@ static CAPS: Capabilities = Capabilities {
     smart_playlists: true,
     writes_audio_files: true,
     requires_app_closed: true,
-    write_modes: &[],
+    write_modes: &[WriteMode::Create, WriteMode::Upsert, WriteMode::Replace],
 };
 
 /// The Serato format.
@@ -75,6 +81,10 @@ pub struct Serato {
     /// Use this directory as the drive root that `pfil` / `ptrk` paths are relative to,
     /// instead of deriving it from where `_Serato_` lives (tests, relocated libraries).
     drive_root: Option<PathBuf>,
+    /// `(drive root, its _Serato_ folder)` pairs that override where tracks under a root are
+    /// written (tests, relocated libraries). Without an entry, a track on another drive goes
+    /// to `<its drive root>/_Serato_`.
+    extra_drives: Vec<(PathBuf, PathBuf)>,
 }
 
 /// Formats provided by this crate.
@@ -88,7 +98,20 @@ impl Serato {
     pub fn with_drive_root(root: impl Into<PathBuf>) -> Serato {
         Serato {
             drive_root: Some(root.into()),
+            extra_drives: Vec::new(),
         }
+    }
+
+    /// Writes tracks under `root` into the `_Serato_` folder `serato_dir` (instead of
+    /// `<root>/_Serato_`). For tests and relocated libraries.
+    #[must_use]
+    pub fn with_extra_drive(
+        mut self,
+        root: impl Into<PathBuf>,
+        serato_dir: impl Into<PathBuf>,
+    ) -> Serato {
+        self.extra_drives.push((root.into(), serato_dir.into()));
+        self
     }
 
     /// The `_Serato_` directory a location refers to.
@@ -198,22 +221,32 @@ impl Format for Serato {
     }
 
     fn read(&self, loc: &Location, opts: &ReadOptions) -> Result<Library, TruelibError> {
-        self.read_merged(loc, &[], opts)
+        if !opts.include_drive_databases {
+            return self.read_merged(loc, &[], opts);
+        }
+        let primary = Serato::serato_dir(loc)?;
+        let same = |a: &Path, b: &Path| match (a.canonicalize(), b.canonicalize()) {
+            (Ok(x), Ok(y)) => x == y,
+            _ => a == b,
+        };
+        let more: Vec<PathBuf> = self
+            .detect_drives()
+            .into_iter()
+            .filter(|d| !same(d, &primary))
+            .collect();
+        self.read_merged(loc, &more, opts)
     }
 
-    fn files_touched(&self, _lib: &Library, _loc: &Location) -> Vec<PathBuf> {
-        // Nothing is written until T20 (which will return the audio files here).
-        Vec::new()
+    fn files_touched(&self, lib: &Library, loc: &Location) -> Vec<PathBuf> {
+        write::files_touched(self, lib, loc)
     }
 
     fn write(
         &self,
-        _lib: &Library,
-        _loc: &Location,
-        _opts: &WriteOptions,
+        lib: &Library,
+        loc: &Location,
+        opts: &WriteOptions,
     ) -> Result<WriteReport, TruelibError> {
-        Err(TruelibError::Other(
-            "serato: writing is not implemented yet (T20)".to_string(),
-        ))
+        write::write(self, lib, loc, opts)
     }
 }

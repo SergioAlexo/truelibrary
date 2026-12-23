@@ -292,3 +292,116 @@ proptest! {
         prop_assert_eq!(decode_serato_base64(text.as_bytes()).unwrap(), data);
     }
 }
+
+// ------------------------------------------------------------------ T20: exact encoders
+
+/// Hand-assembled `Markers2` / `BeatGrid` / `Autotags` payloads (the layouts documented in
+/// docs/formats/serato.md), compared byte for byte with the encoders and re-decoded.
+#[test]
+fn encoders_produce_the_documented_bytes() {
+    use base64::engine::general_purpose::STANDARD_NO_PAD;
+    use base64::Engine;
+
+    let mut cue = vec![0u8, 2];
+    cue.extend(1500u32.to_be_bytes());
+    cue.push(0);
+    cue.extend([0xCC, 0, 0]);
+    cue.extend([0, 0]);
+    cue.extend(b"Intro\0");
+    let mut lp = vec![0u8, 1];
+    lp.extend(8000u32.to_be_bytes());
+    lp.extend(12_000u32.to_be_bytes());
+    lp.extend([0xFF; 4]);
+    lp.extend([0, 0x27, 0xAA, 0xE1]);
+    lp.push(0);
+    lp.push(1);
+    lp.extend(b"L\0");
+    let mut raw = vec![1u8, 1];
+    for (name, payload) in [
+        ("CUE", cue),
+        ("LOOP", lp),
+        ("COLOR", vec![0, 1, 2, 3]),
+        ("BPMLOCK", vec![1]),
+    ] {
+        raw.extend(name.as_bytes());
+        raw.push(0);
+        raw.extend((payload.len() as u32).to_be_bytes());
+        raw.extend(payload);
+    }
+    raw.push(0);
+    let flat = STANDARD_NO_PAD.encode(&raw);
+    let wrapped: Vec<String> = flat
+        .as_bytes()
+        .chunks(72)
+        .map(|c| String::from_utf8(c.to_vec()).unwrap())
+        .collect();
+    let mut expected = vec![1u8, 1];
+    expected.extend(wrapped.join("\n").as_bytes());
+    assert!(wrapped.len() > 1, "payload must be long enough to wrap");
+    assert!(wrapped[..wrapped.len() - 1].iter().all(|l| l.len() == 72));
+
+    let m = Markers2 {
+        entries: vec![
+            Marker2Entry::Cue {
+                index: 2,
+                pos_ms: 1500,
+                color: Rgb(0xCC, 0, 0),
+                name: "Intro".into(),
+            },
+            Marker2Entry::Loop {
+                index: 1,
+                start_ms: 8000,
+                end_ms: 12_000,
+                color: Rgb(0x27, 0xAA, 0xE1),
+                locked: true,
+                name: "L".into(),
+            },
+            Marker2Entry::Color(Rgb(1, 2, 3)),
+            Marker2Entry::BpmLock(true),
+        ],
+    };
+    assert_eq!(m.encode(), expected);
+    assert_eq!(Markers2::decode(&expected).unwrap(), m);
+    assert_eq!(Markers2::decode(&expected).unwrap().encode(), expected);
+
+    // BeatGrid: constant grid = count 1, terminal marker, footer.
+    let mut g = vec![1u8, 0, 0, 0, 0, 1];
+    g.extend(1.0f32.to_be_bytes());
+    g.extend(128.0f32.to_be_bytes());
+    g.push(0);
+    let tag = BeatGridTag {
+        segments: vec![],
+        terminal: Some((1.0, 128.0)),
+        footer: 0,
+    };
+    assert_eq!(tag.encode(), g);
+    assert_eq!(BeatGridTag::decode(&g).unwrap().encode(), g);
+    // Variable: non-terminal markers carry their beat counts.
+    let mut v = vec![1u8, 0, 0, 0, 0, 2];
+    v.extend(0.5f32.to_be_bytes());
+    v.extend(8u32.to_be_bytes());
+    v.extend(4.5f32.to_be_bytes());
+    v.extend(150.0f32.to_be_bytes());
+    v.push(0);
+    let tag = BeatGridTag {
+        segments: vec![GridSegment {
+            pos_secs: 0.5,
+            beats_to_next: 8,
+        }],
+        terminal: Some((4.5, 150.0)),
+        footer: 0,
+    };
+    assert_eq!(tag.encode(), v);
+    assert_eq!(BeatGridTag::decode(&v).unwrap(), tag);
+
+    // Autotags: three NUL-terminated ASCII numbers (2 / 3 / 3 decimals).
+    assert_eq!(
+        Autotags {
+            bpm: 120.0,
+            auto_gain: 1.234,
+            gain_db: -2.5
+        }
+        .encode(),
+        b"\x01\x01120.00\x001.234\x00-2.500\x00".to_vec()
+    );
+}
