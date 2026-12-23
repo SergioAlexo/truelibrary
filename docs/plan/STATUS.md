@@ -22,7 +22,7 @@
 | T05b | merged | task/T05b-fileurl-edge | file URL: POSIX folder named `X:` no longer decoded as a drive |
 | T19 | merged | task/T19-tierc-research | Tier-C research: dex3 provisional A, others P |
 | T18 | merged | task/T18-djuced-research | DJUCED decision doc (XML route, DB schema not public), skeleton crate, T24 brief |
-| T06b | review | task/T06b-fit-fixes | fit: Constant grids set track.bpm + move off-downbeat marker; ReadOptions.include_drive_databases; WriteOptions.format_options |
+| T06b | merged | task/T06b-fit-fixes | fit: Constant grids set track.bpm + move off-downbeat marker; ReadOptions.include_drive_databases; WriteOptions.format_options |
 | T03–T28 | todo | | |
 
 States: todo · in progress · review · merged · blocked
