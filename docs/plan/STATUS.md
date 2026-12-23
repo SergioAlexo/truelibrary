@@ -26,7 +26,7 @@
 | T15 | merged | task/T15-serato-read | Serato read: database V2, crates, smart crates (native), GEOB/Vorbis/MP4 tag codecs (encode+decode); write = T20; synthetic only |
 | T16 | merged | task/T16-rekordbox-db-read | rekordbox master.db read (SQLCipher via rb-exp git dep, temp copy), ANLZ PQTZ grid, cues, playlists, smart lists; synthetic fixtures only |
 | T08 | merged | task/T08-cli | truelib CLI: formats/detect/inspect/convert/sync/matrix/backup/validate, exit codes, docs/CAPABILITIES.md |
-| T24 | review | task/T24-djuced-adapter | XML read via sniffing + rekordbox-xml, tests; DB reader blocked on H2 |
+| T24 | merged | task/T24-djuced-adapter | XML read via sniffing + rekordbox-xml, tests; DB reader blocked on H2 |
 | T03–T28 | todo | | |
 
 States: todo · in progress · review · merged · blocked
