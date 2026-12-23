@@ -33,7 +33,8 @@
 | T20 | merged | task/T20-serato-write | Serato write: database V2 upsert, crates, guarded tag writes (MP3/AIFF/WAV/FLAC/Ogg/M4A); modifies audio files; synthetic only |
 | T07c | merged | task/T07c-pipeline-fixes | pipeline fixes: verify path/format, read options, notes |
 | T21 | merged | task/T21-rekordbox-db-write | rekordbox master.db experimental write (Upsert/Replace), one tx on temp copy + verify + atomic swap; hot-cue palette unified; synthetic only |
-| T03–T28 | todo | | |
+| T28 | review | task/T28-audit | license + safety audit, THIRD_PARTY, panic-safety tests, v0.1.0 go/no-go (below) |
+| T25–T27 | todo / blocked | | T25 needs a DEX 3 fixture; T26/T27 need owner fixtures (HUMAN H1–H3) |
 
 States: todo · in progress · review · merged · blocked
 
@@ -292,3 +293,53 @@ Not done / limitations: **nothing verified against real rekordbox** (H4). Sync c
 Open questions: (1) do rekordbox 7 `DBVersion` strings start with `7.`? (2) what happens to cues on unanalysed tracks (see above)? (3) hot-cue table for rekordbox XML: the 7 values that changed (docs "Colours") need a real export (H2).
 Requests: CLI (T16/T18): `--experimental` and `--format-option rekordbox-db.now=...` (tests only) exist in options already; make `rekordbox-db` write show the EXPERIMENTAL_MSG text when refused. Pipeline: nothing; it already requires `experimental` flag handling and backs up `files_touched` (db, -wal, -shm if they exist).
 How to try it: `cargo test -p truelib-fmt-rekordbox --test db_write --test db_props` (the SQLCipher test is slow). Real-app check (H4), ONLY on a copy with rekordbox closed and pointed at a test profile: copy `%APPDATA%\Pioneer\rekordbox` (master.db + share) to `D:\rb-test`, then `truelib convert --from rekordbox-xml=<export>.xml --to rekordbox-db=D:\rb-test\master.db --mode upsert --experimental --dry-run`, and without `--dry-run`; open that copy in rekordbox (test install/profile) and check tracks, cues (esp. on unanalysed new tracks), loops, colours, playlists, then run rekordbox's own "Check library" / restart it. Never point it at the real `%APPDATA%\Pioneer\rekordbox\master.db` before the copy works.
+
+### T28: License + safety audit (2026-12-22)
+Done: all 6 items. Branch `task/T28-audit`, not pushed.
+
+**1. cargo deny**: `licenses ok, bans ok, sources ok`. `advisories FAILED` (DB was readable): RUSTSEC-2026-0543 *chrono is unmaintained* (chrono 0.4.45 is a direct workspace dependency, also pulled by baken-core) and 3 *yanked* warnings (serde, serde_core, serde_derive 1.0.229; `cargo update -p serde` is suggested). Owner: decide whether to ignore the chrono advisory in `deny.toml` (root/deny edit, not mine) or move to `time`; try `cargo update -p serde`. **Owner decision item: the coordinator's `jpeg-encoder` IJG exception** (reaches us only via rb-exp -> baken-core). IJG is BSD-style but asks for an acknowledgement line in binary distributions; THIRD_PARTY.md says so. Options: keep the exception + add the sentence to the release notes (recommended), or make `baken-core` optional in rb-exp.
+
+**2. Clean-room audit** (read our sources + `docs/formats/*` provenance notes; nothing downloaded). No copied code, comments or identifiers found. Every format doc has a "Sources consulted" section stating no GPL/LGPL/EPL code was read. Spots for the owner to judge:
+- (medium) `truelib-fmt-mixxx/src/schema.rs` `DDL`: table/column names are facts, but the declared widths and defaults (`artist VARCHAR(48)`, `year VARCHAR(16)`, `comment VARCHAR(20)`, `tracknumber VARCHAR(3)`, column order) look like Mixxx's historical schema (GPL). The doc claims names only. Cheap mitigation: plain `TEXT`/`REAL` types, drop the widths (only affects `Create`).
+- (low-medium) `truelib-fmt-engine/src/db.rs` `TEMPLATE_DDL`: complete Engine `Track`/`PerformanceData`/... column list including the upstream typo `isPerfomanceDataOfPackedTrackChanged`. Names are interoperability facts, but the full ordered set matches what libdjinterop (LGPL) and the Mixxx wiki publish; `docs/formats/engine.md` admits the brief was "derived from libdjinterop's public documentation". Mitigation: keep only the columns we write plus those Engine requires, or accept as facts.
+- (low) Engine blob layouts and key table come from the Mixxx wiki page (GPL project; the wiki's licence was not checked). Code is original.
+- (low) `usb/pdb.rs` cites Deep-Symmetry's write-up (licence unknown; crate-digger is EPL and was not read). `serato/palette.rs` 18-colour table is a computed rainbow "from public write-ups, unverified".
+- Not suspicious: Mixxx protobuf reader (hand-written wire parser), Traktor/Serato/VDJ code, rekordbox colour tables (rb-exp/baken, MIT, attributed).
+
+**3. THIRD_PARTY.md** completed: added pyrekordbox (MIT, was missing), Deep-Symmetry write-up, Mixxx wiki, endjine docs, Denon article, libdjinterop-via-brief, Mixxx manual/protobuf spec, VDJPedia, S4MK3 bridge PR, opendj issue, playlist specs; documented the rb-exp git dependency, `baken-core`, and the IJG exception. Two sources have unverified licences (Deep-Symmetry write-up, Mixxx wiki): owner to confirm.
+
+**4. Writer safety review** (every `Format::write`):
+- Whole-file writers use `atomic_write`: rekordbox-xml, traktor, virtualdj (database.xml and every `.vdjfolder/.vdjfilter`), m3u/pls/xspf/itunes-xml, serato (database V2, crates), djay and djuced (via rekordbox-xml). SQLite writers: engine/mixxx Upsert/Replace use `with_sqlite_tx`; Create builds a temp file and renames; rekordbox-db edits a decrypted temp copy, re-encrypts, integrity-checks, re-reads, then renames (refuses non-empty `-wal`); rekordbox-usb delegates to baken-export (checks: not system drive, not rekordbox's own folder, removable unless `allow_fixed_drive`).
+- Backup + app-running check live in the pipeline (`Pipeline::convert`: safety checks for all targets first, backup of `files_touched`, write, verify). `backup restore` also checks the app. Writers called directly as a library skip backup/app checks by design: say so in the README.
+- Serato audio guard (`audio/guard.rs`): hash, backup copy, edit a work copy, re-hash, atomic rename, re-hash, restore on failure; unit tests with injected failures plus `tests/write_audio.rs` (payload identical for every container; failing/corrupting writes leave originals untouched; unhashable files untouched).
+- Paths: playlist/crate names are sanitised in vdj, serato, playlists; nothing writes outside the target folder + backup dir (usb uses a scratch tempdir only).
+- Fixed: (a) **engine and mixxx `Create` silently replaced an existing library** (serato already refused); now refused with "already exists; use upsert or replace" (also in dry run); tests added, two engine tests adapted. (b) VirtualDJ `Replace` pruning followed directory symlinks out of `Folders/`; now uses `file_type()`. (c) **Stack overflow (process abort) on deeply nested XML** in the VirtualDJ and rekordbox-xml readers: depth limit 256 (traktor and playlists already had one).
+- Dry-run tests exist for every writer; added the missing ones (itunes-xml, djuced).
+- Not fixed / bigger: no auto-restore of the backup on failure (T07 question); rekordbox-usb Replace behaviour depends on baken-export and is untested on real hardware.
+
+**5. Panic-safety tests** (proptest, random and mutated valid bytes, `failure_persistence: None`, no regression files, each well under 20 s): serato `tests/panic_safety.rs` (TLV, database V2, crates, neworder, base64, Markers2, BeatGrid, Autotags, Markers_, plus `payload_hash`/`detect`/`read_raw_tags` on mutated MP3/AIFF/WAV/FLAC/M4A/Ogg), engine `tests/panic_safety.rs` (all blobs, also inside zlib), mixxx `src/panic_tests.rs` (protobuf, BeatGrid/BeatMap), rekordbox `src/panic_tests.rs` (PDB generator, ANLZ DAT/EXT, smart-list XML), djay `tests/panic_safety.rs` (TSAF), truelib-timing `tests/panic_safety.rs` (MP3/MP4 probe), truelib-cli `tests/panic_safety.rs` (every registered reader on empty/noise/fake-SQLite/deeply nested XML under every app file name; ~14 s debug). The only defect found was the XML stack overflow; no binary parser panicked or hung. Not covered: SQLite/SQLCipher themselves, real-world corpora.
+
+Tests: workspace 610 passed, 0 failed (`--all-features`); fmt, clippy `-D warnings`, `cargo +1.91 check --locked`, `cargo deny check licenses sources` clean.
+
+#### v0.1.0 go/no-go checklist
+GO = ship enabled; EXP = ship only behind `--experimental` (the CLI flag currently gates only `rekordbox-db`; **recommend gating every EXP row or printing a loud warning**); HOLD = needs owner fixtures.
+- [x] GO: playlists (m3u/pls/xspf/itunes-xml), rekordbox-xml, traktor NML, virtualdj: file-based, atomic, backed up, synthetic fixtures; unknowns only affect fidelity.
+- [x] GO: readers of all formats (damaged input gives errors).
+- [ ] EXP: **rekordbox-db write** (gated; synthetic only; hot-cue palette choice open).
+- [ ] EXP: **serato write** (modifies audio files, guarded, `--yes`; Markers2 encoding, cue count, database V2 entries unverified, H2).
+- [ ] EXP: **engine write**, **mixxx write** (schema/blobs unverified; template-created DB may be rejected by the apps). Reads fine.
+- [ ] EXP: **rekordbox-usb write** (no real-player check, H4).
+- [ ] EXP: **djay** (reader behind `djay-experimental`; write via XML import) and **djuced** (XML route only).
+- [ ] HOLD: T26 per-codec timing offsets (`timing.toml` all Gapless today: MP3/AAC cue positions may be off by encoder delay in some apps), T27, T25 (DEX 3), and the H4 real-app checklist (table above is empty).
+- [ ] Before tagging: resolve chrono advisory and yanked serde; decide the IJG exception; confirm the two unverified-licence fact sources; decide the Mixxx/Engine DDL mitigation; README notes (IJG acknowledgement, library use skips backups).
+- HUMAN: H1 fixture tracks and H2 per-app libraries unblock T25/T26/T27 and every "Unknowns" list; H3 ground truth feeds T26; H4 ticks the checklist per writer; H5: rekordbox-db enabled vs experimental (recommend experimental), rb-exp pin by rev vs crates.io.
+
+Open questions (collected from all hand-offs, owner to decide):
+1. Should `Create` over an existing *file* also be refused for file formats (traktor, vdj, xml, m3u), as serato/engine/mixxx now do? Should the pipeline auto-restore the backup when a write or verify fails?
+2. Model: `Codec::Unknown`? playlist `extras`/`source_ids` (needs unfreeze)? place for Engine main cue; `LoopSupport::HotOnly`; separate loop limit vs `memory_cues`; keep native smart rules in extras (`truelib.smart_native`)?
+3. Core: `LossKind`s for memory-cue drop/conversion, `TimingUncertain`, `AacPrimingIncluded`; `include_drive_databases` through `ConvertRequest`; `--format-option k=v` for usb/serato/rekordbox-db; `library_diffs_under` out of `test-support`.
+4. Apps: hot cue counts (Serato 8 vs more, rekordbox DB 16 vs XML 8); which hot-cue colour table (`HOT_CUE_COLORS` vs baken menu); Serato palette vs RGB; rekordbox 7 import of memory-cue colours, Type 1/2/3 marks, `AverageBpm` decimals; Traktor entries without MODIFIED_DATE; VDJ `Size` units and `Num` for memory cues; djay External apps XML vs master.db; DJUCED/djay import of memory cues, colours, ratings; CDJ acceptance of baken waveforms; Engine acceptance of a template-created `m.db`; AAC priming per app (T26).
+5. Fit: keep `Smart` playlists for Serato and VDJ with foreign native rules?
+6. Packaging: rb-exp is heavy (image, windows, baken-core): ask for a feature exposing only `sqlcipher` + `rekordbox`; add a 1.91 MSRV CI job (`cargo +1.91 check --locked` passes today).
+Requests: `deny.toml`: advisory handling for chrono. HUMAN: H1–H4.
+How to try it: `cargo test -p truelib-cli --test panic_safety`; `cargo deny check`.
