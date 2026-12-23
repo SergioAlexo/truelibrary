@@ -21,6 +21,11 @@ allow = [
     "CC0-1.0",
 ]
 
+# Narrow exception (coordinator, 2026-12-22, pending owner review): jpeg-encoder comes in via
+# rb-exp -> baken-core and is `(MIT OR Apache-2.0) AND IJG`. IJG is a permissive BSD-style
+# licence (attribution only). Only this crate is exempted; the allow list above is unchanged.
+exceptions = [{ allow = ["IJG"], crate = "jpeg-encoder" }]
+
 [licenses.private]
 ignore = true
 
