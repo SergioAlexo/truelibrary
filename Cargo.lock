@@ -1191,6 +1191,7 @@ name = "truelib-fmt-djuced"
 version = "0.1.0"
 dependencies = [
  "truelib-core",
+ "truelib-fmt-rekordbox",
 ]
 
 [[package]]

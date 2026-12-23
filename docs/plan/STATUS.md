@@ -21,6 +21,7 @@
 | T14 | merged | task/T14-engine | Engine DJ m.db read/write (Create/Upsert/Replace), blob codecs, linked-list playlists; synthetic fixtures only, schema unverified vs real libraries |
 | T05b | merged | task/T05b-fileurl-edge | file URL: POSIX folder named `X:` no longer decoded as a drive |
 | T19 | merged | task/T19-tierc-research | Tier-C research: dex3 provisional A, others P |
+| T18 | review | task/T18-djuced-research | DJUCED decision doc (XML route, DB schema not public), skeleton crate, T24 brief |
 | T03–T28 | todo | | |
 
 States: todo · in progress · review · merged · blocked
@@ -198,3 +199,11 @@ Not done / limitations: desk research only; public docs say almost nothing about
 Open questions: does the DEX 3 XML hold usable cues/BPM? Is Cross's library SQLite?
 Requests: HUMAN H2: DEX 3 `DATABASE` folder (small library with cues/playlists); optionally Cross/UltraMixer/MegaSeg library files.
 How to try it: read docs/formats/misc.md.
+
+### T18: DJUCED research (2026-12-22)
+Done: `docs/formats/djuced.md` (location `Documents/DJUCED/DJUCED.db`, backups, official rekordbox XML import 6.3.2+ and PRO/PRO+ export, unknowns), `truelib-fmt-djuced` skeleton (write = rekordbox-xml delegate, Create only, refuses DJUCED's own DB / non-.xml, import notes in `WriteReport.notes`, detect(), read = explanatory error), T24 brief rewritten, `THIRD_PARTY.md` unchanged (no MIT/Apache source used).
+Tests: 5 unit tests in the crate. fmt, clippy, workspace tests, `cargo +1.91 check --locked`: see commit.
+Not done / limitations: DB schema, cue units, key encoding not publicly documented, so no DB reader and no synthetic DB fixture (inventing a schema would be fiction). Capabilities are conservative guesses.
+Open questions: does DJUCED import memory cues/colours/ratings from XML, and which timing frame? (H4)
+Requests: none. HUMAN H2: a real `DJUCED.db` (+ `sqlite_master` dump), a DJUCED PRO XML export of the same tracks, an MP3 with DJUCED tags (details in djuced.md).
+How to try it: cargo test -p truelib-fmt-djuced; H4: `truelib convert --from rekordbox-xml=<file> --to djuced=<out>.xml`, import in DJUCED.

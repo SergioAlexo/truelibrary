@@ -10,4 +10,8 @@ authors.workspace = true
 
 [dependencies]
 truelib-core = { path = "../../truelib-core" }
+# Write and read go through the rekordbox-xml format (DJUCED imports/exports rekordbox XML).
+truelib-fmt-rekordbox = { path = "../truelib-fmt-rekordbox" }
 
+[dev-dependencies]
+truelib-core = { path = "../../truelib-core", features = ["test-support"] }

@@ -1,10 +1,268 @@
-//! Hercules DJUCED library format for TrueLibrary.
+//! Hercules DJUCED library format (`djuced`) for TrueLibrary.
 //!
-//! Owning task: T18/T24 (see `docs/plan/tasks/`).
+//! Status (T18 research spike, see `docs/formats/djuced.md`): the schema of DJUCED's own
+//! `DJUCED.db` is **not publicly documented**, so this crate never touches it. Instead it uses
+//! DJUCED's official exchange route, rekordbox XML:
+//!
+//! - **Write**: a rekordbox XML file (delegating to the `rekordbox-xml` writer) that the user
+//!   opens in DJUCED 6.3.2+ (Rekordbox.xml category, right-click a playlist, Import).
+//! - **Read**: a rekordbox XML file exported by DJUCED PRO/PRO+ (gear next to All Songs) is read
+//!   by the `rekordbox-xml` reader, so `truelib convert --from rekordbox-xml=<file>` already
+//!   covers it. Reading `DJUCED.db` directly is not implemented.
+//!
+//! Owning tasks: T18 (research, skeleton), T24 (adapter).
 
-// TODO(T18/T24): format implementation.
+#![warn(missing_docs)]
 
-/// Formats provided by this crate (none yet; filled in by the owning task).
-pub fn formats() -> Vec<Box<dyn truelib_core::Format>> {
-    vec![]
+use std::path::{Path, PathBuf};
+
+use truelib_core::model::{Codec, FormatId, Library};
+use truelib_core::{
+    Capabilities, ColorSupport, CueKindTag, Format, GridSupport, Limit, Location, LoopSupport,
+    ReadOptions, TimingFrame, TruelibError, WriteMode, WriteOptions, WriteReport,
+};
+
+/// File name of DJUCED's library database (never read or written by this crate).
+pub const DB_FILE: &str = "DJUCED.db";
+
+/// The format ID of the reader/writer this format delegates to.
+pub const DELEGATE_FORMAT: FormatId = FormatId::REKORDBOX_XML;
+
+/// What the user must do after `truelib convert --to djuced=<file>.xml`.
+pub const IMPORT_INSTRUCTIONS: &str = "DJUCED 6.3.2 or later reads this file as a rekordbox \
+library: in DJUCED Settings > Browser enable the rekordbox XML option, open the Rekordbox.xml \
+category, choose Import from rekordbox and pick the written XML file, then right-click a \
+playlist and choose Import (or right-click tracks to import them into All Songs). Nothing in \
+DJUCED's own DJUCED.db was changed.";
+
+/// Capabilities of `djuced`: what the rekordbox-XML route carries into DJUCED (hot cues, loops,
+/// playlists; the Hercules announcement also lists tags and beat grids). Claims are
+/// conservative until the HUMAN H4 check confirms more.
+pub static CAPABILITIES: Capabilities = Capabilities {
+    read: false,
+    write: true,
+    hot_cues: 8,
+    memory_cues: Limit::None,
+    loops: LoopSupport::HotAndMemory {
+        max_hot: 8,
+        shares_slots: true,
+    },
+    cue_kinds: &[CueKindTag::Cue, CueKindTag::Loop],
+    max_cue_name_len: None,
+    process_names: &["DJUCED.exe", "DJUCED"],
+    grid: GridSupport::None,
+    cue_colors: ColorSupport::None,
+    track_colors: ColorSupport::None,
+    cue_names: true,
+    rating: false,
+    play_count: false,
+    folders: false,
+    smart_playlists: false,
+    writes_audio_files: false,
+    requires_app_closed: false,
+    write_modes: &[WriteMode::Create],
+};
+
+/// The DJUCED format.
+#[derive(Debug, Default, Clone, Copy)]
+pub struct Djuced;
+
+/// Default `DJUCED.db` candidates for a home directory (`Documents/DJUCED/DJUCED.db`).
+pub fn default_db_candidates(home: &Path) -> Vec<PathBuf> {
+    vec![home.join("Documents").join("DJUCED").join(DB_FILE)]
+}
+
+fn home_dir() -> Option<PathBuf> {
+    std::env::var_os("HOME")
+        .or_else(|| std::env::var_os("USERPROFILE"))
+        .map(PathBuf::from)
+}
+
+/// True if `path` is (or is inside) DJUCED's own library folder, which must not be written.
+fn is_djuced_library(path: &Path) -> bool {
+    let name_hit = path
+        .file_name()
+        .is_some_and(|n| n.to_string_lossy().to_ascii_lowercase().ends_with(".db"))
+        && path
+            .components()
+            .any(|c| c.as_os_str().eq_ignore_ascii_case("DJUCED"));
+    name_hit
+        || path
+            .file_name()
+            .is_some_and(|n| n.eq_ignore_ascii_case(DB_FILE))
+}
+
+fn delegate() -> Option<Box<dyn Format>> {
+    truelib_fmt_rekordbox::xml::formats()
+        .into_iter()
+        .find(|f| f.id() == DELEGATE_FORMAT)
+}
+
+fn check_write_target(loc: &Location, opts: &WriteOptions) -> Result<(), TruelibError> {
+    if opts.mode != WriteMode::Create {
+        return Err(TruelibError::Other(format!(
+            "djuced: only --mode create is supported (DJUCED imports a rekordbox XML file; \
+             TrueLibrary never edits DJUCED.db), got {:?}",
+            opts.mode
+        )));
+    }
+    if is_djuced_library(&loc.path) {
+        return Err(TruelibError::Other(format!(
+            "djuced: refusing to write into DJUCED's own library ({}). Give an XML file path \
+             instead, e.g. --to djuced=~/Documents/truelib-for-djuced.xml",
+            loc.path.display()
+        )));
+    }
+    let is_xml = loc
+        .path
+        .extension()
+        .is_some_and(|e| e.eq_ignore_ascii_case("xml"));
+    if !is_xml {
+        return Err(TruelibError::Other(format!(
+            "djuced: the write target must be an .xml file (DJUCED imports it as a rekordbox \
+             library), got {}",
+            loc.path.display()
+        )));
+    }
+    Ok(())
+}
+
+impl Format for Djuced {
+    fn id(&self) -> FormatId {
+        FormatId::DJUCED
+    }
+
+    fn display_name(&self) -> &'static str {
+        "Hercules DJUCED (via rekordbox XML import)"
+    }
+
+    fn capabilities(&self) -> &Capabilities {
+        &CAPABILITIES
+    }
+
+    fn detect(&self) -> Vec<Location> {
+        let Some(home) = home_dir() else {
+            return Vec::new();
+        };
+        default_db_candidates(&home)
+            .into_iter()
+            .filter(|p| p.is_file())
+            .map(|p| Location::file(p).with_label("DJUCED library"))
+            .collect()
+    }
+
+    fn read(&self, loc: &Location, _opts: &ReadOptions) -> Result<Library, TruelibError> {
+        Err(TruelibError::Other(format!(
+            "djuced: reading DJUCED.db is not supported ({}): its schema is not publicly \
+             documented. In DJUCED PRO/PRO+ export the library as rekordbox XML (gear next to \
+             All Songs) and read that with `--from rekordbox-xml=<file>`",
+            loc.path.display()
+        )))
+    }
+
+    fn files_touched(&self, _lib: &Library, loc: &Location) -> Vec<PathBuf> {
+        vec![loc.path.clone()]
+    }
+
+    fn write(
+        &self,
+        lib: &Library,
+        loc: &Location,
+        opts: &WriteOptions,
+    ) -> Result<WriteReport, TruelibError> {
+        check_write_target(loc, opts)?;
+        let Some(xml) = delegate() else {
+            return Err(TruelibError::Other(
+                "djuced: writing needs the rekordbox-xml writer, which is not available in \
+                 this build"
+                    .into(),
+            ));
+        };
+        let target = Location::file(loc.path.clone());
+        let mut report = xml.write(lib, &target, opts)?;
+        report.notes.push(IMPORT_INSTRUCTIONS.to_string());
+        Ok(report)
+    }
+
+    fn timing_frame(&self, codec: Codec) -> TimingFrame {
+        // The XML route uses rekordbox's frame; DJUCED's own positions are unverified (T26).
+        delegate()
+            .map(|d| d.timing_frame(codec))
+            .unwrap_or(TimingFrame::Gapless)
+    }
+}
+
+/// Formats provided by this crate: `djuced`.
+pub fn formats() -> Vec<Box<dyn Format>> {
+    vec![Box::new(Djuced)]
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn registry_entry() {
+        let f = formats();
+        assert_eq!(f.len(), 1);
+        assert_eq!(f[0].id(), FormatId::DJUCED);
+        let caps = f[0].capabilities();
+        assert!(caps.write && !caps.read);
+        assert_eq!(caps.write_modes, &[WriteMode::Create]);
+    }
+
+    #[test]
+    fn refuses_own_library_and_non_xml_targets() {
+        let opts = WriteOptions::default();
+        let lib = Library::default();
+        for p in [
+            "/home/me/Documents/DJUCED/DJUCED.db",
+            "C:/Users/me/Documents/DJUCED/backup/DJUCED_back_2026_May_01.db",
+            "/tmp/DJUCED.db",
+            "/tmp/out.nml",
+        ] {
+            let e = Djuced.write(&lib, &Location::file(p), &opts).unwrap_err();
+            assert!(e.to_string().starts_with("djuced: "), "{p}: {e}");
+        }
+        let upsert = WriteOptions {
+            mode: WriteMode::Upsert,
+            ..WriteOptions::default()
+        };
+        let e = Djuced
+            .write(&lib, &Location::file("/tmp/out.xml"), &upsert)
+            .unwrap_err();
+        assert!(e.to_string().contains("--mode create"));
+    }
+
+    #[test]
+    fn write_to_xml_adds_import_note() {
+        let dir = std::env::temp_dir().join(format!("truelib-djuced-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let out = dir.join("out.xml");
+        let r = Djuced
+            .write(
+                &Library::default(),
+                &Location::file(&out),
+                &WriteOptions::default(),
+            )
+            .unwrap();
+        assert!(r.notes.iter().any(|n| n.contains("Rekordbox.xml")));
+        assert!(out.is_file());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn read_explains_alternative() {
+        let e = Djuced
+            .read(&Location::file("DJUCED.db"), &ReadOptions::default())
+            .unwrap_err();
+        assert!(e.to_string().contains("rekordbox-xml"));
+    }
+
+    #[test]
+    fn candidates() {
+        let c = default_db_candidates(Path::new("/home/x"));
+        assert!(c[0].ends_with("Documents/DJUCED/DJUCED.db"));
+        assert!(c.iter().all(|p| is_djuced_library(p)));
+    }
 }
