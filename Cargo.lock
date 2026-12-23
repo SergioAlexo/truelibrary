@@ -2248,6 +2248,24 @@ dependencies = [
 [[package]]
 name = "truelib-matrix-tests"
 version = "0.1.0"
+dependencies = [
+ "rusqlite",
+ "tempfile",
+ "truelib-core",
+ "truelib-fmt-djay",
+ "truelib-fmt-djuced",
+ "truelib-fmt-engine",
+ "truelib-fmt-misc",
+ "truelib-fmt-mixxx",
+ "truelib-fmt-playlists",
+ "truelib-fmt-rekordbox",
+ "truelib-fmt-serato",
+ "truelib-fmt-traktor",
+ "truelib-fmt-virtualdj",
+ "truelib-model",
+ "truelib-paths",
+ "truelib-transform",
+]
 
 [[package]]
 name = "truelib-model"
