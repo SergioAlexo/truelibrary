@@ -19,6 +19,8 @@ percent-encoding = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 chrono = { workspace = true }
+tempfile = { workspace = true }
+rb-exp = { git = "https://github.com/SergioAlexo/rb-exp", rev = "34de8b4bc979b02473b31a9b4aeaf113fdb7ff10", default-features = false }
 
 [dev-dependencies]
 truelib-core = { path = "../../truelib-core", features = ["test-support"] }
