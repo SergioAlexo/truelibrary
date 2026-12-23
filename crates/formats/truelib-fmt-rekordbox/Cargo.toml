@@ -9,7 +9,7 @@ repository.workspace = true
 authors.workspace = true
 
 [dependencies]
-truelib-core = { path = "../../truelib-core" }
+truelib-core = { path = "../../truelib-core", features = ["sqlite"] }
 truelib-model = { path = "../../truelib-model" }
 truelib-paths = { path = "../../truelib-paths" }
 truelib-timing = { path = "../../truelib-timing" }

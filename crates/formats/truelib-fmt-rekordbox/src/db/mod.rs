@@ -1,4 +1,4 @@
-//! rekordbox master.db (`rekordbox-db`) reader (T16) and, later, writer (T21).
+//! rekordbox master.db (`rekordbox-db`) reader (T16) and experimental writer (T21).
 //!
 //! `master.db` is a SQLCipher 4 database. It is never opened in place: rb-exp (MIT, the
 //! owner's crate) decrypts a **temporary copy** page by page, which is read with plain
@@ -11,19 +11,23 @@ use std::path::{Path, PathBuf};
 use truelib_core::model::{FormatId, Library};
 use truelib_core::{
     Capabilities, ColorSupport, CueKindTag, Format, GridSupport, Limit, Location, LocationKind,
-    LoopSupport, ReadOptions, TruelibError, WriteOptions, WriteReport,
+    LoopSupport, ReadOptions, TruelibError, WriteMode, WriteOptions, WriteReport,
 };
 
 use crate::common::{HOT_CUE_COLORS, TRACK_COLORS};
 
 pub mod anlz;
+mod dbio;
 mod read;
 pub mod smart;
+mod write;
 
-/// Capabilities of the master.db format. Read only for now (T21 adds writing).
+/// Capabilities of the master.db format. Writing is experimental (`--experimental`), upsert
+/// and replace only; beat grids are read from ANLZ files but not written, so the grid
+/// capability is `None` for the transform layer.
 static CAPS: Capabilities = Capabilities {
     read: true,
-    write: false,
+    write: true,
     hot_cues: 16,
     memory_cues: Limit::Unlimited,
     loops: LoopSupport::HotAndMemory {
@@ -33,7 +37,7 @@ static CAPS: Capabilities = Capabilities {
     cue_kinds: &[CueKindTag::Cue, CueKindTag::Loop],
     max_cue_name_len: None,
     process_names: &["rekordbox.exe", "rekordbox"],
-    grid: GridSupport::Variable,
+    grid: GridSupport::None,
     cue_colors: ColorSupport::Palette(&HOT_CUE_COLORS),
     track_colors: ColorSupport::Palette(&TRACK_COLORS),
     cue_names: true,
@@ -42,8 +46,8 @@ static CAPS: Capabilities = Capabilities {
     folders: true,
     smart_playlists: true,
     writes_audio_files: false,
-    requires_app_closed: false,
-    write_modes: &[],
+    requires_app_closed: true,
+    write_modes: &[WriteMode::Upsert, WriteMode::Replace],
 };
 
 /// The `rekordbox-db` format.
@@ -84,18 +88,19 @@ impl Format for RekordboxDb {
     }
 
     fn files_touched(&self, _lib: &Library, loc: &Location) -> Vec<PathBuf> {
-        vec![db_path(loc)]
+        let db = db_path(loc);
+        let mut v = vec![db.clone()];
+        v.extend(dbio::sidecars(&db).into_iter().filter(|p| p.is_file()));
+        v
     }
 
     fn write(
         &self,
-        _lib: &Library,
-        _loc: &Location,
-        _opts: &WriteOptions,
+        lib: &Library,
+        loc: &Location,
+        opts: &WriteOptions,
     ) -> Result<WriteReport, TruelibError> {
-        Err(TruelibError::Other(
-            "rekordbox-db: writing master.db is not implemented yet (task T21); read only".into(),
-        ))
+        write::write_db(lib, loc, opts)
     }
 }
 

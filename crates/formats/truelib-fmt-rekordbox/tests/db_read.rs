@@ -487,19 +487,20 @@ fn empty_library_reads() {
 }
 
 #[test]
-fn capabilities_and_write_refusal() {
+fn capabilities_and_experimental_refusal() {
     let f = db_format();
     let caps = f.capabilities();
-    assert!(caps.read && !caps.write && !caps.requires_app_closed);
+    assert!(caps.read && caps.write && caps.requires_app_closed);
     assert!(caps.smart_playlists && caps.folders);
     let fx = Fx::new(true);
     let r = f.write(
         &Library::default(),
         &Location::file(&fx.db),
         &WriteOptions {
-            mode: WriteMode::Create,
+            mode: WriteMode::Upsert,
             ..WriteOptions::default()
         },
     );
+    // Writing needs `experimental`; details in tests/db_write.rs.
     assert!(matches!(r, Err(TruelibError::Other(_))));
 }
