@@ -34,7 +34,7 @@
 | T07c | merged | task/T07c-pipeline-fixes | pipeline fixes: verify path/format, read options, notes |
 | T21 | merged | task/T21-rekordbox-db-write | rekordbox master.db experimental write (Upsert/Replace), one tx on temp copy + verify + atomic swap; hot-cue palette unified; synthetic only |
 | T28 | merged | task/T28-audit | license + safety audit, THIRD_PARTY, panic-safety tests, v0.1.0 go/no-go (below) |
-| T28b | review | task/T28b-followups | clean-room Mixxx DDL, Engine DDL review, CLI `--experimental` gating |
+| T28b | merged | task/T28b-followups | clean-room Mixxx DDL, Engine DDL review, CLI `--experimental` gating |
 | T25–T27 | todo / blocked | | T25 needs a DEX 3 fixture; T26/T27 need owner fixtures (HUMAN H1–H3) |
 
 States: todo · in progress · review · merged · blocked
