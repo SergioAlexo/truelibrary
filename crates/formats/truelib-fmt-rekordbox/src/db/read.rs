@@ -9,7 +9,7 @@ use rusqlite::types::Value;
 use rusqlite::{Connection, OpenFlags};
 use serde_json::{json, Map, Value as Json};
 use truelib_core::model::{
-    BeatGrid, Cue, CueKind, DateTimeUtc, FormatId, GridMarker, Library, Ms, Node, Rgb, SmartRules,
+    BeatGrid, Cue, CueKind, DateTimeUtc, FormatId, GridMarker, Library, Ms, Node, SmartRules,
     Track, TrackColor, TrackId,
 };
 use truelib_core::{ReadOptions, TimingFrame, TruelibError};
@@ -18,7 +18,9 @@ use truelib_timing::{to_canonical, AudioProbe, ProbeCache};
 
 use super::anlz::{self, Anlz};
 use super::smart;
-use crate::common::{rating_to_stars, tonality_to_key, track_color_name, TRACK_COLORS};
+use crate::common::{
+    hot_cue_rgb, rating_to_stars, tonality_to_key, track_color_name, TRACK_COLORS,
+};
 
 pub(crate) const ID: FormatId = FormatId::REKORDBOX_DB;
 
@@ -38,9 +40,9 @@ pub(crate) mod keys {
     pub const ATTRIBUTE: &str = "rekordbox-db.attribute";
 }
 
-type Row = BTreeMap<String, Value>;
+pub(super) type Row = BTreeMap<String, Value>;
 
-fn text(r: &Row, col: &str) -> Option<String> {
+pub(super) fn text(r: &Row, col: &str) -> Option<String> {
     match r.get(col)? {
         Value::Text(s) => Some(s.clone()),
         Value::Integer(i) => Some(i.to_string()),
@@ -50,7 +52,7 @@ fn text(r: &Row, col: &str) -> Option<String> {
     .filter(|s| !s.is_empty())
 }
 
-fn int(r: &Row, col: &str) -> Option<i64> {
+pub(super) fn int(r: &Row, col: &str) -> Option<i64> {
     match r.get(col)? {
         Value::Integer(i) => Some(*i),
         Value::Real(f) if f.is_finite() => Some(*f as i64),
@@ -270,41 +272,9 @@ fn parse_date(s: &str) -> Option<DateTimeUtc> {
     Some(d.and_hms_opt(0, 0, 0)?.and_utc())
 }
 
-/// The sixteen hot cue colours rekordbox's menu offers, as `(ColorTableIndex, RGB)`. Table
-/// from baken-export via rb-exp (MIT, see THIRD_PARTY.md); stored indexes in between map to
-/// the nearest entry.
-const HOT_CUE_MENU: [(i64, Rgb); 16] = [
-    (0x01, Rgb(48, 90, 255)),
-    (0x05, Rgb(80, 180, 255)),
-    (0x09, Rgb(0, 224, 255)),
-    (0x0e, Rgb(31, 163, 146)),
-    (0x12, Rgb(16, 177, 118)),
-    (0x16, Rgb(40, 226, 20)),
-    (0x1a, Rgb(165, 225, 22)),
-    (0x1e, Rgb(180, 190, 4)),
-    (0x20, Rgb(195, 175, 4)),
-    (0x26, Rgb(224, 100, 27)),
-    (0x2a, Rgb(230, 40, 40)),
-    (0x2d, Rgb(255, 18, 123)),
-    (0x31, Rgb(222, 68, 207)),
-    (0x38, Rgb(180, 50, 255)),
-    (0x3c, Rgb(170, 114, 255)),
-    (0x3e, Rgb(100, 115, 255)),
-];
-
-fn hot_cue_rgb(index: i64) -> Option<Rgb> {
-    if index <= 0 {
-        return None;
-    }
-    HOT_CUE_MENU
-        .iter()
-        .min_by_key(|(code, _)| (code - index).abs())
-        .map(|(_, rgb)| *rgb)
-}
-
 /// `djmdCue.Kind` to hot cue slot (`0` = A). `Some(None)` = memory cue (kind 0, or the
 /// Active Loop, kind 4). `None` = unknown kind.
-fn slot_of(kind: i64) -> Option<Option<u8>> {
+pub(super) fn slot_of(kind: i64) -> Option<Option<u8>> {
     match kind {
         0 | 4 => Some(None),
         1..=3 => Some(Some(kind as u8 - 1)),

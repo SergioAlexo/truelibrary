@@ -5,8 +5,8 @@
 //!
 //! The palettes are best-effort (see `docs/formats/rekordbox.md`, "Colours"): the track
 //! colours are the eight values rekordbox writes to `TRACK/@Colour`; the sixteen hot cue
-//! colours are collected from public write-ups and the synthetic fixtures and have **not**
-//! been verified against a real rekordbox 7 export yet (HUMAN H2/H4).
+//! colours are rb-exp's menu table (one table for XML and master.db, reconciled in T21) and
+//! have **not** been verified against a real rekordbox 7 export yet (HUMAN H2/H4).
 
 use truelib_core::model::{Codec, Key, Rgb};
 
@@ -28,26 +28,68 @@ pub const TRACK_COLORS: [Rgb; 8] = [
     Rgb(0x66, 0x00, 0x99),
 ];
 
-/// The sixteen hot cue colours (`POSITION_MARK/@Red,@Green,@Blue`). UNVERIFIED palette: see
-/// the module docs.
-pub const HOT_CUE_COLORS: [Rgb; 16] = [
-    Rgb(222, 68, 207),
-    Rgb(230, 40, 40),
-    Rgb(224, 100, 27),
-    Rgb(195, 175, 4),
-    Rgb(255, 255, 0),
-    Rgb(40, 226, 20),
-    Rgb(100, 255, 180),
-    Rgb(25, 253, 233),
-    Rgb(0, 200, 200),
-    Rgb(80, 180, 255),
-    Rgb(48, 90, 255),
-    Rgb(100, 70, 255),
-    Rgb(170, 114, 255),
-    Rgb(180, 50, 255),
-    Rgb(255, 0, 127),
-    Rgb(255, 155, 155),
+/// The sixteen hot cue colours rekordbox's colour menu offers, as `(ColorTableIndex, RGB)` in
+/// menu order. This is the **single** hot cue palette of the crate (XML `POSITION_MARK`
+/// colours and master.db `djmdCue.ColorTableIndex` both use it). Source: baken-export via
+/// rb-exp (MIT, see THIRD_PARTY.md), which ties each RGB to the `ColorTableIndex` rekordbox
+/// itself stores; it replaced an older XML-only list whose values were collected from
+/// write-ups and could not be tied to an index. Still not verified against a real
+/// rekordbox 7 library (HUMAN H2/H4); see `docs/formats/rekordbox.md`, "Colours".
+pub const HOT_CUE_TABLE: [(i64, Rgb); 16] = [
+    (0x01, Rgb(48, 90, 255)),
+    (0x05, Rgb(80, 180, 255)),
+    (0x09, Rgb(0, 224, 255)),
+    (0x0e, Rgb(31, 163, 146)),
+    (0x12, Rgb(16, 177, 118)),
+    (0x16, Rgb(40, 226, 20)),
+    (0x1a, Rgb(165, 225, 22)),
+    (0x1e, Rgb(180, 190, 4)),
+    (0x20, Rgb(195, 175, 4)),
+    (0x26, Rgb(224, 100, 27)),
+    (0x2a, Rgb(230, 40, 40)),
+    (0x2d, Rgb(255, 18, 123)),
+    (0x31, Rgb(222, 68, 207)),
+    (0x38, Rgb(180, 50, 255)),
+    (0x3c, Rgb(170, 114, 255)),
+    (0x3e, Rgb(100, 115, 255)),
 ];
+
+/// The sixteen hot cue colours of [`HOT_CUE_TABLE`], without their indexes.
+pub const HOT_CUE_COLORS: [Rgb; 16] = {
+    let mut out = [Rgb(0, 0, 0); 16];
+    let mut i = 0;
+    while i < 16 {
+        out[i] = HOT_CUE_TABLE[i].1;
+        i += 1;
+    }
+    out
+};
+
+/// RGB of a stored `ColorTableIndex` (nearest table entry for indexes in between; `None` for
+/// `<= 0`, which means "no colour").
+pub fn hot_cue_rgb(index: i64) -> Option<Rgb> {
+    if index <= 0 {
+        return None;
+    }
+    HOT_CUE_TABLE
+        .iter()
+        .min_by_key(|(code, _)| (code - index).abs())
+        .map(|(_, rgb)| *rgb)
+}
+
+/// The `ColorTableIndex` and exact-ness of the table colour closest to `rgb`.
+pub fn hot_cue_index(rgb: Rgb) -> (i64, bool) {
+    let dist = |c: Rgb| {
+        let d = |a: u8, b: u8| (i32::from(a) - i32::from(b)).pow(2);
+        d(c.0, rgb.0) + d(c.1, rgb.1) + d(c.2, rgb.2)
+    };
+    let (idx, best) = HOT_CUE_TABLE
+        .iter()
+        .min_by_key(|(_, c)| dist(*c))
+        .map(|(i, c)| (*i, *c))
+        .unwrap_or(HOT_CUE_TABLE[0]);
+    (idx, best == rgb)
+}
 
 /// Name of a track colour if `rgb` is exactly one of [`TRACK_COLORS`].
 pub fn track_color_name(rgb: Rgb) -> Option<&'static str> {

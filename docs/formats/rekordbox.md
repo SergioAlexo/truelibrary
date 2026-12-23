@@ -23,7 +23,7 @@ Process names for the app-running check: `rekordbox.exe` (Windows), `rekordbox` 
 writer does not need the app closed (`requires_app_closed: false`): rekordbox only reads the
 file when the user triggers an import.
 
-### rekordbox master.db (`rekordbox-db`, T16 read)
+### rekordbox master.db (`rekordbox-db`, T16 read, T21 write)
 
 | OS | Path |
 |---|---|
@@ -35,7 +35,9 @@ Analysis files live next to it: `<rekordbox dir>/share/PIONEER/USBANLZ/<xxx>/<yy
 `djmdContent.AnalysisDataPath` is relative to `share` (it starts with `/PIONEER/...`). `detect()`
 only checks that `master.db` exists (via `rb_exp::rekordbox::default_db_path`). Process names
 `rekordbox.exe` / `rekordbox`. Reading works on a **temporary copy** (rekordbox may stay open,
-`requires_app_closed: false`); writing (T21) will need the app closed.
+`requires_app_closed: false` for reading). Writing (T21, experimental) needs rekordbox closed
+(`requires_app_closed: true`); the capabilities are shared, so the CLI treats the format as
+"app must be closed".
 
 ## File format
 
@@ -167,11 +169,16 @@ Replace.
 
 - Track colours (8, `TRACK/@Colour`): Pink `0xFF007F`, Red `0xFF0000`, Orange `0xFFA500`,
   Yellow `0xFFFF00`, Green `0x00FF00`, Aqua `0x25FDE9`, Blue `0x0000FF`, Purple `0x660099`.
-- Hot cue colours (16, `POSITION_MARK` RGB): **UNVERIFIED best guess**. The three colours in
-  the synthetic fixture (40,226,20 / 48,90,255 / 230,40,40) are certain to be real rekordbox
-  defaults; the rest are placeholders from public descriptions and must be replaced by values
-  from a real export (HUMAN H2). Until then `fit` snaps imported colours to this list and
-  rekordbox then snaps again on import, so cue colours can change slightly.
+- Hot cue colours (16): **one table**, `common::HOT_CUE_TABLE` (`(ColorTableIndex, RGB)`, menu
+  order); `HOT_CUE_COLORS` is derived from it. T21 reconciled two earlier lists: the XML-only
+  guess in `common.rs` (placeholders collected from write-ups, no index) and the table in
+  `db/read.rs` that came from baken-export via rb-exp (MIT). **The rb-exp table is trusted**
+  because each RGB is tied to the `ColorTableIndex` rekordbox itself stores, and its authors
+  checked it against a real library; the old list agreed on 9 of 16 RGBs and could not be
+  tied to any index. The three fixture colours (40,226,20 / 48,90,255 / 230,40,40) are in
+  both. Changed for XML: `(255,255,0)`, `(100,255,180)`, `(25,253,233)`, `(0,200,200)`,
+  `(100,70,255)`, `(255,0,127)`, `(255,155,155)` are no longer palette colours. Still
+  unverified against a real rekordbox 7 export (HUMAN H2/H4).
 - rekordbox writes no colour on memory cues. The writer still emits `Red/Green/Blue` when a
   memory cue has a colour, so a Create/read round trip keeps it; rekordbox is expected to
   ignore them.
@@ -320,6 +327,105 @@ positions are shifted. The synthetic fixture positions are canonical seconds.
 - Version detection: `djmdProperty.DBVersion` (if present) is stored in `source.app_version`;
   reading is best effort for every version, writing (T21) must refuse unknown versions.
 
+### rekordbox master.db write (T21, experimental)
+
+Needs `WriteOptions::experimental` (CLI `--experimental`) and `--mode upsert|replace`
+(`Create` is refused: rekordbox builds its own database). Without the flag the writer returns
+an error that points at `rekordbox-xml`. rekordbox must be closed; the pipeline checks the
+process names and backs up `files_touched` (`master.db`, and `-wal`/`-shm` if present).
+
+**Procedure** (all in `src/db/write.rs`, plumbing in `src/db/dbio.rs`):
+
+1. Refuse a non-empty `master.db-wal` (rekordbox did not exit cleanly; its newest data is not in
+   the main file we would edit).
+2. Decrypt a **temp copy** with rb-exp (`decrypt_database`, plain SQLite files are copied).
+3. Check `djmdProperty.DBVersion`: only `6.*` and `7.*` are written, anything else (or none) is
+   `UnsupportedVersion`. Check that `djmdContent/djmdCue/djmdPlaylist/djmdSongPlaylist` have the
+   columns the writer needs.
+4. Edit the copy in **one** `BEGIN IMMEDIATE` transaction (`with_sqlite_tx_conn`). Rolled back on
+   any error. Before commit the number of dangling references (cue/entry -> missing content or
+   playlist, playlist -> missing parent) must not exceed the number before.
+5. `PRAGMA integrity_check` on the copy; re-encrypt with rb-exp using the original salt into
+   `master.db.<pid>.truelib-tmp` next to the target; decrypt it again (HMAC check) and run
+   `integrity_check`; re-read it with the reader and verify that every written track and playlist
+   is there (and, for Upsert, that no track disappeared).
+6. Rename over `master.db`. Any failure before this leaves the original untouched and removes
+   the temp files. `dry_run` stops before the rename.
+
+**Only known columns, only if present.** Every insert/update goes through a column filter built
+from `PRAGMA table_info`; a table with a NOT NULL column without default that the writer does not
+supply aborts the write. Unknown columns, tables and rows are never modified.
+
+**Sync bookkeeping** (hypothesis from pyrekordbox's description of rekordbox's sync fields; not
+verified against rekordbox itself, see Unknowns). New rows: `UUID` (v4-shaped, derived
+deterministically from table+id), `rb_data_status = 0`, `rb_local_data_status = 0`,
+`rb_local_deleted = 0`, `rb_local_synced = 0`, `usn = NULL`, `rb_local_usn = ++counter`,
+`created_at = updated_at = now` (`YYYY-MM-DD HH:MM:SS.mmm +00:00`, UTC). Changed rows: only the
+columns that actually differ, plus `rb_local_usn = ++counter` and `updated_at`. The counter is
+`agentRegistry.int_1` where `registry_id = 'localUpdateCount'`; it is read at the start, every
+stamped row takes the next value, and the final value is written back (never lower). If the
+content table has `rb_local_usn` but the counter row is missing the write is refused. New IDs
+are 28-bit numbers derived from a hash of the row's key (looks random like rekordbox's cloud-safe
+ids, but is reproducible), probed for collisions against all existing IDs of the table.
+
+**Mapping on write** (inverse of the reader table):
+
+| Model | Column | Notes |
+|---|---|---|
+| path | `FolderPath` (new rows only), `FileNameL` | forward slashes (`C:/Music/a.mp3`); rows are matched by canonical path (`CanonicalPath::match_key`), existing rows keep their path |
+| `tags.title/comment/year/track_no/disc_no` | `Title`, `Commnt`, `ReleaseYear`, `TrackNo`, `DiscNo` | |
+| `tags.artist/remixer/composer/original_artist` | `ArtistID`, `RemixerID`, `ComposerID`, `OrgArtistID` | `djmdArtist` row reused by exact `Name` (alive rows) else inserted |
+| `tags.album` + `album_artist` | `AlbumID` (+ `djmdAlbum.AlbumArtistID`) | reused by (name, album artist) |
+| `tags.genre`, `tags.label`, `key` | `GenreID`, `LabelID`, `KeyID` | `djmdKey.ScaleName` in rekordbox's spelling (`Am`, `Bbm`, `F#`) |
+| `bpm` (or first grid marker) | `BPM` x100 | **not** changed on tracks that have `AnalysisDataPath` (their BPM belongs to the ANLZ grid) |
+| `file.duration_ms`, `bitrate`, `sample_rate`, `size` | `Length` (s), `BitRate`, `SampleRate`, `FileSize` | probe of the audio file fills gaps |
+| `rating` | `Rating` | stars 0..5; if the existing row uses the 0/51..255 scale that scale is kept |
+| `play_count` | `DJPlayCount` | |
+| `color` | `ColorID` 1..8 | nearest of the 8 track colours, `ColorApproximated` if not exact |
+| codec | `FileType` (new rows) | MP3 1, M4A/ALAC 4, FLAC 5, WAV 11, AIFF 12 (values from the fixtures / pyrekordbox docs); other codecs: track skipped (`TrackSkipped`) |
+| `date_added` | `StockDate`; `DateCreated` = now | new rows only |
+
+`grouping`, `mix_name`, `isrc` have no column known to the writer: `FieldUnsupported` per track.
+`last_played`, `mtime` are not written (no loss reported).
+
+**Cues -> `djmdCue`**: hot cue slot `s` -> `Kind` `s+1` (A-C) or `s+2` (D-P), memory cue 0.
+`InMsec`/`OutMsec` (`OutMsec = -1` for plain cues) from the canonical position through
+`truelib_timing::from_canonical` with the track's `rekordbox-db` frame; `CueMicrosec` is written
+consistent with `InMsec`; frame columns (`InFrame`, `InMpegFrame`, ...) are **not** written
+(unknown semantics). Hot cue colour = nearest `HOT_CUE_TABLE` entry as `ColorTableIndex`
+(`ColorApproximated` if not exact), `Color = -1`; memory cue colour = index into the 8 track
+colours in `Color` (off-palette: dropped with `ColorApproximated`), `ColorTableIndex = 0`.
+`Comment` = name, `ActiveLoop = 1` for loops with `active_loop` (Kind 4 is never written, but
+read as the same thing). `ContentUUID` is filled when the column exists. Slots above 15, a second
+cue in the same slot: `HotCueDropped`; Fade/Load/Intro/Outro/Jump cues become plain cues
+(`CueKindConverted`).
+
+Cue policy on a track that already exists: `Overwrite` replaces the mapped cue rows (kinds 0-17)
+by **soft-deleting** them (`rb_local_deleted = 1`) and inserting the source's, but only when the
+source track has at least one cue and the sets differ; rows of unknown kinds stay.
+`FillEmpty` adds hot cues for free slots and memory cues only if the target has none. `Skip`
+touches nothing. New tracks always get their cues.
+
+**Playlists**: matched by name and kind (folder / not folder) under the same parent, new nodes
+get `Seq = max sibling + 1`, `ParentID = 'root'` or the folder's `ID`, folders `Attribute = 1`.
+`Upsert` only **adds** missing entries at the end (`TrackNo` after the highest; duplicates are
+counted, so a track listed twice gets two rows); `Replace` makes the list equal to the source's
+(extra rows soft-deleted, order rewritten only if different). A smart playlist whose
+`rules.native` is rekordbox's own XML is written natively (`Attribute = 4`, `SmartList` with the
+`NODE Id` set to the playlist's ID, no entries); any other smart playlist is written as a plain
+playlist of its materialised tracks (`SmartPlaylistMaterialized`). A plain playlist is never turned
+into a smart one and vice versa (reported).
+
+**Replace** additionally soft-deletes tracks (and their cue and entry rows) that have a usable
+`FolderPath` but are not in the source, and playlists/folders that are not in the source. Nothing
+is physically deleted by any mode (with a schema without `rb_local_deleted` the row would be
+`DELETE`d; no such rekordbox schema is known).
+
+**What is not written**: beat grids, waveforms and ANLZ files (new tracks are unanalysed;
+`grid` capability is `None` so truelib-transform drops grids; a model grid yields a
+`FieldUnsupported("beat grid")` loss), artwork, history, sampler, `djmdSongMyTag`, anything else.
+`WriteReport::notes` says so.
+
 ## Unknowns
 
 ### rekordbox XML
@@ -333,6 +439,24 @@ positions are shifted. The synthetic fixture positions are canonical seconds.
   more decimals when 2 would be off by more than 0.0004 BPM).
 - rekordbox 7 added features (e.g. cue `Hotcue` colour index, key names) that may not show up in
   XML at all; real exports from HUMAN H2 take precedence over this document.
+
+### rekordbox master.db write
+
+- Everything is verified only on **synthetic** databases (`tests/fixtures/synthetic/rekordbox-db/`);
+  whether rekordbox 6/7 accepts the written file is HUMAN H4.
+- The sync columns' semantics (`rb_data_status`, `rb_local_data_status`, `rb_local_synced`, `usn`
+  vs `rb_local_usn`) follow pyrekordbox's description; rekordbox with cloud sync enabled may need
+  other values. Do not use the writer on a library that is synced with rekordbox cloud.
+- What rekordbox does with cues of an **unanalysed** track is unknown. If it discards them when
+  it analyses the track, they must be written into new ANLZ files (PQTZ/PCOB) instead; this
+  writer does not (no ANLZ writer exists). Check in H4 and, if cues vanish, file a task.
+- `SearchStr` and other denormalised search columns are not filled, so rekordbox's search may
+  not find new rows until it rebuilds them (unknown).
+- `DBVersion` strings of rekordbox 7: only the `6.`/`7.` prefix is checked. The real values
+  have not been seen.
+- Whether a missing `-wal` can be assumed to mean "clean shutdown" (rekordbox may not use WAL at
+  all) is unverified; a non-empty `-wal` is always refused.
+- The `djmdKey` reuse by `ScaleName` assumes the 24 key rows exist (rekordbox pre-populates them).
 
 ## Sources consulted
 
@@ -423,3 +547,10 @@ waveforms; behaviour on exFAT/HFS+ sticks; memory-cue colour encoding on rekordb
 `baken-export` 4.x source (MIT; row layouts, `PCO2` layout, colour code table; THIRD_PARTY.md),
 rb-exp (MIT). Deep-Symmetry's public analysis write-up was known from the brief as prose; no
 crate-digger (EPL) code was read or used.
+
+### rekordbox master.db write (T21)
+
+- The T21 task brief; pyrekordbox's documentation (MIT) as remembered by the task author for the
+  sync columns, `agentRegistry.localUpdateCount` and file type codes; rb-exp (MIT) for SQLCipher
+  encrypt/decrypt. No pyrekordbox code was copied or translated and no GPL/LGPL/EPL project was
+  consulted. No real `master.db` was available.
