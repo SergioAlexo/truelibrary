@@ -403,6 +403,28 @@ fn constant_target_sets_track_bpm_from_reduced_grid() {
 }
 
 #[test]
+fn constant_target_violations_match_what_fit_changes() {
+    // Proptest regression shape: a lone downbeat marker with no track BPM.
+    let mut lib = lib_with(vec![]);
+    lib.tracks[0].bpm = None;
+    lib.tracks[0].grid = Some(BeatGrid::constant(Ms(10535.0), 107.03, 1));
+    let caps = constant_caps();
+    assert!(!satisfies(&lib, &caps));
+    let (out, _) = run(&lib, &caps, &FitPolicy::default());
+    assert!(satisfies(&out, &caps));
+    assert_eq!(out.tracks[0].bpm, Some(107.03));
+    assert_eq!(out.tracks[0].grid, lib.tracks[0].grid);
+    // Off-downbeat marker: flagged, moved later, beat_in_bar becomes 1.
+    lib.tracks[0].bpm = Some(107.03);
+    lib.tracks[0].grid = Some(BeatGrid::constant(Ms(8853.0), 120.0, 2));
+    assert!(!satisfies(&lib, &caps));
+    let (out, _) = run(&lib, &caps, &FitPolicy::default());
+    assert!(satisfies(&out, &caps));
+    let m = out.tracks[0].grid.as_ref().unwrap().markers[0];
+    assert_eq!((m.pos, m.beat_in_bar), (Ms(8853.0 + 1500.0), 1));
+}
+
+#[test]
 fn no_grid_support_keeps_bpm() {
     let caps = Capabilities {
         grid: GridSupport::None,
