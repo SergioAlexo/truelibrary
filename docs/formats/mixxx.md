@@ -30,6 +30,14 @@ SQLite. Tables used (names as documented; the crate discovers the real columns w
   `hidden`: 0 normal, 1 Auto DJ, 2 history/set log [M].
 * `crates (id, name, ...)`, `crate_tracks (crate_id, track_id)`: unordered.
 
+**The `Create` DDL is deliberately minimal** (T28b clean-room hardening): it declares only the
+tables and columns this crate reads or writes (names are facts), with plain `TEXT`/`INTEGER`/
+`REAL`/`BLOB` affinities, our own column order, no declared widths and no defaults. Mixxx's own
+schema declares more columns; whether Mixxx adds missing columns when it migrates or opens a
+database is **not verifiable from the public documentation we consulted**, so it is an Unknown
+for H2 (item 3 below). Do not rely on a `Create`-d file opening in Mixxx; let Mixxx create the
+database and use Upsert.
+
 Schema versions: reading is best effort. Upsert/Replace writes require `mixxx.db.version` in
 `30..=45` ([L]: the range is a guess, tighten it with real databases) and fail with
 `UnsupportedVersion` otherwise (the database is left byte-identical). `Create` writes our own
@@ -146,7 +154,8 @@ by T26"). If the audio file does not exist, positions are used as stored.
 
 1. Exact protobuf field layouts of `beats` (this is the biggest risk for the writer).
 2. `cues.source` values and the `cues.color` default; whether alpha bits are used.
-3. Schema version range and whether Mixxx accepts a database created from our DDL.
+3. Schema version range and whether Mixxx accepts a database created from our minimal DDL (and
+   whether it adds the columns we omit on migration; not verifiable from the docs).
 4. `datetime_added` time zone (assumed UTC) and `key` text notation per user setting.
 5. Intro/outro representation (single row with `length` assumed).
 6. Whether the MP3 timing frame needs an offset (T26).

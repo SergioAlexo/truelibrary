@@ -1,7 +1,8 @@
 //! Our own DDL for fresh databases, version constants and small SQLite helpers.
 //!
-//! The DDL is written from the table/column names documented in `docs/formats/mixxx.md`; it
-//! is not Mixxx's schema file. Every reader/writer query discovers the columns that really
+//! The DDL is deliberately minimal: only the tables and columns this crate reads or writes,
+//! plain TEXT/INTEGER/REAL/BLOB affinities, our own column order, no declared widths and no
+//! copied defaults. Names are facts (see `docs/formats/mixxx.md`); it is not Mixxx's schema. Every reader/writer query discovers the columns that really
 //! exist (`PRAGMA table_info`) and only touches those, so databases created by real Mixxx
 //! with more or fewer columns work.
 
@@ -20,99 +21,87 @@ pub const VERSION_KEY: &str = "mixxx.db.version";
 
 pub(crate) const DDL: &str = "
 CREATE TABLE settings (
-    name TEXT UNIQUE NOT NULL,
+    name TEXT UNIQUE,
     value TEXT,
-    locked INTEGER DEFAULT 0,
-    hidden INTEGER DEFAULT 0
+    locked INTEGER,
+    hidden INTEGER
 );
 CREATE TABLE track_locations (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
-    location VARCHAR(512) UNIQUE,
-    filename VARCHAR(512),
-    directory VARCHAR(512),
+    location TEXT UNIQUE,
+    directory TEXT,
+    filename TEXT,
     filesize INTEGER,
-    fs_deleted INTEGER DEFAULT 0,
-    needs_verification INTEGER DEFAULT 0
+    fs_deleted INTEGER,
+    needs_verification INTEGER
 );
 CREATE TABLE library (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
-    artist VARCHAR(48),
-    title VARCHAR(48),
-    album VARCHAR(48),
-    year VARCHAR(16),
-    genre VARCHAR(32),
-    tracknumber VARCHAR(3),
-    location INTEGER REFERENCES track_locations(id),
-    comment VARCHAR(20),
-    url VARCHAR(256),
-    duration FLOAT,
+    location INTEGER,
+    title TEXT,
+    artist TEXT,
+    album TEXT,
+    album_artist TEXT,
+    genre TEXT,
+    composer TEXT,
+    grouping TEXT,
+    comment TEXT,
+    year TEXT,
+    tracknumber TEXT,
+    url TEXT,
+    duration REAL,
+    bpm REAL,
+    bpm_lock INTEGER,
+    key TEXT,
+    key_id INTEGER,
+    rating INTEGER,
+    color INTEGER,
+    timesplayed INTEGER,
+    last_played_at TEXT,
+    datetime_added TEXT,
     bitrate INTEGER,
     samplerate INTEGER,
-    cuepoint INTEGER,
-    bpm FLOAT,
     channels INTEGER,
-    datetime_added DEFAULT CURRENT_TIMESTAMP,
-    mixxx_deleted INTEGER DEFAULT 0,
-    played INTEGER DEFAULT 0,
-    header_parsed INTEGER DEFAULT 0,
-    filetype VARCHAR(8) DEFAULT '?',
-    replaygain FLOAT DEFAULT 0,
-    timesplayed INTEGER DEFAULT 0,
-    rating INTEGER DEFAULT 0,
-    key VARCHAR(8) DEFAULT '',
+    filetype TEXT,
+    replaygain REAL,
+    header_parsed INTEGER,
+    mixxx_deleted INTEGER,
     beats_version TEXT,
     beats_sub_version TEXT,
-    beats BLOB,
-    bpm_lock INTEGER DEFAULT 0,
-    keys BLOB,
-    keys_version TEXT,
-    keys_sub_version TEXT,
-    key_id INTEGER DEFAULT 0,
-    grouping TEXT DEFAULT '',
-    album_artist TEXT DEFAULT '',
-    composer TEXT DEFAULT '',
-    color INTEGER,
-    last_played_at DATETIME
+    beats BLOB
 );
 CREATE TABLE cues (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
-    track_id INTEGER NOT NULL REFERENCES library(id),
-    type INTEGER NOT NULL DEFAULT 0,
-    position INTEGER NOT NULL DEFAULT -1,
-    length INTEGER NOT NULL DEFAULT 0,
-    hotcue INTEGER NOT NULL DEFAULT -1,
-    label TEXT NOT NULL DEFAULT '',
+    track_id INTEGER,
+    type INTEGER,
+    position INTEGER,
+    length INTEGER,
+    hotcue INTEGER,
+    label TEXT,
     color INTEGER,
-    source INTEGER NOT NULL DEFAULT 0
+    source INTEGER
 );
 CREATE INDEX cues_track_id ON cues (track_id);
 CREATE TABLE Playlists (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
-    name VARCHAR(48),
+    name TEXT,
     position INTEGER,
-    hidden INTEGER DEFAULT 0 NOT NULL,
-    date_created DEFAULT CURRENT_TIMESTAMP,
-    date_modified DEFAULT CURRENT_TIMESTAMP,
-    locked INTEGER DEFAULT 0
+    hidden INTEGER
 );
 CREATE TABLE PlaylistTracks (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
-    playlist_id INTEGER REFERENCES Playlists(id),
-    track_id INTEGER REFERENCES library(id),
-    position INTEGER,
-    pl_datetime_added DEFAULT CURRENT_TIMESTAMP
+    playlist_id INTEGER,
+    track_id INTEGER,
+    position INTEGER
 );
 CREATE TABLE crates (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
-    name TEXT UNIQUE NOT NULL,
-    count INTEGER DEFAULT 0,
-    show INTEGER DEFAULT 1,
-    locked INTEGER DEFAULT 0,
-    autodj_source INTEGER DEFAULT 0
+    name TEXT UNIQUE,
+    count INTEGER
 );
 CREATE TABLE crate_tracks (
-    crate_id INTEGER NOT NULL REFERENCES crates(id),
-    track_id INTEGER NOT NULL REFERENCES library(id),
+    crate_id INTEGER,
+    track_id INTEGER,
     UNIQUE (crate_id, track_id)
 );
 ";

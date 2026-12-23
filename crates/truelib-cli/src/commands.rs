@@ -111,6 +111,8 @@ struct FormatInfo<'a> {
     id: String,
     display_name: &'a str,
     capabilities: &'a truelib_core::Capabilities,
+    /// Writing needs `--experimental`.
+    experimental: bool,
 }
 
 fn formats(registry: &Registry, out: &Out) -> Result<i32> {
@@ -121,6 +123,8 @@ fn formats(registry: &Registry, out: &Out) -> Result<i32> {
                 id: f.id().to_string(),
                 display_name: f.display_name(),
                 capabilities: f.capabilities(),
+                experimental: f.capabilities().write
+                    && crate::matrix::is_experimental_writer(f.id().as_str()),
             })
             .collect();
         out.json(&v)?;
@@ -435,6 +439,22 @@ fn build_request(registry: &Registry, a: &ConvertArgs, sync: bool) -> Result<Con
 
 fn convert(registry: Registry, a: &ConvertArgs, out: &Out, sync: bool) -> Result<i32> {
     let mut req = build_request(&registry, a, sync)?;
+    if !a.experimental {
+        let gated: Vec<String> = req
+            .to
+            .iter()
+            .filter(|(id, _)| crate::matrix::is_experimental_writer(id.as_str()))
+            .map(|(id, _)| id.to_string())
+            .collect();
+        if !gated.is_empty() {
+            return Err(UserAbort(format!(
+                "writing {} is experimental and can damage a library; back it up and re-run \
+                 with --experimental (nothing was written)",
+                gated.join(", ")
+            ))
+            .into());
+        }
+    }
 
     let cancel = CancelToken::new();
     let handler_token = cancel.clone();

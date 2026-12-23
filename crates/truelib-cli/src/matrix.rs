@@ -10,6 +10,23 @@ use truelib_core::{
 };
 use truelib_transform::pair_losses;
 
+/// Formats whose writers are experimental: writing them needs `--experimental` (reads are
+/// never gated). Playlists, rekordbox-xml, traktor and virtualdj are not listed.
+pub const EXPERIMENTAL_WRITERS: &[&str] = &[
+    "rekordbox-db",
+    "rekordbox-usb",
+    "serato",
+    "engine",
+    "mixxx",
+    "djay",
+    "djuced",
+];
+
+/// True if writing `id` requires `--experimental`.
+pub fn is_experimental_writer(id: &str) -> bool {
+    EXPERIMENTAL_WRITERS.contains(&id)
+}
+
 /// Feasibility of one conversion.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
@@ -171,7 +188,18 @@ fn features_row(f: &dyn Format) -> Vec<String> {
         yes(c.smart_playlists).into(),
         yes(c.rating).into(),
         yes(c.play_count).into(),
-        notes(c),
+        {
+            let n = notes(c);
+            if c.write && is_experimental_writer(f.id().as_str()) {
+                if n.is_empty() {
+                    "experimental write (`--experimental`)".to_string()
+                } else {
+                    format!("{n}; experimental write (`--experimental`)")
+                }
+            } else {
+                n
+            }
+        },
     ]
 }
 
