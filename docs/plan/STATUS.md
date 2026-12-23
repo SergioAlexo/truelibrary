@@ -28,7 +28,7 @@
 | T08 | merged | task/T08-cli | truelib CLI: formats/detect/inspect/convert/sync/matrix/backup/validate, exit codes, docs/CAPABILITIES.md |
 | T24 | merged | task/T24-djuced-adapter | XML read via sniffing + rekordbox-xml, tests; DB reader blocked on H2 |
 | T23 | merged | task/T23-djay-adapter | djay write route finished + tested via rekordbox-xml; paths/timing via truelib crates; reader still experimental (needs real fixture H2) |
-| T06c | review | task/T06c-fit-consistency | satisfies/violations flag lone off-downbeat marker and missing track BPM on Constant targets, matching fit |
+| T06c | merged | task/T06c-fit-consistency | satisfies/violations flag lone off-downbeat marker and missing track BPM on Constant targets, matching fit |
 | T03–T28 | todo | | |
 
 States: todo · in progress · review · merged · blocked
