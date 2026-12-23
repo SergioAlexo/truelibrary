@@ -1,6 +1,6 @@
 # serato
 
-Format ID `serato` (`truelib-fmt-serato`). **Read side only (T15)**; `write` returns "not implemented yet (T20)" and `Capabilities.write` is `false`. Nothing here was verified against a real Serato library: the byte layouts below come from public write-ups and are the *starting hypothesis* (see "Unknowns"). The reader never opens an audio file or a Serato file for writing.
+Format ID `serato` (`truelib-fmt-serato`). Read side (T15) and write side (T20). **The writer modifies audio files** (it writes the Serato tags into them), so read "Writing" and "Audio safety" before changing anything. Nothing here was verified against a real Serato library: the byte layouts below come from public write-ups and are the *starting hypothesis* (see "Unknowns"). Real-app check: HUMAN H4 (Serato DJ Lite), see the hand-off in `docs/plan/STATUS.md`.
 
 ## Storage location per OS
 
@@ -10,7 +10,7 @@ Format ID `serato` (`truelib-fmt-serato`). **Read side only (T15)**; `write` ret
 | Home library, macOS | `~/Music/_Serato_` |
 | External drive (all OS) | `<drive root>\_Serato_` (`/Volumes/<name>/_Serato_`, `/media/...`, `/run/media/...`) |
 
-Each `_Serato_` folder holds the tracks that live on *its* drive; every `pfil` / `ptrk` path is relative to the root of that drive (`truelib_paths::serato`). `Serato::detect()` returns the home folder and every drive folder; `Location` may be the `_Serato_` folder, the folder that contains it, a drive root, or the `database V2` file. `Serato::read_merged(loc, &[other _Serato_ dirs], opts)` merges several folders (tracks by path, crates by name); `ReadOptions` has no "include drives" flag, so the CLI should call `detect_drives()` itself (see STATUS requests). `Serato::with_drive_root(p)` pins the drive root (tests, relocated libraries).
+Each `_Serato_` folder holds the tracks that live on *its* drive; every `pfil` / `ptrk` path is relative to the root of that drive (`truelib_paths::serato`). `Serato::detect()` returns the home folder and every drive folder; `Location` may be the `_Serato_` folder, the folder that contains it, a drive root, or the `database V2` file. `Serato::read_merged(loc, &[other _Serato_ dirs], opts)` merges several folders (tracks by path, crates by name); `ReadOptions::include_drive_databases` does the same with every folder `detect_drives()` finds. `Serato::with_drive_root(p)` pins the drive root (tests, relocated libraries).
 
 ```
 _Serato_/
@@ -47,9 +47,81 @@ Text lines `[crate]Parent%%Child` (UTF-8, or UTF-16BE with BOM). Crates listed c
 | `Serato Markers_` | legacy, used only when Markers2 is absent: `02 05`, `u32` count, 22-byte entries (7-bit-per-byte positions and colours), 4-byte track colour. Decode only; layout is the least certain of all. |
 | `Serato Overview`, `Serato Analysis` | ignored (waveform / analysis version). |
 
-Base64 quirks handled by `decode_serato_base64`: ASCII whitespace/newlines and NUL padding are ignored, `=` padding is optional, and a length of 4n+1 characters (Serato cuts the final `A==`) is completed with `A`. Encoding writes unpadded base64 in 72-character lines (unverified).
+Base64 quirks handled by `decode_serato_base64`: ASCII whitespace/newlines and NUL padding are ignored, `=` padding is optional, and a length of 4n+1 characters (Serato cuts the final `A==`) is completed with `A`. Encoding writes unpadded base64 in 72-character lines, no NUL padding (unverified, see Unknowns).
 
 Containers: MP3/AIFF/WAV use `GEOB` frames (description = tag name, MIME `application/octet-stream`); FLAC/Ogg Vorbis use Vorbis comments `SERATO_MARKERS_V2`, `SERATO_BEATGRID`, `SERATO_AUTOTAGS`, `SERATO_MARKERS` whose value is base64 of `mime\0 filename\0 description\0 payload` (`unwrap_container` / `wrap_container`); MP4/M4A use freeform atoms `----:com.serato.dj:markersv2|beatgrid|autotags|markers` with base64 (the wrapper is stripped if present). Files are read with `lofty` (read only).
+
+## Writing (T20)
+
+Entry point: `Format::write`. Everything is **planned in memory first** (an unsupported or damaged existing file aborts before anything is touched), then audio files are written one by one (guarded), then the Serato files with `truelib_core::io::atomic_write`. `dry_run` stops after planning (the report lists the files that would be written).
+
+### Modes
+| Mode | Behaviour |
+|---|---|
+| `Create` | Fresh `database V2`, crates, `neworder.pref`. **Refuses** (`TruelibError::Other`) if a `database V2` already exists in the target folder; use Upsert/Replace. |
+| `Upsert` | Existing `database V2` is rewritten field-by-field: every `otrk` of a track that is not in the library, every unknown top-level field and every unknown `otrk` field stays byte-identical. Crates with the same name are rewritten (their non-`otrk` fields kept, their entries = the library's); other crates are never touched. New crates are appended to an existing `neworder.pref` (an existing one is never reordered; if the file is absent nothing is created). |
+| `Replace` | Upsert, plus: tracks of the database and `.crate` / `.scrate` files that are not in the library are deleted (listed in `WriteReport.notes`), `neworder.pref` is reduced to this run's crates, and cues are removed from files when the library has none. |
+
+An existing `database V2` whose `vrsn` is not `2.0/Serato Scratch LIVE Database`, has no `vrsn`, or is truncated is refused (`UnsupportedVersion` / `Parse`) without touching anything.
+
+### `database V2`
+* Tracks are matched by `pfil` (decoded against the drive root, case rules of `truelib_paths`). New entries get: `ttyp`, `pfil`, then (when the model has a value) `tsng tart talb tgen tlen tbit tsmp tbpm tkey tcom tgrp tlbl tcmp ttyr uadd ulbl`, then any raw fields from `extras["serato.otrk_unmapped"]`. Serato adds its own analysis fields when it first scans a file; the minimal set above is a hypothesis (no real entry was available).
+* **Existing entries**: only user-facing metadata is updated and only when it *differs* from what the entry already says (`tsng tart talb tgen tcom tlbl tgrp tcmp ttyr tbpm tkey ulbl`); a model field with no value never deletes a database field. File facts (`ttyp tlen tbit tsmp uadd`) are Serato's own and are never rewritten or added to an existing entry.
+* `tkey` is written in musical sharp notation (`C#m`), `tbpm` with 2 decimals, `tlen` as `mm:ss.cc`, `tbit` as `320.0kbps`, `tsmp` as `44.1k`, `ulbl` as `0xFFRRGGBB` (an existing entry keeps its own high byte).
+* Tracks on another drive go to `<drive root>/_Serato_` (created if missing, same `vrsn` header); paths are relative to *that* drive's root (`truelib_paths::serato`). A crate is written on every drive where it has tracks (the primary `_Serato_` always gets it, even if empty). `Serato::with_extra_drive(root, serato_dir)` overrides the folder for a drive root (tests, relocated libraries).
+* `WriteOptions::path_map` rewrites a track's path before the file is looked up and before the stored path is computed.
+
+### Crates
+One `.crate` per playlist; folders become `Parent%%Child.crate`. A folder that came from a "crate that is also a folder" (`extras["serato.folder_crate"]`) is written back as `Parent.crate`. Crate names are made file-name safe (`<>:"/\|?*` and control characters become `_`, `%%` inside a name becomes `%_`, trailing dots/spaces are dropped) and reported as `FieldUnsupported("crate name")`; two crates that end up with the same name: the second is skipped with a loss. Empty folders cannot be represented (`FieldUnsupported("empty folder")`). A new crate starts with the fields from `extras["serato.crate_fields"]`, else `vrsn` + `osrt` (UNVERIFIED minimal set; real crates also carry `ovct` column entries that Serato fills in).
+Smart playlists: a Serato-native smart crate (`SmartRules.native = ("serato", base64)`) is written back byte-for-byte as `SmartCrates/<name>.scrate` (never over an existing file in Upsert); any other smart playlist is materialized into a plain crate (`SmartPlaylistMaterialized`).
+
+### Tags in audio files
+Written with `lofty`, container by container (always through the guard below):
+
+| Container | Where | Notes |
+|---|---|---|
+| MP3, AIFF, WAV | ID3v2 `GEOB` frames `Serato Markers2`, `Serato BeatGrid` (Latin-1, MIME `application/octet-stream`, no file name) | An ID3v2.3 tag is written back as v2.3, v2.4 as v2.4; ID3v2.2 files are skipped. |
+| FLAC, Ogg Vorbis | Vorbis comments `SERATO_MARKERS_V2`, `SERATO_BEATGRID`: base64 (padded, one line) of `application/octet-stream\0\0<description>\0<payload>` | |
+| MP4 / M4A | freeform atoms `com.serato.dj:markersv2`, `:beatgrid`: base64 of the bare payload; if the existing atom uses the wrapped form, the wrapped form is kept | |
+
+Only the items named above are replaced. **Everything else in the tag is carried through and verified**: after saving, the work copy is re-read (lofty `Strict` parsing) and every other frame / comment / atom, picture included, must compare equal to what was read before; otherwise the file is skipped with a loss. A tag that is not strictly parseable is skipped too. Never touched: `Serato Autotags` (Serato's own analysis result), `Serato Overview`, `Serato Analysis`, `Serato Offsets_`, legacy `Serato Markers_` (a note says when it may now disagree with `Markers2`), and unknown `Markers2` entries.
+
+`Serato Markers2` (merged into the existing one):
+* `CUE` / `LOOP` entries follow `CuePolicy`: **Overwrite** replaces all existing cue/loop entries with the library's hot cues and loops (if the library has none the existing ones stay, except in `Replace` mode); **FillEmpty** writes them only if the file has none; **Skip** never touches them. Cues are sorted by slot, then loops by slot; a cue without colour gets `DEFAULT_CUE_COLOR` (`#CC0000`, unverified), a loop `#27AAE1`.
+* `COLOR` is replaced by the track colour when the model has one (appended if absent); `BPMLOCK` by `extras["serato.bpmlock"]` when present; every other entry (`FLIP`, unknown ones) stays where it is; unknown entries from `extras["serato.markers2_unknown"]` that the file lacks are appended.
+* Dropped with a loss: memory cues (`MemoryCueDropped`), hot cues / loops in slots ≥ 8 or duplicated slots (`HotCueDropped` / `LoopDropped`), loops without end or slot (`LoopDropped`), other cue kinds (`FieldUnsupported("cue kind ...")`), negative or huge positions (`PositionClamped`).
+* Positions go through `truelib_timing::from_canonical` with the frame of `frame_for("serato", probe)`; if the file cannot be probed they are written as they are and a note says so.
+
+`Serato BeatGrid`: a single model marker (constant grid) = one terminal marker; a variable grid = non-terminal markers (position, whole beats to the next marker, `round((next - this) * bpm / 60)`) + the terminal marker (position, BPM). A segment shorter than one beat is dropped and a tempo that changes by more than 0.05 BPM because the beat count must be whole is reported, both as `GridSimplified`; Serato has no bar information so a first marker that is not a downbeat is reported too. The footer byte of an existing tag is kept. Nothing is written when the tag already holds the same grid.
+
+Standard tags (`TBPM`/`TKEY`, `BPM`/`INITIALKEY`, `tmpo`/`com.apple.iTunes:initialkey`) are written **only** with `WriteOptions::format_options["write_standard_tags"] = "true"` (default off).
+
+A file whose tags already say what the library says is **not rewritten at all**.
+
+### Audio safety (the payload guard)
+Implemented in `audio::payload` (hashing, independent of lofty), `audio::guard` (protocol), `audio::tagwrite` (lofty). Every audio modification follows the same protocol (`guarded_rewrite`):
+
+1. hash the audio payload of the original (SHA-256); a file that cannot be hashed (unknown/damaged container, symlink, read-only) is never touched and becomes a `TrackSkipped` loss;
+2. copy the original to `*.truelib-bak-<pid>` (the own backup) and to `*.truelib-tmp-<pid>` (work copy) next to it;
+3. edit **the work copy** only; verify it re-reads with the intended tags and unchanged other items;
+4. hash the work copy; if the payload differs delete it, the original was never modified;
+5. atomic rename of the work copy over the original, hash again; on any mismatch the original is restored from the backup copy (itself an atomic rename; the backup is kept if even that fails and its path is in the error);
+6. delete the backup.
+
+What "audio payload" means per container (what the hash covers / ignores):
+
+| Container | Hashed | Ignored |
+|---|---|---|
+| MP3 | everything between the ID3v2 tag(s) and the ID3v1 / `TAG+` tag | ID3v2, ID3v1 |
+| AIFF / WAV | all chunks (id, size, data, pad) except `ID3 ` / `id3 `, trailing bytes after the FORM/RIFF | the ID3 chunk, container size |
+| FLAC | all metadata blocks except padding / Vorbis comment / picture, then all frames | those three blocks, leading ID3v2 |
+| Ogg Vorbis | identification + setup header packets and every audio packet (single logical stream only) | comment header, page layout / CRC |
+| MP4 / M4A | `ftyp`, every `mdat`, all of `moov` except `udta`, every chunk offset *relative to its `mdat`* (so a shifted `mdat` that lofty re-pointed correctly passes, a wrong `stco` fails) | `udta` (`meta/ilst`), `free` / `skip` |
+
+`Format::files_touched` returns every audio file that has cues, loops, grid or a colour (standard tags are opt-in, so a bpm/key alone does not count) plus, for every involved `_Serato_` folder, `database V2`, `neworder.pref` and all existing crates, so the pipeline's backup covers everything `write` can modify.
+
+### Real-app check (HUMAN H4)
+See STATUS hand-off: write into a *copy* of a small test library, open it in Serato DJ Lite, compare cues/grid/colour/crates.
 
 ## Fields → model mapping
 
@@ -72,7 +144,7 @@ Containers: MP3/AIFF/WAV use `GEOB` frames (description = tag name, MIME `applic
 | Autotags | | `bpm` fallback when `tbpm` is missing; `extras["serato.autotags"]` |
 | crate | | `Node::Playlist`, folder nodes from `%%`. A crate that is also a folder: empty own crate → folder; with tracks → a same-named child playlist first (`extras["serato.folder_crate"]`) |
 
-Capabilities: 8 hot cues, no memory cues, loops with their own 8 slots, kinds Cue+Loop, variable grid, cue colours = 18-colour palette (`palette::CUE_COLORS`), track colours RGB, cue names, folders, smart playlists (native only), no rating/play count, `writes_audio_files: true` (for T20), `requires_app_closed`. Serato DJ Pro may support more than 8 cues (verify); the reader accepts any slot index.
+Capabilities: `write: true` (modes Create, Upsert, Replace), 8 hot cues, no memory cues, loops with their own 8 slots, kinds Cue+Loop, variable grid, cue colours = 18-colour palette (`palette::CUE_COLORS`), track colours RGB, cue names, folders, smart playlists (native `.scrate` bytes only), no rating/play count, `writes_audio_files: true`, `requires_app_closed: true`. Serato DJ Pro may support more than 8 cues (verify); the reader accepts any slot index.
 
 ## Units/timing
 All tag positions are milliseconds (`CUE`/`LOOP`) or seconds as `f32` (BeatGrid). They are converted through `truelib_timing::to_canonical` with the frame from `frame_for("serato", probe)`. `timing.toml` has no serato rows yet (T26), so the frame is currently `Gapless`. If the audio file is missing or unprobeable, positions are used as stored (and a warning is added to `extras["serato.read_warnings"]`). BeatGrid positions are `f32`, so they carry ~0.06 ms error at 10 minutes.
@@ -87,12 +159,17 @@ Cue/loop colours are stored as plain RGB. The UI offers 18 preset colours (`CUE_
 - Reading needs the audio file for cues/grid/colour: libraries on unmounted drives yield tracks without cues (one aggregated warning).
 
 ## Unknowns
-1. Everything above is from public write-ups, no real library was seen: exact `LOOP` and legacy `Markers_` entry layouts, Markers2 base64 line length and padding on *write*, the BeatGrid footer byte, the `ulbl` value range, `tadd` vs `uadd` semantics, `tlen`/`tbit`/`tsmp` text formats.
-2. Whether `COLOR` in Markers2 and `ulbl` use the same value; the stored↔displayed track colour table.
-3. `.scrate` rule encoding (needed to fill `RuleSet`).
+Everything not marked "verified" is from public write-ups; no real library was seen. T20 keeps the writer conservative around these: unknown existing bytes are preserved, only the documented layout is written, and uncertain choices are listed here.
+1. Exact `LOOP` and legacy `Markers_` entry layouts; Markers2 base64 line length / padding on *write* (this crate: unpadded, 72-char lines, no trailing NUL padding to a minimum size, which real Serato may do); the BeatGrid footer byte; the `ulbl` value range; `tadd` vs `uadd` semantics; `tlen` / `tbit` / `tsmp` text formats.
+2. Whether `COLOR` in Markers2 and `ulbl` use the same value; the stored↔displayed track colour table (identity hook in `palette.rs`); default hot-cue colour per slot (`#CC0000` used).
+3. `.scrate` rule encoding (needed to fill `RuleSet`, and to create smart crates).
 4. Hot cue count of current Serato DJ Pro (8 vs more) and whether memory cues exist in 3.x.
-5. Timing frame per codec (T26).
-6. Serato writes extra GEOB frames (`Serato Overview`, `Serato Analysis`, `Serato Offsets_`) that T20 must preserve when rewriting tags.
+5. Timing frame per codec (T26); the writer uses the same `frame_for("serato", ...)` as the reader.
+6. Serato writes extra GEOB frames (`Serato Overview`, `Serato Analysis`, `Serato Offsets_`); the writer carries them through unchanged (tested for every container), but whether Serato rebuilds them when `Markers2` / `BeatGrid` change underneath is unknown.
+7. Write-side layouts that were guessed: the minimal `otrk` field set for new tracks (real Serato writes more), the minimal `.crate` (`vrsn` + `osrt`, no `ovct`), the `neworder.pref` text format for a *new* file (`[begin record]` / `[crate]Name` / `[end record]`, UTF-8, LF; existing files keep their encoding and line endings), `tkey` notation (`C#m`), `ulbl` high byte (`FF`).
+8. Whether Serato DJ Pro still reads a stale legacy `Serato Markers_` next to a new `Markers2` (it is left alone; the writer does not generate `Markers_`, no fixture shows Serato needs it).
+9. Vorbis-comment / MP4 payload wrapping on *write*: Vorbis uses the wrapped form, MP4 the bare payload unless the atom is already wrapped. Real files may differ (the reader accepts both).
+10. `Serato Autotags` is never written (Serato's own analysis); a new file therefore has none and Serato will analyse it.
 
 ## Sources consulted
-Public write-ups only, no code copied: Holzhaus/serato-tags docs (MIT: GEOB layouts, base64 quirk, container wrappers) and Serato's public support pages on library structure and crates. Mixxx's Serato importer (GPL-2+) was **not** consulted. See `THIRD_PARTY.md`.
+Public write-ups only, no code copied: Holzhaus/serato-tags docs (MIT: GEOB layouts, base64 quirk, container wrappers) and Serato's public support pages on library structure and crates. The lofty crate documentation (MIT/Apache-2.0) for the tag-writing API. Mixxx's Serato importer (GPL-2+) was **not** consulted. See `THIRD_PARTY.md`.

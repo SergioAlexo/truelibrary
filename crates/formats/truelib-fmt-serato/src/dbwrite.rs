@@ -72,7 +72,10 @@ pub fn model_fields(t: &Track, existing_ulbl: Option<u32>) -> Vec<(&'static str,
         }
     });
     txt("tsmp", rate.as_deref());
-    let bpm = t.bpm.filter(|b| b.is_finite() && *b > 0.0).map(|b| format!("{b:.2}"));
+    let bpm = t
+        .bpm
+        .filter(|b| b.is_finite() && *b > 0.0)
+        .map(|b| format!("{b:.2}"));
     txt("tbpm", bpm.as_deref());
     let key = t.key.map(|k| k.to_musical_sharp());
     txt("tkey", key.as_deref());
@@ -219,12 +222,11 @@ impl NewOrder {
 
     /// Removes every `[crate]` line whose name is not in `keep`.
     pub fn retain_crates(&mut self, keep: &[String]) {
-        self.lines.retain(|l| {
-            match l.trim().strip_prefix("[crate]") {
+        self.lines
+            .retain(|l| match l.trim().strip_prefix("[crate]") {
                 Some(name) => keep.iter().any(|k| k == name),
                 None => true,
-            }
-        });
+            });
     }
 
     /// Adds `[crate]name` lines for names not yet listed (before `[end record]` if present).

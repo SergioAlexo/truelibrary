@@ -239,7 +239,7 @@ fn hash_iff<R: Read + Seek>(r: &mut R, h: &mut Sha256, big_endian: bool) -> Resu
         }
         let is_id3 = ch[..4].eq_ignore_ascii_case(b"id3 ");
         if !is_id3 {
-            h.update(&ch);
+            h.update(ch);
             feed_range(r, data_start, size, h)?;
             if size & 1 == 1 {
                 // Chunks are padded to even length; only the fact of the pad is hashed.
@@ -497,8 +497,8 @@ fn walk_moov(data: &[u8], h: &mut Sha256, offsets: &mut Vec<u64>) -> Result<(), 
                 if payload.len() < 8 {
                     return Err("truncated chunk offset table".to_string());
                 }
-                let n = u32::from_be_bytes([payload[4], payload[5], payload[6], payload[7]])
-                    as usize;
+                let n =
+                    u32::from_be_bytes([payload[4], payload[5], payload[6], payload[7]]) as usize;
                 let w = if wide { 8 } else { 4 };
                 if payload.len() < 8 + n * w {
                     return Err("truncated chunk offset table".to_string());
@@ -612,7 +612,12 @@ mod tests {
                 .flatten()
                 .copied()
                 .collect();
-            [b"RIFF".as_slice(), &(body.len() as u32).to_le_bytes(), &body].concat()
+            [
+                b"RIFF".as_slice(),
+                &(body.len() as u32).to_le_bytes(),
+                &body,
+            ]
+            .concat()
         };
         let plain = hash_bytes(&mk(&[&fmt, &data])).unwrap();
         assert_eq!(plain.0, Container::Wav);

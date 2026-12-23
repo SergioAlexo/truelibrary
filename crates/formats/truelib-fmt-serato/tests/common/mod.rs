@@ -323,7 +323,9 @@ pub fn synthetic_ogg() -> Vec<u8> {
     let mut out = ogg_page(0x02, 0, 0, &[&ident]);
     out.extend(ogg_page(0, 0, 1, &[&comment, &setup]));
     for k in 0..12u32 {
-        let pkt: Vec<u8> = (0..120u32).map(|i| ((i * 31 + k * 17) % 253) as u8).collect();
+        let pkt: Vec<u8> = (0..120u32)
+            .map(|i| ((i * 31 + k * 17) % 253) as u8)
+            .collect();
         let last = k == 11;
         out.extend(ogg_page(
             if last { 0x04 } else { 0 },

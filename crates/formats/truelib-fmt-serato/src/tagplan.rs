@@ -61,7 +61,10 @@ fn to_u32_ms(native_ms: f64, what: &str, losses: &mut Vec<(LossKind, String)>) -
         return 0;
     }
     if native_ms > f64::from(u32::MAX) {
-        losses.push((LossKind::PositionClamped, format!("{what}: position too large")));
+        losses.push((
+            LossKind::PositionClamped,
+            format!("{what}: position too large"),
+        ));
         return u32::MAX;
     }
     native_ms.round() as u32
@@ -81,7 +84,10 @@ fn model_cue_entries(
         match (&c.kind, c.slot) {
             (CueKind::Cue, Some(s)) if s < MAX_SLOTS => {
                 if !seen_cue.insert(s) {
-                    losses.push((LossKind::HotCueDropped, format!("duplicate hot cue slot {s}")));
+                    losses.push((
+                        LossKind::HotCueDropped,
+                        format!("duplicate hot cue slot {s}"),
+                    ));
                     continue;
                 }
                 let pos = to_u32_ms(to_native(c.start), "hot cue", losses);
@@ -243,7 +249,10 @@ fn grid_tag(
     let secs = |ms: Ms, losses: &mut Vec<(LossKind, String)>| -> f32 {
         let v = to_native(ms) / 1000.0;
         if v < 0.0 {
-            losses.push((LossKind::PositionClamped, "grid marker before 0 s clamped".into()));
+            losses.push((
+                LossKind::PositionClamped,
+                "grid marker before 0 s clamped".into(),
+            ));
             return 0.0;
         }
         v as f32
@@ -251,8 +260,7 @@ fn grid_tag(
     if grid.markers.first().is_some_and(|m| m.beat_in_bar != 1) {
         losses.push((
             LossKind::GridSimplified,
-            "Serato stores no bar information; the first marker is taken as a downbeat"
-                .to_string(),
+            "Serato stores no bar information; the first marker is taken as a downbeat".to_string(),
         ));
     }
     let n = grid.markers.len();
@@ -307,7 +315,9 @@ pub fn plan_tags(
         Some(Err(e)) => {
             plan.losses.push((
                 LossKind::FieldUnsupported("Serato Markers2".to_string()),
-                format!("the existing tag cannot be decoded ({e}); cues, loops and colour not written"),
+                format!(
+                    "the existing tag cannot be decoded ({e}); cues, loops and colour not written"
+                ),
             ));
             None
         }

@@ -28,7 +28,7 @@ pub mod tlv;
 pub mod track;
 
 mod read;
-mod tagplan;
+pub mod tagplan;
 mod write;
 
 pub use write::OPT_STANDARD_TAGS;

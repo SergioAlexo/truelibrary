@@ -41,7 +41,8 @@ use crate::{Serato, SERATO_DIR};
 /// `WriteOptions::format_options` key: also write standard BPM / key tags (`"true"`).
 pub const OPT_STANDARD_TAGS: &str = "write_standard_tags";
 
-/// Fields describing the audio file itself; never rewritten on an existing entry.
+/// Fields describing the audio file itself; Serato's own values are never touched or
+/// added on an existing entry (they are written only for new entries).
 const FILE_FACTS: [&str; 5] = ["ttyp", "tlen", "tbit", "tsmp", "uadd"];
 
 type RawFields = Vec<(String, Vec<u8>)>;
@@ -123,7 +124,10 @@ fn group_tracks(
         };
         let key = cp.match_key();
         if !seen.insert(key.clone()) {
-            skipped.push((t.id, "duplicate of an earlier track (same path)".to_string()));
+            skipped.push((
+                t.id,
+                "duplicate of an earlier track (same path)".to_string(),
+            ));
             continue;
         }
         // Which drive?
@@ -134,7 +138,10 @@ fn group_tracks(
         {
             let (root, d) = &fmt.extra_drives[i];
             let rc = root_cp(root);
-            match groups.iter().position(|g| g.root.match_key() == rc.match_key()) {
+            match groups
+                .iter()
+                .position(|g| g.root.match_key() == rc.match_key())
+            {
                 Some(g) => g,
                 None => {
                     groups.push(Group {
@@ -156,7 +163,10 @@ fn group_tracks(
                 0
             } else {
                 let root = spath::drive_root(&cp);
-                match groups.iter().position(|g| g.root.match_key() == root.match_key()) {
+                match groups
+                    .iter()
+                    .position(|g| g.root.match_key() == root.match_key())
+                {
                     Some(g) => g,
                     None => {
                         groups.push(Group {
@@ -206,7 +216,10 @@ fn extras_fields(v: Option<&Value>) -> RawFields {
 }
 
 fn fields_of(inner: &[crate::tlv::Field<'_>]) -> RawFields {
-    inner.iter().map(|f| (f.tag_str(), f.data.to_vec())).collect()
+    inner
+        .iter()
+        .map(|f| (f.tag_str(), f.data.to_vec()))
+        .collect()
 }
 
 fn pfil_of(fields: &RawFields) -> Option<String> {
@@ -232,7 +245,7 @@ fn merge_otrk(old: &RawFields, t: &Track, stored: &str) -> Option<RawFields> {
     let mut out = old.clone();
     let mut changed = false;
     for (tag, data) in model_fields(t, old_ulbl) {
-        if FILE_FACTS.contains(&tag) && old.iter().any(|(t, _)| t == tag) {
+        if FILE_FACTS.contains(&tag) {
             continue;
         }
         if current.get(tag) == Some(&data) {
@@ -262,7 +275,12 @@ struct CrateSpec {
     smart: Option<Vec<u8>>,
 }
 
-fn flatten(nodes: &[Node], prefix: &mut Vec<String>, out: &mut Vec<CrateSpec>, rep: &mut WriteReport) {
+fn flatten(
+    nodes: &[Node],
+    prefix: &mut Vec<String>,
+    out: &mut Vec<CrateSpec>,
+    rep: &mut WriteReport,
+) {
     for n in nodes {
         match n {
             Node::Folder {
@@ -271,6 +289,7 @@ fn flatten(nodes: &[Node], prefix: &mut Vec<String>, out: &mut Vec<CrateSpec>, r
                 extras,
                 ..
             } => {
+                let before = out.len();
                 prefix.push(name.clone());
                 if extras.get(X_FOLDER_CRATE).and_then(Value::as_bool) == Some(true) {
                     out.push(CrateSpec {
@@ -282,6 +301,14 @@ fn flatten(nodes: &[Node], prefix: &mut Vec<String>, out: &mut Vec<CrateSpec>, r
                 }
                 flatten(children, prefix, out, rep);
                 prefix.pop();
+                if out.len() == before {
+                    rep.push_loss(
+                        None,
+                        Some(name.clone()),
+                        LossKind::FieldUnsupported("empty folder".to_string()),
+                        "Serato folders exist only through the crates inside them; an empty folder is not written",
+                    );
+                }
             }
             Node::Playlist {
                 name,
@@ -419,7 +446,12 @@ pub(crate) fn write(
     let mut rep = WriteReport::default();
     let g = group_tracks(fmt, lib, &dir, &opts.path_map)?;
     for (id, why) in &g.skipped {
-        rep.push_loss(Some(*id), None, LossKind::TrackSkipped(why.clone()), why.clone());
+        rep.push_loss(
+            Some(*id),
+            None,
+            LossKind::TrackSkipped(why.clone()),
+            why.clone(),
+        );
     }
     let standard = opts
         .format_options
@@ -495,10 +527,7 @@ pub(crate) fn write(
                         ),
                     ));
                 }
-                let version = fields
-                    .iter()
-                    .find(|f| &f.tag == b"vrsn")
-                    .map(|f| f.text());
+                let version = fields.iter().find(|f| &f.tag == b"vrsn").map(|f| f.text());
                 match version {
                     Some(v) if db_version_supported(&v) => {}
                     Some(v) => {
@@ -585,6 +614,8 @@ pub(crate) fn write(
         let by_track: HashMap<TrackId, &GTrack> = grp.tracks.iter().map(|t| (t.id, t)).collect();
         let mut written_stems: Vec<String> = Vec::new();
         let mut written_smart: Vec<String> = Vec::new();
+        // Crates that did not exist before (only these are added to neworder.pref).
+        let mut new_stems: Vec<String> = Vec::new();
         for (stem, si) in &stems {
             let spec = &specs[*si];
             let paths: Vec<String> = spec
@@ -612,6 +643,9 @@ pub(crate) fn write(
             }
             let f = grp.dir.join("Subcrates").join(format!("{stem}.crate"));
             let old = std::fs::read(&f).ok();
+            if old.is_none() {
+                new_stems.push(stem.clone());
+            }
             let mut fields: RawFields = Vec::new();
             if let Some(b) = &old {
                 let c = parse_crate(b);
@@ -661,19 +695,18 @@ pub(crate) fn write(
         // -- neworder.pref --
         let pref = grp.dir.join("neworder.pref");
         let old = std::fs::read(&pref).ok();
-        let names: Vec<String> = written_stems.clone();
         let new = match (&old, opts.mode) {
             (Some(b), mode) => {
                 let mut n = NewOrder::parse(b);
                 if mode == WriteMode::Replace {
-                    n.retain_crates(&names);
+                    n.retain_crates(&written_stems);
                 }
-                n.add_crates(&names);
+                n.add_crates(&new_stems);
                 Some(n)
             }
-            (None, WriteMode::Create) if !names.is_empty() => {
+            (None, WriteMode::Create) if !written_stems.is_empty() => {
                 let mut n = NewOrder::new();
-                n.add_crates(&names);
+                n.add_crates(&written_stems);
                 Some(n)
             }
             _ => None,
@@ -712,7 +745,10 @@ pub(crate) fn write(
                         Some(m.id),
                         None,
                         LossKind::TrackSkipped("tags unreadable".to_string()),
-                        format!("{}: cannot read tags ({e}); file left untouched", m.file.display()),
+                        format!(
+                            "{}: cannot read tags ({e}); file left untouched",
+                            m.file.display()
+                        ),
                     );
                     continue;
                 }
@@ -743,10 +779,18 @@ pub(crate) fn write(
                 },
             );
             for (kind, detail) in p.losses {
-                rep.push_loss(Some(m.id), None, kind, format!("{}: {detail}", m.file.display()));
+                rep.push_loss(
+                    Some(m.id),
+                    None,
+                    kind,
+                    format!("{}: {detail}", m.file.display()),
+                );
             }
-            rep.notes
-                .extend(p.notes.into_iter().map(|n| format!("{}: {n}", m.file.display())));
+            rep.notes.extend(
+                p.notes
+                    .into_iter()
+                    .map(|n| format!("{}: {n}", m.file.display())),
+            );
             if !p.edit.is_empty() {
                 plan.audio.push(AudioJob {
                     id: m.id,
@@ -779,9 +823,9 @@ pub(crate) fn write(
             Ok(()) => rep.files_written.push(j.file.clone()),
             Err(e) => {
                 let why = match &e {
-                    GuardError::Unhashable(_) | GuardError::Edit(_) | GuardError::PayloadChanged => {
-                        "file left untouched"
-                    }
+                    GuardError::Unhashable(_)
+                    | GuardError::Edit(_)
+                    | GuardError::PayloadChanged => "file left untouched",
                     GuardError::Commit(_) => "file left untouched",
                     GuardError::Restored(_) => "file restored to its original",
                     GuardError::RestoreFailed(..) => "RESTORE FAILED, see the backup file",

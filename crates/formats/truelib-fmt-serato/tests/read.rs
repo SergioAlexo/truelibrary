@@ -1,7 +1,7 @@
 mod common;
 
 use common::*;
-use truelib_core::{Format, Location, ReadOptions, TruelibError, WriteOptions};
+use truelib_core::{Format, Location, ReadOptions, TruelibError};
 use truelib_fmt_serato::Serato;
 use truelib_model::{CueKind, Library, Ms, Node, Rgb, TrackId};
 

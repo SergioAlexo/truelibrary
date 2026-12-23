@@ -90,7 +90,10 @@ where
         )));
     }
     let before = hash(path).map_err(|e| {
-        GuardError::Unhashable(format!("{}: cannot hash audio payload: {e}", path.display()))
+        GuardError::Unhashable(format!(
+            "{}: cannot hash audio payload: {e}",
+            path.display()
+        ))
     })?;
 
     let tmp = sibling(path, "tmp");

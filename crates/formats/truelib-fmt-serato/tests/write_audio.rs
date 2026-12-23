@@ -12,9 +12,7 @@ use base64::Engine;
 use common::*;
 use lofty::config::{ParseOptions, WriteOptions};
 use lofty::file::{AudioFile, FileType};
-use lofty::id3::v2::{
-    BinaryFrame, Frame, FrameId, GeneralEncapsulatedObject, Id3v2Tag,
-};
+use lofty::id3::v2::{BinaryFrame, Frame, FrameId, GeneralEncapsulatedObject, Id3v2Tag};
 use lofty::mp4::{Atom, AtomData, AtomIdent, Ilst};
 use lofty::ogg::tag::VorbisComments;
 use lofty::probe::Probe;
@@ -106,10 +104,12 @@ fn unmanaged(p: &Path, managed: &[&str]) -> Vec<String> {
     match ft {
         FileType::Mpeg | FileType::Aiff | FileType::Wav => {
             let tag = match ft {
-                FileType::Mpeg => lofty::mpeg::MpegFile::read_from(&mut open(), ParseOptions::new())
-                    .unwrap()
-                    .id3v2()
-                    .cloned(),
+                FileType::Mpeg => {
+                    lofty::mpeg::MpegFile::read_from(&mut open(), ParseOptions::new())
+                        .unwrap()
+                        .id3v2()
+                        .cloned()
+                }
                 FileType::Aiff => {
                     lofty::iff::aiff::AiffFile::read_from(&mut open(), ParseOptions::new())
                         .unwrap()
@@ -255,7 +255,11 @@ fn payload_is_identical_after_writing_for_every_container() {
 
         // Writing the same thing again keeps the payload and the tags.
         write_tags(&p, &edit).unwrap();
-        assert_eq!(payload_hash(&p).unwrap().1, pristine, "{name}: second write");
+        assert_eq!(
+            payload_hash(&p).unwrap().1,
+            pristine,
+            "{name}: second write"
+        );
         assert_eq!(read_raw_tags(&p).unwrap().markers2, raw.markers2);
 
         // And a Markers2 from the file decodes to what was written.
@@ -366,7 +370,11 @@ fn files_that_cannot_be_hashed_are_never_touched() {
     for p in [&fake, &flac, &wav] {
         let before = fs::read(p).unwrap();
         let e = write_tags(p, &edit).unwrap_err();
-        assert!(matches!(e, GuardError::Unhashable(_)), "{}: {e}", p.display());
+        assert!(
+            matches!(e, GuardError::Unhashable(_)),
+            "{}: {e}",
+            p.display()
+        );
         assert_eq!(fs::read(p).unwrap(), before);
     }
     // Missing file.

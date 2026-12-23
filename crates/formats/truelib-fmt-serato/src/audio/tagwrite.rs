@@ -226,8 +226,12 @@ fn id3(path: &Path, ft: Option<FileType>, e: &TagEdit) -> Result<(), String> {
     for w in &wanted {
         // Compare the decoded GEOB, not the framing bytes.
         let ok = match geob_desc(w) {
-            Some(d) => after.iter().any(|f| geob_desc(f).as_deref() == Some(d.as_str()) && geob_data(f) == geob_data(w)),
-            None => after.iter().any(|f| f.id().as_str() == w.id().as_str() && frame_text(f) == frame_text(w)),
+            Some(d) => after.iter().any(|f| {
+                geob_desc(f).as_deref() == Some(d.as_str()) && geob_data(f) == geob_data(w)
+            }),
+            None => after
+                .iter()
+                .any(|f| f.id().as_str() == w.id().as_str() && frame_text(f) == frame_text(w)),
         };
         if !ok {
             return Err("written frame does not read back identically".to_string());
