@@ -32,7 +32,7 @@
 | T22 | merged | task/T22-rekordbox-usb | rekordbox-usb read (export.pdb + ANLZ) and write via baken-export, Create/Upsert/Replace, safety checks |
 | T20 | merged | task/T20-serato-write | Serato write: database V2 upsert, crates, guarded tag writes (MP3/AIFF/WAV/FLAC/Ogg/M4A); modifies audio files; synthetic only |
 | T07c | merged | task/T07c-pipeline-fixes | pipeline fixes: verify path/format, read options, notes |
-| T21 | review | task/T21-rekordbox-db-write | rekordbox master.db experimental write (Upsert/Replace), one tx on temp copy + verify + atomic swap; hot-cue palette unified; synthetic only |
+| T21 | merged | task/T21-rekordbox-db-write | rekordbox master.db experimental write (Upsert/Replace), one tx on temp copy + verify + atomic swap; hot-cue palette unified; synthetic only |
 | T03–T28 | todo | | |
 
 States: todo · in progress · review · merged · blocked
