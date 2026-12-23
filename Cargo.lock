@@ -1289,11 +1289,14 @@ dependencies = [
  "lofty",
  "proptest",
  "serde_json",
+ "sha2",
  "tempfile",
+ "thiserror",
  "truelib-core",
  "truelib-model",
  "truelib-paths",
  "truelib-timing",
+ "truelib-transform",
 ]
 
 [[package]]
