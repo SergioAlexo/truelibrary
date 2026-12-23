@@ -121,8 +121,8 @@ also has rating 3, play count 2, a comment and a red colour where supported. Pla
 folder `Synthetic Folder` → `Playlist A` (tracks 1, 2, 3) and top-level `Playlist B`
 (3, 1, 3: order + duplicate). Plain playlist formats hold one playlist (`Playlist A`).
 
-Known guesses (verify against HUMAN H2 fixtures): VirtualDJ loop `Size` assumed in beats
-and a cue without `Num` treated as a memory cue; rekordbox `Colour`, Traktor `COLOR`
+Known guesses (verify against HUMAN H2 fixtures): a VirtualDJ cue without `Num`
+treated as a memory cue (the loop `Size` is in seconds, corrected in T12); rekordbox `Colour`, Traktor `COLOR`
 index and `RANKING` scale, iTunes `Rating` 0-100.
 
 ### Placeholders

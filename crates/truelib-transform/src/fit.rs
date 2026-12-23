@@ -114,33 +114,50 @@ fn fit_grid(t: &mut Track, caps: &Capabilities, sink: &mut Sink) {
             sink.field("beat grid", 1, "format stores no beat grids (BPM kept)");
         }
         GridSupport::Constant => {
-            if grid.markers.len() <= 1 {
-                return;
-            }
             let n = grid.markers.len();
             let first = grid.markers[0];
             match grid.anchor_bpm() {
-                Some((_, _, false)) => {
-                    // Constant tempo spread over several markers: the first one says it all.
-                    t.grid = Some(BeatGrid {
-                        markers: vec![first],
-                    });
-                }
-                Some((anchor, bpm, true)) if bpm.is_finite() && bpm > 0.0 => {
-                    let end = grid_end(t, grid);
-                    let drift = max_drift(grid, anchor, bpm, end);
-                    sink.track(
-                        t.id,
-                        LossKind::GridSimplified,
-                        format!(
+                Some((anchor, bpm, lossy)) if bpm.is_finite() && bpm > 0.0 => {
+                    let mut detail = None;
+                    if n > 1 && lossy {
+                        let end = grid_end(t, grid);
+                        let drift = max_drift(grid, anchor, bpm, end);
+                        detail = Some(format!(
                             "variable grid ({n} markers) reduced to {bpm:.3} BPM anchored at {}; \
                              max drift {drift:.1} ms",
                             fmt_pos(anchor)
-                        ),
-                    );
-                    t.grid = Some(BeatGrid::constant(anchor, bpm, 1));
+                        ));
+                    } else if first.beat_in_bar != 1 && anchor != first.pos {
+                        // Constant tempo (one marker or several): the target anchors on a
+                        // downbeat, so move the marker to the next one.
+                        detail = Some(format!(
+                            "grid marker on beat {} moved to the next downbeat at {}",
+                            first.beat_in_bar,
+                            fmt_pos(anchor)
+                        ));
+                    }
+                    if let Some(d) = detail {
+                        sink.track(t.id, LossKind::GridSimplified, d);
+                    }
+                    if n > 1 || first.beat_in_bar != 1 {
+                        // Keep the first marker's tempo for a plain constant grid; the
+                        // lossy average otherwise.
+                        let keep = if lossy { bpm } else { first.bpm };
+                        let at = if first.beat_in_bar == 1 {
+                            first.pos
+                        } else {
+                            anchor
+                        };
+                        let at = if lossy { anchor } else { at };
+                        t.grid = Some(BeatGrid::constant(at, keep, 1));
+                    }
+                    if n > 1 || t.bpm.is_none() {
+                        // The format's BPM field follows the grid it will store.
+                        let b = t.grid.as_ref().map_or(bpm, |g| g.markers[0].bpm);
+                        t.bpm = Some(b);
+                    }
                 }
-                _ => {
+                _ if n > 1 => {
                     t.grid = None;
                     sink.track(
                         t.id,
@@ -148,6 +165,7 @@ fn fit_grid(t: &mut Track, caps: &Capabilities, sink: &mut Sink) {
                         format!("unusable variable grid ({n} markers) dropped"),
                     );
                 }
+                _ => {}
             }
         }
     }

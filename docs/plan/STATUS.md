@@ -22,6 +22,7 @@
 | T05b | merged | task/T05b-fileurl-edge | file URL: POSIX folder named `X:` no longer decoded as a drive |
 | T19 | merged | task/T19-tierc-research | Tier-C research: dex3 provisional A, others P |
 | T18 | merged | task/T18-djuced-research | DJUCED decision doc (XML route, DB schema not public), skeleton crate, T24 brief |
+| T06b | review | task/T06b-fit-fixes | fit: Constant grids set track.bpm + move off-downbeat marker; ReadOptions.include_drive_databases; WriteOptions.format_options |
 | T03–T28 | todo | | |
 
 States: todo · in progress · review · merged · blocked
@@ -207,3 +208,8 @@ Not done / limitations: DB schema, cue units, key encoding not publicly document
 Open questions: does DJUCED import memory cues/colours/ratings from XML, and which timing frame? (H4)
 Requests: none. HUMAN H2: a real `DJUCED.db` (+ `sqlite_master` dump), a DJUCED PRO XML export of the same tracks, an MP3 with DJUCED tags (details in djuced.md).
 How to try it: cargo test -p truelib-fmt-djuced; H4: `truelib convert --from rekordbox-xml=<file> --to djuced=<out>.xml`, import in DJUCED.
+
+### T06b: fit grid fixes + option channels (2026-12-22)
+Done: `fit` for `GridSupport::Constant`: reducing a multi-marker grid sets `track.bpm` to the stored grid BPM (single-marker grids only fill a missing BPM); a first marker with `beat_in_bar != 1` moves to the next downbeat with `GridSimplified` (also when several same-tempo markers collapse). Idempotent; existing test `constant_multi_marker_grid_collapses_silently` now uses a downbeat marker, new tests cover the rest. `ReadOptions::include_drive_databases` (serde default false) used by `VirtualDj::read` (merges `detect_drives()`); `WriteOptions::format_options: BTreeMap<String,String>` (serde default) used by playlists (`absolute_paths=true`). README stale VirtualDJ loop-size line fixed.
+Tests: new unit/integration tests in transform, core (serde defaults), virtualdj (injected drive lookup, no real drives touched), playlists.
+Requests: CLI (T16/T18) may expose `--include-drive-databases` and `--format-option k=v`.

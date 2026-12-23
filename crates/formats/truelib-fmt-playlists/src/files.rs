@@ -91,7 +91,7 @@ impl Format for PlaylistFileFormat {
     }
 
     fn files_touched(&self, lib: &Library, loc: &Location) -> Vec<PathBuf> {
-        match self.plan(lib, loc) {
+        match self.plan(lib, loc, false) {
             Ok(plan) => plan
                 .files
                 .into_iter()
@@ -114,7 +114,8 @@ impl Format for PlaylistFileFormat {
                 self.codec.id()
             )));
         }
-        let plan = self.plan(lib, loc)?;
+        let absolute_paths = self.fmt_absolute(opts);
+        let plan = self.plan(lib, loc, absolute_paths)?;
         let mut report = plan.report;
         if !opts.dry_run {
             for (path, bytes) in &plan.files {
@@ -224,6 +225,7 @@ struct Plan {
 
 struct Planner<'a> {
     fmt: &'a PlaylistFileFormat,
+    absolute_paths: bool,
     lib: &'a Library,
     files: Vec<(PathBuf, Vec<u8>)>,
     report: WriteReport,
@@ -231,12 +233,27 @@ struct Planner<'a> {
 }
 
 impl PlaylistFileFormat {
-    fn plan(&self, lib: &Library, loc: &Location) -> Result<Plan, TruelibError> {
+    /// Absolute paths requested via [`WriteConfig`] or `format_options["absolute_paths"]`.
+    fn fmt_absolute(&self, opts: &WriteOptions) -> bool {
+        self.cfg.absolute_paths
+            || opts
+                .format_options
+                .get("absolute_paths")
+                .is_some_and(|v| v.eq_ignore_ascii_case("true"))
+    }
+
+    fn plan(
+        &self,
+        lib: &Library,
+        loc: &Location,
+        absolute_paths: bool,
+    ) -> Result<Plan, TruelibError> {
         let target = absolute(&loc.path);
         let dir_mode =
             target.is_dir() || matches!(loc.kind, LocationKind::Directory | LocationKind::Drive);
         let mut p = Planner {
             fmt: self,
+            absolute_paths,
             lib,
             files: Vec::new(),
             report: WriteReport::default(),
@@ -488,7 +505,7 @@ impl Planner<'_> {
         requested_ext: &str,
     ) -> (Option<&'static str>, Vec<u8>, Vec<String>) {
         let dir_cp = CanonicalPath::from_path(dir).ok();
-        let mode = if self.fmt.cfg.absolute_paths || dir_cp.is_none() {
+        let mode = if self.absolute_paths || dir_cp.is_none() {
             EntryMode::Absolute
         } else {
             EntryMode::Relative

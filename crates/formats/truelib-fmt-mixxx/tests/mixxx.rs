@@ -112,7 +112,7 @@ fn read_filters() {
     let opts = ReadOptions {
         playlists_filter: vec!["Warmup".into()],
         include_unreferenced_tracks: false,
-        read_audio_tags: false,
+        ..ReadOptions::default()
     };
     let lib = Mixxx.read(&Location::file(&path), &opts).expect("read");
     assert_eq!(lib.playlists.len(), 1);
