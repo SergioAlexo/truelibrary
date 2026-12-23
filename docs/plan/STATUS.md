@@ -20,6 +20,7 @@
 | T12 | merged | task/T12-virtualdj | VirtualDJ database.xml + .vdjfolder/.vdjfilter read/write (Create/Upsert/Replace), DOM edit in place, extras round-trip; cue/loop encodings still unverified |
 | T14 | merged | task/T14-engine | Engine DJ m.db read/write (Create/Upsert/Replace), blob codecs, linked-list playlists; synthetic fixtures only, schema unverified vs real libraries |
 | T05b | merged | task/T05b-fileurl-edge | file URL: POSIX folder named `X:` no longer decoded as a drive |
+| T19 | review | task/T19-tierc-research | Tier-C research: dex3 provisional A, others P |
 | T03–T28 | todo | | |
 
 States: todo · in progress · review · merged · blocked
@@ -190,3 +191,10 @@ Requests: none (everything is worked around locally). HUMAN H2: please supply re
 How to try it: `cargo test -p truelib-fmt-engine`. Real-app check (H4, Engine DJ closed, on a COPY of the library first): `truelib convert --from rekordbox-xml=<file> --to engine=<copy of Engine Library> --mode upsert --dry-run`, then without `--dry-run`, then open the copy in Engine DJ and check grids, cues, loops and playlist order.
 ### T05b: file URL drive-letter edge case (2026-12-22)
 Done: the encoder writes a POSIX first segment exactly `X:` as `X%3A`; the decoder detects `/X:` / `/X|` drives on the raw (not yet percent-decoded) path, so `file:///A%3A` is the folder `/A:` while `file:///A:` is still drive `A:\`. Unit test `posix_folder_named_like_drive_round_trips`; proptest `round_trip_any_segment` passed 3x at PROPTEST_CASES=50000. Limitation: a drive URL written as `file:///C%3A/x` (encoded colon) now decodes as POSIX `/C:/x`. Open questions/requests: none.
+### T19: Tier-C research spike (2026-12-22)
+Done: `docs/formats/misc.md` (verdict table + per-app notes + sources), T25 rewritten (one sub-brief: DEX 3 adapter, gated on a fixture). Verdicts: Cross DJ P, UltraMixer P, MegaSeg P, PCDJ DEX 3 A-provisional (id `dex3`), Beatport/Beatsource DJ X.
+Tests: no code changed; fmt/clippy/test/1.91 check run (see commit).
+Not done / limitations: desk research only; public docs say almost nothing about Cross/UltraMixer/MegaSeg storage, and DEX 3 only that it is XML. No ID except `dex3` is adopted (others reserved). Brief named docs/formats/tier-c.md; coordinator said misc.md, so misc.md was used.
+Open questions: does the DEX 3 XML hold usable cues/BPM? Is Cross's library SQLite?
+Requests: HUMAN H2: DEX 3 `DATABASE` folder (small library with cues/playlists); optionally Cross/UltraMixer/MegaSeg library files.
+How to try it: read docs/formats/misc.md.
