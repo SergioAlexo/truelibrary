@@ -2088,8 +2088,15 @@ dependencies = [
 name = "truelib-fmt-djuced"
 version = "0.1.0"
 dependencies = [
+ "insta",
+ "proptest",
+ "serde_json",
+ "tempfile",
  "truelib-core",
  "truelib-fmt-rekordbox",
+ "truelib-model",
+ "truelib-paths",
+ "truelib-transform",
 ]
 
 [[package]]

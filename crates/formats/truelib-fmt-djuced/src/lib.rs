@@ -8,7 +8,9 @@
 //!   opens in DJUCED 6.3.2+ (Rekordbox.xml category, right-click a playlist, Import).
 //! - **Read**: a rekordbox XML file exported by DJUCED PRO/PRO+ (gear next to All Songs) is read
 //!   by the `rekordbox-xml` reader, so `truelib convert --from rekordbox-xml=<file>` already
-//!   covers it. Reading `DJUCED.db` directly is not implemented.
+//!   covers it; `djuced` reads the same file itself (sniffing the `DJ_PLAYLISTS` root) and tags
+//!   the library as coming from `djuced`. Reading `DJUCED.db` directly is not implemented and
+//!   blocked on a real fixture (HUMAN H2).
 //!
 //! Owning tasks: T18 (research, skeleton), T24 (adapter).
 
@@ -39,7 +41,7 @@ DJUCED's own DJUCED.db was changed.";
 /// playlists; the Hercules announcement also lists tags and beat grids). Claims are
 /// conservative until the HUMAN H4 check confirms more.
 pub static CAPABILITIES: Capabilities = Capabilities {
-    read: false,
+    read: true,
     write: true,
     hot_cues: 8,
     memory_cues: Limit::None,
@@ -90,6 +92,37 @@ fn is_djuced_library(path: &Path) -> bool {
         || path
             .file_name()
             .is_some_and(|n| n.eq_ignore_ascii_case(DB_FILE))
+}
+
+/// What a path to read looks like.
+#[derive(Debug, PartialEq, Eq)]
+enum Sniffed {
+    /// XML with a `DJ_PLAYLISTS` root (rekordbox XML, as exported by DJUCED PRO/PRO+).
+    RekordboxXml,
+    /// A SQLite file or a file named like DJUCED's database.
+    Database,
+    /// Anything else (or unreadable).
+    Unknown,
+}
+
+/// Looks at the file name and the first bytes only; never opens a database.
+fn sniff(path: &Path) -> Sniffed {
+    use std::io::Read;
+    let mut head = Vec::new();
+    if let Ok(f) = std::fs::File::open(path) {
+        let _ = f.take(8192).read_to_end(&mut head);
+    }
+    if head.starts_with(b"SQLite format 3\0") {
+        return Sniffed::Database;
+    }
+    let text = String::from_utf8_lossy(&head);
+    if text.contains("<DJ_PLAYLISTS") {
+        return Sniffed::RekordboxXml;
+    }
+    if is_djuced_library(path) {
+        return Sniffed::Database;
+    }
+    Sniffed::Unknown
 }
 
 fn delegate() -> Option<Box<dyn Format>> {
@@ -151,13 +184,33 @@ impl Format for Djuced {
             .collect()
     }
 
-    fn read(&self, loc: &Location, _opts: &ReadOptions) -> Result<Library, TruelibError> {
-        Err(TruelibError::Other(format!(
-            "djuced: reading DJUCED.db is not supported ({}): its schema is not publicly \
-             documented. In DJUCED PRO/PRO+ export the library as rekordbox XML (gear next to \
-             All Songs) and read that with `--from rekordbox-xml=<file>`",
-            loc.path.display()
-        )))
+    fn read(&self, loc: &Location, opts: &ReadOptions) -> Result<Library, TruelibError> {
+        match sniff(&loc.path) {
+            Sniffed::RekordboxXml => {
+                let Some(xml) = delegate() else {
+                    return Err(TruelibError::Other(
+                        "djuced: reading needs the rekordbox-xml reader, which is not \
+                         available in this build"
+                            .into(),
+                    ));
+                };
+                let mut lib = xml.read(&Location::file(loc.path.clone()), opts)?;
+                lib.source.format = Some(FormatId::DJUCED);
+                Ok(lib)
+            }
+            Sniffed::Database => Err(TruelibError::Other(format!(
+                "djuced: reading DJUCED.db is not supported ({}): its schema is not publicly \
+                 documented. In DJUCED PRO/PRO+ export the library as rekordbox XML (gear next \
+                 to All Songs) and read that with `--from djuced=<file.xml>` (or \
+                 `--from rekordbox-xml=<file.xml>`)",
+                loc.path.display()
+            ))),
+            Sniffed::Unknown => Err(TruelibError::Other(format!(
+                "djuced: {} is not a rekordbox XML export (no <DJ_PLAYLISTS> root). Export \
+                 the library from DJUCED PRO/PRO+ as rekordbox XML and pass that file",
+                loc.path.display()
+            ))),
+        }
     }
 
     fn files_touched(&self, _lib: &Library, loc: &Location) -> Vec<PathBuf> {
@@ -207,7 +260,7 @@ mod tests {
         assert_eq!(f.len(), 1);
         assert_eq!(f[0].id(), FormatId::DJUCED);
         let caps = f[0].capabilities();
-        assert!(caps.write && !caps.read);
+        assert!(caps.write && caps.read);
         assert_eq!(caps.write_modes, &[WriteMode::Create]);
     }
 
@@ -252,11 +305,24 @@ mod tests {
     }
 
     #[test]
-    fn read_explains_alternative() {
+    fn read_db_explains_alternative() {
         let e = Djuced
             .read(&Location::file("DJUCED.db"), &ReadOptions::default())
             .unwrap_err();
-        assert!(e.to_string().contains("rekordbox-xml"));
+        assert!(e.to_string().contains("rekordbox"));
+        let dir = tempfile::tempdir().unwrap();
+        let fake = dir.path().join("lib.bin");
+        std::fs::write(&fake, b"SQLite format 3\0rest").unwrap();
+        let e = Djuced
+            .read(&Location::file(&fake), &ReadOptions::default())
+            .unwrap_err();
+        assert!(e.to_string().contains("not supported"), "{e}");
+        let txt = dir.path().join("x.txt");
+        std::fs::write(&txt, b"hello").unwrap();
+        let e = Djuced
+            .read(&Location::file(&txt), &ReadOptions::default())
+            .unwrap_err();
+        assert!(e.to_string().contains("DJ_PLAYLISTS"), "{e}");
     }
 
     #[test]

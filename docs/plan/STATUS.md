@@ -26,6 +26,7 @@
 | T15 | merged | task/T15-serato-read | Serato read: database V2, crates, smart crates (native), GEOB/Vorbis/MP4 tag codecs (encode+decode); write = T20; synthetic only |
 | T16 | merged | task/T16-rekordbox-db-read | rekordbox master.db read (SQLCipher via rb-exp git dep, temp copy), ANLZ PQTZ grid, cues, playlists, smart lists; synthetic fixtures only |
 | T08 | merged | task/T08-cli | truelib CLI: formats/detect/inspect/convert/sync/matrix/backup/validate, exit codes, docs/CAPABILITIES.md |
+| T24 | review | task/T24-djuced-adapter | XML read via sniffing + rekordbox-xml, tests; DB reader blocked on H2 |
 | T03–T28 | todo | | |
 
 States: todo · in progress · review · merged · blocked
@@ -239,3 +240,11 @@ Not done / limitations: the interactive y/N prompt path (needs a TTY) is unteste
 Open questions: (1) should `--strict` also fail a `--dry-run`? (it does now: exit 2 on a dry run with losses, handy for CI). (2) Should convert allow several `--to` (pipeline supports it)? Now only `sync` does, as in PLAN.
 Requests: (1) truelib-pipeline `ConvertRequest`: add `read: ReadOptions` (or a `include_drive_databases` flag) so the CLI need not wrap every format in a decorator to pass `--include-drive-databases` to `convert/sync`. (2) m3u (T09/T07): the writer renames `out.m3u` to `out.m3u8` when a playlist has non-ASCII text, but the pipeline's verify step re-reads the requested `.m3u` path and reports "not found" (exit 1 for the user although the write succeeded). Either report the real path in `WriteReport.files_written` and let verify follow it, or do not rename. (3) rekordbox-xml fixture has placeholder-only audio paths; nothing needed.
 How to try it: `cargo run -p truelib-cli -- formats`; `truelib convert --from rekordbox-xml=<rekordbox.xml> --to traktor=<new>\collection.nml --dry-run`; `truelib matrix`.
+
+### T24: DJUCED adapter (2026-12-22)
+Done: `djuced` read now accepts a rekordbox XML export (sniffs `<DJ_PLAYLISTS` in the first 8 KiB, delegates to the `rekordbox-xml` reader, sets `source.format = djuced`); SQLite/`DJUCED.db` paths and other files give clear errors with the XML export route; `capabilities.read = true`. Write unchanged from T18 (Create, .xml only, import notes). `docs/formats/djuced.md` updated with status and what stays blocked.
+Tests: 5 unit + 5 integration (`tests/djuced.rs`: synthetic fixture read + insta snapshot, write/read round trip under DJUCED caps incl. loops, <=8 hot cues, flattened playlists, empty library, non-DJ XML rejected, proptest `arb_library -> fit -> write -> read -> equal`, 64 cases). New synthetic fixture `tests/fixtures/synthetic/djuced/djuced-export.xml`.
+Not done / limitations: no DB reader (schema undocumented, no fixture; deliberately not invented); no timing row (T26); capabilities unchanged/conservative; `detect()` returns only `DJUCED.db`, which `read` rejects with guidance.
+Open questions: real `PRODUCT` name and attributes of a DJUCED PRO export; do memory cues, colours, ratings, folders survive import (H4)?
+Requests: CLI/pipeline may want a `detect()`-time note that djuced reads XML only. HUMAN H2: real `DJUCED.db` + `sqlite_master` dump, DJUCED PRO XML export of the same tracks, MP3 with DJUCED tags.
+How to try it (H4): `truelib convert --from rekordbox-db --to djuced=~/Documents/truelib-for-djuced.xml`, then in DJUCED 6.3.2+: Settings > Browser > rekordbox XML, Rekordbox.xml category > Import, right-click a playlist > Import; check cue positions on an MP3 and a FLAC, pad loops, playlist order.
