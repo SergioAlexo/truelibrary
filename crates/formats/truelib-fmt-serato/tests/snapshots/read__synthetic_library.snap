@@ -1,0 +1,512 @@
+---
+source: crates/formats/truelib-fmt-serato/tests/read.rs
+expression: "normalized(&lib, fx.path())"
+---
+{
+  "extras": {
+    "serato.db_version": "2.0/Serato Scratch LIVE Database",
+    "serato.read_warnings": [
+      "5 audio file(s) not found; their cues, grid and colour were not read"
+    ]
+  },
+  "playlists": [
+    {
+      "Playlist": {
+        "entries": [
+          0,
+          1
+        ],
+        "extras": {
+          "serato.crate_fields": [
+            {
+              "b64": "ADEALgAwAC8AUwBlAHIAYQB0AG8AIABTAGMAcgBhAHQAYwBoAEwAaQB2AGUAIABDAHIAYQB0AGU=",
+              "tag": "vrsn"
+            },
+            {
+              "b64": "dHZjbgAAAAoAdAByAGEAYwBrYnJldgAAAAEA",
+              "tag": "osrt"
+            }
+          ],
+          "serato.crate_file": "Warmup.crate"
+        },
+        "name": "Warmup",
+        "source_ids": {}
+      }
+    },
+    {
+      "Folder": {
+        "children": [
+          {
+            "Playlist": {
+              "entries": [
+                0
+              ],
+              "extras": {
+                "serato.crate_fields": [
+                  {
+                    "b64": "ADEALgAwAC8AUwBlAHIAYQB0AG8AIABTAGMAcgBhAHQAYwBoAEwAaQB2AGUAIABDAHIAYQB0AGU=",
+                    "tag": "vrsn"
+                  },
+                  {
+                    "b64": "dHZjbgAAAAoAdAByAGEAYwBrYnJldgAAAAEA",
+                    "tag": "osrt"
+                  }
+                ],
+                "serato.crate_file": "House.crate",
+                "serato.folder_crate": true
+              },
+              "name": "House",
+              "source_ids": {}
+            }
+          },
+          {
+            "Folder": {
+              "children": [
+                {
+                  "Playlist": {
+                    "entries": [
+                      1,
+                      2
+                    ],
+                    "extras": {
+                      "serato.crate_fields": [
+                        {
+                          "b64": "ADEALgAwAC8AUwBlAHIAYQB0AG8AIABTAGMAcgBhAHQAYwBoAEwAaQB2AGUAIABDAHIAYQB0AGU=",
+                          "tag": "vrsn"
+                        },
+                        {
+                          "b64": "dHZjbgAAAAoAdAByAGEAYwBrYnJldgAAAAEA",
+                          "tag": "osrt"
+                        }
+                      ],
+                      "serato.crate_file": "House%%Deep.crate",
+                      "serato.folder_crate": true
+                    },
+                    "name": "Deep",
+                    "source_ids": {}
+                  }
+                },
+                {
+                  "Playlist": {
+                    "entries": [
+                      2,
+                      2,
+                      4
+                    ],
+                    "extras": {
+                      "serato.crate_fields": [
+                        {
+                          "b64": "ADEALgAwAC8AUwBlAHIAYQB0AG8AIABTAGMAcgBhAHQAYwBoAEwAaQB2AGUAIABDAHIAYQB0AGU=",
+                          "tag": "vrsn"
+                        },
+                        {
+                          "b64": "dHZjbgAAAAoAdAByAGEAYwBrYnJldgAAAAEA",
+                          "tag": "osrt"
+                        }
+                      ],
+                      "serato.crate_file": "House%%Deep%%Dark.crate"
+                    },
+                    "name": "Dark",
+                    "source_ids": {}
+                  }
+                }
+              ],
+              "extras": {},
+              "name": "Deep",
+              "source_ids": {}
+            }
+          }
+        ],
+        "extras": {},
+        "name": "House",
+        "source_ids": {}
+      }
+    },
+    {
+      "Folder": {
+        "children": [
+          {
+            "Playlist": {
+              "entries": [
+                3
+              ],
+              "extras": {
+                "serato.crate_fields": [
+                  {
+                    "b64": "ADEALgAwAC8AUwBlAHIAYQB0AG8AIABTAGMAcgBhAHQAYwBoAEwAaQB2AGUAIABDAHIAYQB0AGU=",
+                    "tag": "vrsn"
+                  },
+                  {
+                    "b64": "dHZjbgAAAAoAdAByAGEAYwBrYnJldgAAAAEA",
+                    "tag": "osrt"
+                  }
+                ],
+                "serato.crate_file": "Parent.crate",
+                "serato.folder_crate": true
+              },
+              "name": "Parent",
+              "source_ids": {}
+            }
+          },
+          {
+            "Playlist": {
+              "entries": [
+                3,
+                0
+              ],
+              "extras": {
+                "serato.crate_fields": [
+                  {
+                    "b64": "ADEALgAwAC8AUwBlAHIAYQB0AG8AIABTAGMAcgBhAHQAYwBoAEwAaQB2AGUAIABDAHIAYQB0AGU=",
+                    "tag": "vrsn"
+                  },
+                  {
+                    "b64": "dHZjbgAAAAoAdAByAGEAYwBrYnJldgAAAAEA",
+                    "tag": "osrt"
+                  }
+                ],
+                "serato.crate_file": "Parent%%Child.crate"
+              },
+              "name": "Child",
+              "source_ids": {}
+            }
+          }
+        ],
+        "extras": {},
+        "name": "Parent",
+        "source_ids": {}
+      }
+    },
+    {
+      "Playlist": {
+        "entries": [],
+        "extras": {
+          "serato.crate_fields": [
+            {
+              "b64": "ADEALgAwAC8AUwBlAHIAYQB0AG8AIABTAGMAcgBhAHQAYwBoAEwAaQB2AGUAIABDAHIAYQB0AGU=",
+              "tag": "vrsn"
+            },
+            {
+              "b64": "dHZjbgAAAAoAdAByAGEAYwBrYnJldgAAAAEA",
+              "tag": "osrt"
+            }
+          ],
+          "serato.crate_file": "Empty.crate"
+        },
+        "name": "Empty",
+        "source_ids": {}
+      }
+    },
+    {
+      "Folder": {
+        "children": [
+          {
+            "Playlist": {
+              "entries": [
+                3
+              ],
+              "extras": {
+                "serato.crate_fields": [
+                  {
+                    "b64": "ADEALgAwAC8AUwBlAHIAYQB0AG8AIABTAGMAcgBhAHQAYwBoAEwAaQB2AGUAIABDAHIAYQB0AGU=",
+                    "tag": "vrsn"
+                  },
+                  {
+                    "b64": "dHZjbgAAAAoAdAByAGEAYwBrYnJldgAAAAEA",
+                    "tag": "osrt"
+                  }
+                ],
+                "serato.crate_file": "Folder only%%Inside.crate"
+              },
+              "name": "Inside",
+              "source_ids": {}
+            }
+          }
+        ],
+        "extras": {},
+        "name": "Folder only",
+        "source_ids": {}
+      }
+    },
+    {
+      "Smart": {
+        "extras": {
+          "serato.crate_file": "Hot BPM.scrate"
+        },
+        "materialized": [],
+        "name": "Hot BPM",
+        "rules": {
+          "canonical": null,
+          "native": [
+            "serato",
+            "dnJzbgAAAEQAMQAuADAALwBTAGUAcgBhAHQAbwAgAFMAYwByAGEAdABjAGgATABpAHYAZQAgAFMAbQBhAHIAdAAgAEMAcgBhAHQAZXJ1cnQAAAAYdHJmdAAAAAQAAAABdXJwdAAAAAQAAAAC"
+          ]
+        },
+        "source_ids": {}
+      }
+    }
+  ],
+  "source": {
+    "app_version": "2.0/Serato Scratch LIVE Database",
+    "format": "serato",
+    "path": null,
+    "read_at": null
+  },
+  "tracks": [
+    {
+      "bpm": 124.0,
+      "color": {
+        "name": null,
+        "rgb": "#3399FF"
+      },
+      "cues": [],
+      "date_added": "2019-04-08T09:22:06Z",
+      "extras": {
+        "serato.otrk_unmapped": [
+          {
+            "b64": "ADcALgAzADEAIABNAEI=",
+            "tag": "tsiz"
+          },
+          {
+            "b64": "AHTxgA==",
+            "tag": "ufsb"
+          },
+          {
+            "b64": "AA==",
+            "tag": "bmis"
+          },
+          {
+            "b64": "AQID",
+            "tag": "zzzz"
+          }
+        ]
+      },
+      "file": {
+        "bitrate": 320,
+        "channels": null,
+        "codec": "Mp3",
+        "duration_ms": 330120.0,
+        "mtime": null,
+        "sample_rate": 44100,
+        "size": null
+      },
+      "grid": null,
+      "id": 0,
+      "key": {
+        "minor": true,
+        "tonic": 9
+      },
+      "last_played": null,
+      "location": {
+        "original": "Music/House/Track One.mp3",
+        "path": "Music/House/Track One.mp3",
+        "volume": null
+      },
+      "play_count": null,
+      "rating": null,
+      "source_ids": {},
+      "tags": {
+        "album": "Álbum",
+        "album_artist": null,
+        "artist": "Ärtist & Co",
+        "comment": "synthetic fixture",
+        "composer": "Composer",
+        "disc_no": null,
+        "genre": "House",
+        "grouping": "Group",
+        "isrc": null,
+        "label": "Label",
+        "mix_name": null,
+        "original_artist": null,
+        "remixer": null,
+        "title": "Track One",
+        "track_no": null,
+        "year": 2019
+      }
+    },
+    {
+      "bpm": null,
+      "color": null,
+      "cues": [],
+      "date_added": null,
+      "extras": {},
+      "file": {
+        "bitrate": null,
+        "channels": null,
+        "codec": "Flac",
+        "duration_ms": null,
+        "mtime": null,
+        "sample_rate": null,
+        "size": null
+      },
+      "grid": null,
+      "id": 1,
+      "key": null,
+      "last_played": null,
+      "location": {
+        "original": "Music/Ünïcødé/東京の夜.flac",
+        "path": "Music/Ünïcødé/東京の夜.flac",
+        "volume": null
+      },
+      "play_count": null,
+      "rating": null,
+      "source_ids": {},
+      "tags": {
+        "album": null,
+        "album_artist": null,
+        "artist": "Dj Ünï",
+        "comment": null,
+        "composer": null,
+        "disc_no": null,
+        "genre": null,
+        "grouping": null,
+        "isrc": null,
+        "label": null,
+        "mix_name": null,
+        "original_artist": null,
+        "remixer": null,
+        "title": "夜",
+        "track_no": null,
+        "year": null
+      }
+    },
+    {
+      "bpm": null,
+      "color": null,
+      "cues": [],
+      "date_added": null,
+      "extras": {},
+      "file": {
+        "bitrate": null,
+        "channels": null,
+        "codec": "Aac",
+        "duration_ms": null,
+        "mtime": null,
+        "sample_rate": null,
+        "size": null
+      },
+      "grid": null,
+      "id": 2,
+      "key": null,
+      "last_played": null,
+      "location": {
+        "original": "Music/Techno/Three.m4a",
+        "path": "Music/Techno/Three.m4a",
+        "volume": null
+      },
+      "play_count": null,
+      "rating": null,
+      "source_ids": {},
+      "tags": {
+        "album": null,
+        "album_artist": null,
+        "artist": null,
+        "comment": null,
+        "composer": null,
+        "disc_no": null,
+        "genre": null,
+        "grouping": null,
+        "isrc": null,
+        "label": null,
+        "mix_name": null,
+        "original_artist": null,
+        "remixer": null,
+        "title": "Three",
+        "track_no": null,
+        "year": null
+      }
+    },
+    {
+      "bpm": null,
+      "color": null,
+      "cues": [],
+      "date_added": null,
+      "extras": {},
+      "file": {
+        "bitrate": null,
+        "channels": null,
+        "codec": "Wav",
+        "duration_ms": null,
+        "mtime": null,
+        "sample_rate": null,
+        "size": null
+      },
+      "grid": null,
+      "id": 3,
+      "key": null,
+      "last_played": null,
+      "location": {
+        "original": "Music/Four.wav",
+        "path": "Music/Four.wav",
+        "volume": null
+      },
+      "play_count": null,
+      "rating": null,
+      "source_ids": {},
+      "tags": {
+        "album": null,
+        "album_artist": null,
+        "artist": null,
+        "comment": null,
+        "composer": null,
+        "disc_no": null,
+        "genre": null,
+        "grouping": null,
+        "isrc": null,
+        "label": null,
+        "mix_name": null,
+        "original_artist": null,
+        "remixer": null,
+        "title": null,
+        "track_no": null,
+        "year": null
+      }
+    },
+    {
+      "bpm": null,
+      "color": null,
+      "cues": [],
+      "date_added": null,
+      "extras": {},
+      "file": {
+        "bitrate": null,
+        "channels": null,
+        "codec": "Mp3",
+        "duration_ms": null,
+        "mtime": null,
+        "sample_rate": null,
+        "size": null
+      },
+      "grid": null,
+      "id": 4,
+      "key": null,
+      "last_played": null,
+      "location": {
+        "original": "Music/Orphan.mp3",
+        "path": "Music/Orphan.mp3",
+        "volume": null
+      },
+      "play_count": null,
+      "rating": null,
+      "source_ids": {},
+      "tags": {
+        "album": null,
+        "album_artist": null,
+        "artist": null,
+        "comment": null,
+        "composer": null,
+        "disc_no": null,
+        "genre": null,
+        "grouping": null,
+        "isrc": null,
+        "label": null,
+        "mix_name": null,
+        "original_artist": null,
+        "remixer": null,
+        "title": null,
+        "track_no": null,
+        "year": null
+      }
+    }
+  ]
+}

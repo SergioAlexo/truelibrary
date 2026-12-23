@@ -1282,7 +1282,18 @@ dependencies = [
 name = "truelib-fmt-serato"
 version = "0.1.0"
 dependencies = [
+ "base64",
+ "chrono",
+ "directories",
+ "insta",
+ "lofty",
+ "proptest",
+ "serde_json",
+ "tempfile",
  "truelib-core",
+ "truelib-model",
+ "truelib-paths",
+ "truelib-timing",
 ]
 
 [[package]]
