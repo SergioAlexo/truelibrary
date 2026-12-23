@@ -4,7 +4,8 @@
 //! and the open questions (the cue/loop encodings are unverified until real fixtures exist).
 //!
 //! * [`VirtualDj::read`] reads `database.xml` and the playlist tree in `Folders/` next to
-//!   it; [`VirtualDj::read_merged`] also merges the databases of external drives.
+//!   it; [`VirtualDj::read_merged`] (or `ReadOptions::include_drive_databases`) also merges the
+//!   databases of external drives.
 //! * Writing edits a DOM in place: unknown elements and attributes survive an upsert, and
 //!   whatever the model cannot express is kept in `extras["virtualdj.native"]` so that
 //!   writing a library read from VirtualDJ is lossless.
@@ -234,6 +235,24 @@ fn apply_read_options(lib: &mut Library, opts: &ReadOptions) {
 }
 
 impl VirtualDj {
+    /// `read` with an injectable drive-database lookup (used only when
+    /// `opts.include_drive_databases` is set).
+    fn read_with_drives(
+        &self,
+        loc: &Location,
+        opts: &ReadOptions,
+        drives: impl FnOnce() -> Vec<PathBuf>,
+    ) -> Result<Library, TruelibError> {
+        if opts.include_drive_databases {
+            // The database being read is not one of the extra drive databases.
+            let home = database_path(loc);
+            let more: Vec<PathBuf> = drives().into_iter().filter(|p| p != &home).collect();
+            self.read_merged(loc, &more, opts)
+        } else {
+            self.read_merged(loc, &[], opts)
+        }
+    }
+
     /// Reads `loc` and merges the tracks of the databases in `more` (typically the
     /// `<drive>/VirtualDJ/database.xml` files of external drives; see
     /// [`VirtualDj::detect_drives`]). Tracks already present (same path) win. Playlists are
@@ -422,7 +441,7 @@ impl Format for VirtualDj {
     }
 
     fn read(&self, loc: &Location, opts: &ReadOptions) -> Result<Library, TruelibError> {
-        self.read_merged(loc, &[], opts)
+        self.read_with_drives(loc, opts, || self.detect_drives())
     }
 
     fn files_touched(&self, lib: &Library, loc: &Location) -> Vec<PathBuf> {
@@ -620,5 +639,38 @@ fn fresh_document(lib: &Library) -> Document {
     Document {
         prolog: Vec::new(),
         root,
+    }
+}
+
+#[cfg(test)]
+mod drive_tests {
+    use super::*;
+
+    fn db(song: &str) -> String {
+        format!(
+            "<VirtualDJ_Database Version=\"8\">\n <Song FilePath=\"/m/{song}.mp3\" FileSize=\"1\">\n  <Tags Title=\"{song}\" />\n </Song>\n</VirtualDJ_Database>\n"
+        )
+    }
+
+    #[test]
+    fn include_drive_databases_merges_only_when_set() {
+        let home = tempfile::tempdir().expect("tempdir");
+        let drive = tempfile::tempdir().expect("tempdir");
+        let home_db = home.path().join("database.xml");
+        let drive_db = drive.path().join("database.xml");
+        std::fs::write(&home_db, db("a")).expect("write");
+        std::fs::write(&drive_db, db("b")).expect("write");
+        let loc = Location::file(&home_db);
+        let lookup = || vec![drive_db.clone()];
+        let off = VirtualDj
+            .read_with_drives(&loc, &ReadOptions::default(), lookup)
+            .expect("read");
+        assert_eq!(off.tracks.len(), 1);
+        let on = ReadOptions {
+            include_drive_databases: true,
+            ..ReadOptions::default()
+        };
+        let merged = VirtualDj.read_with_drives(&loc, &on, lookup).expect("read");
+        assert_eq!(merged.tracks.len(), 2);
     }
 }

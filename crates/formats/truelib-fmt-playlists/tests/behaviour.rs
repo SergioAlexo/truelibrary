@@ -244,6 +244,33 @@ fn relative_or_absolute_entries_per_config() {
 }
 
 #[test]
+fn format_options_absolute_paths_forces_absolute_entries() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let mut t = Track::default();
+    t.location.path = dir.path().join("song.mp3");
+    let lib = library(vec![t], vec![Node::playlist("p", ids(&[0]))]);
+    let f = format("m3u");
+    let target = dir.path().join("out");
+    let mut opts = WriteOptions::default();
+    opts.format_options
+        .insert("absolute_paths".into(), "true".into());
+    f.write(&lib, &Location::directory(&target), &opts)
+        .expect("write");
+    let file = std::fs::read_dir(&target)
+        .expect("dir")
+        .next()
+        .expect("file")
+        .expect("entry")
+        .path();
+    let text = std::fs::read_to_string(&file)
+        .expect("text")
+        .replace('\\', "/");
+    assert!(!text.contains("../song"), "{text}");
+    let d = dir.path().to_string_lossy().replace('\\', "/");
+    assert!(text.contains(&d), "{text}");
+}
+
+#[test]
 fn reads_a_directory_tree_as_folders() {
     let dir = tempfile::tempdir().expect("tempdir");
     let t = |p: &str| format!("#EXTM3U\n{}\n", music(p).display());

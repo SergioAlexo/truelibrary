@@ -20,6 +20,7 @@
 | T12 | merged | task/T12-virtualdj | VirtualDJ database.xml + .vdjfolder/.vdjfilter read/write (Create/Upsert/Replace), DOM edit in place, extras round-trip; cue/loop encodings still unverified |
 | T14 | merged | task/T14-engine | Engine DJ m.db read/write (Create/Upsert/Replace), blob codecs, linked-list playlists; synthetic fixtures only, schema unverified vs real libraries |
 | T05b | merged | task/T05b-fileurl-edge | file URL: POSIX folder named `X:` no longer decoded as a drive |
+| T06b | review | task/T06b-fit-fixes | fit: Constant grids set track.bpm + move off-downbeat marker; ReadOptions.include_drive_databases; WriteOptions.format_options |
 | T03–T28 | todo | | |
 
 States: todo · in progress · review · merged · blocked
@@ -190,3 +191,8 @@ Requests: none (everything is worked around locally). HUMAN H2: please supply re
 How to try it: `cargo test -p truelib-fmt-engine`. Real-app check (H4, Engine DJ closed, on a COPY of the library first): `truelib convert --from rekordbox-xml=<file> --to engine=<copy of Engine Library> --mode upsert --dry-run`, then without `--dry-run`, then open the copy in Engine DJ and check grids, cues, loops and playlist order.
 ### T05b: file URL drive-letter edge case (2026-12-22)
 Done: the encoder writes a POSIX first segment exactly `X:` as `X%3A`; the decoder detects `/X:` / `/X|` drives on the raw (not yet percent-decoded) path, so `file:///A%3A` is the folder `/A:` while `file:///A:` is still drive `A:\`. Unit test `posix_folder_named_like_drive_round_trips`; proptest `round_trip_any_segment` passed 3x at PROPTEST_CASES=50000. Limitation: a drive URL written as `file:///C%3A/x` (encoded colon) now decodes as POSIX `/C:/x`. Open questions/requests: none.
+
+### T06b: fit grid fixes + option channels (2026-12-22)
+Done: `fit` for `GridSupport::Constant`: reducing a multi-marker grid sets `track.bpm` to the stored grid BPM (single-marker grids only fill a missing BPM); a first marker with `beat_in_bar != 1` moves to the next downbeat with `GridSimplified` (also when several same-tempo markers collapse). Idempotent; existing test `constant_multi_marker_grid_collapses_silently` now uses a downbeat marker, new tests cover the rest. `ReadOptions::include_drive_databases` (serde default false) used by `VirtualDj::read` (merges `detect_drives()`); `WriteOptions::format_options: BTreeMap<String,String>` (serde default) used by playlists (`absolute_paths=true`). README stale VirtualDJ loop-size line fixed.
+Tests: new unit/integration tests in transform, core (serde defaults), virtualdj (injected drive lookup, no real drives touched), playlists.
+Requests: CLI (T16/T18) may expose `--include-drive-databases` and `--format-option k=v`.

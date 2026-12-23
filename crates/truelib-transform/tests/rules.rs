@@ -323,12 +323,50 @@ fn variable_grid_simplified_to_constant() {
     assert!(losses[0].detail.contains("max drift"));
 }
 
-#[test]
-fn constant_multi_marker_grid_collapses_silently() {
-    let caps = Capabilities {
+fn constant_caps() -> Capabilities {
+    Capabilities {
         grid: GridSupport::Constant,
         ..rich()
-    };
+    }
+}
+
+#[test]
+fn constant_multi_marker_grid_collapses_silently() {
+    let mut lib = lib_with(vec![]);
+    lib.tracks[0].grid = Some(BeatGrid {
+        markers: vec![
+            GridMarker::new(Ms(100.0), 120.0, 1),
+            GridMarker::new(Ms(100.0 + 8.0 * 500.0), 120.0, 1),
+        ],
+    });
+    let (out, losses) = run(&lib, &constant_caps(), &FitPolicy::default());
+    assert_eq!(
+        out.tracks[0].grid,
+        Some(BeatGrid::constant(Ms(100.0), 120.0, 1))
+    );
+    assert!(losses.is_empty());
+}
+
+#[test]
+fn constant_grid_off_downbeat_moves_to_next_downbeat() {
+    let mut lib = lib_with(vec![]);
+    lib.tracks[0].bpm = Some(120.0);
+    lib.tracks[0].grid = Some(BeatGrid::constant(Ms(100.0), 120.0, 2));
+    let (out, losses) = run(&lib, &constant_caps(), &FitPolicy::default());
+    // Beat 2 -> downbeat is 3 beats (1500 ms) later.
+    assert_eq!(
+        out.tracks[0].grid,
+        Some(BeatGrid::constant(Ms(1600.0), 120.0, 1))
+    );
+    assert_eq!(kinds(&losses), vec![LossKind::GridSimplified]);
+    // Idempotent.
+    let (again, losses2) = run(&out, &constant_caps(), &FitPolicy::default());
+    assert_eq!(again, out);
+    assert!(losses2.is_empty());
+}
+
+#[test]
+fn constant_multi_marker_off_downbeat_also_moves() {
     let mut lib = lib_with(vec![]);
     lib.tracks[0].grid = Some(BeatGrid {
         markers: vec![
@@ -336,12 +374,32 @@ fn constant_multi_marker_grid_collapses_silently() {
             GridMarker::new(Ms(100.0 + 8.0 * 500.0), 120.0, 2),
         ],
     });
-    let (out, losses) = run(&lib, &caps, &FitPolicy::default());
+    let (out, losses) = run(&lib, &constant_caps(), &FitPolicy::default());
     assert_eq!(
         out.tracks[0].grid,
-        Some(BeatGrid::constant(Ms(100.0), 120.0, 2))
+        Some(BeatGrid::constant(Ms(1600.0), 120.0, 1))
     );
+    assert_eq!(kinds(&losses), vec![LossKind::GridSimplified]);
+}
+
+#[test]
+fn constant_target_sets_track_bpm_from_reduced_grid() {
+    let mut lib = lib_with(vec![]);
+    lib.tracks[0].bpm = Some(99.0);
+    lib.tracks[0].grid = Some(variable_grid());
+    let (out, _) = run(&lib, &constant_caps(), &FitPolicy::default());
+    let g = out.tracks[0].grid.as_ref().unwrap();
+    assert_eq!(out.tracks[0].bpm, Some(g.markers[0].bpm));
+    // A missing BPM is filled from a single-marker grid too; an existing one is kept.
+    let mut lib = lib_with(vec![]);
+    lib.tracks[0].bpm = None;
+    lib.tracks[0].grid = Some(BeatGrid::constant(Ms(0.0), 128.0, 1));
+    let (out, losses) = run(&lib, &constant_caps(), &FitPolicy::default());
+    assert_eq!(out.tracks[0].bpm, Some(128.0));
     assert!(losses.is_empty());
+    lib.tracks[0].bpm = Some(127.9);
+    let (out, _) = run(&lib, &constant_caps(), &FitPolicy::default());
+    assert_eq!(out.tracks[0].bpm, Some(127.9));
 }
 
 #[test]
