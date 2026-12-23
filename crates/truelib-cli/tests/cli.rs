@@ -430,7 +430,14 @@ fn audio_file_writers_need_yes_and_never_prompt_when_not_interactive() {
     let id = f["id"].as_str().expect("id");
     let target = w.out("target");
     w.cmd()
-        .args(["convert", "--from", &w.from(), "--to", &to(id, &target)])
+        .args([
+            "convert",
+            "--experimental",
+            "--from",
+            &w.from(),
+            "--to",
+            &to(id, &target),
+        ])
         .assert()
         .code(4)
         .stderr(predicate::str::contains("--yes"));
@@ -502,6 +509,7 @@ fn writer_notes_are_printed_and_in_json() {
     w.cmd()
         .args([
             "convert",
+            "--experimental",
             "--from",
             &w.from(),
             "--to",
@@ -517,6 +525,7 @@ fn writer_notes_are_printed_and_in_json() {
         c.args([
             "--json",
             "convert",
+            "--experimental",
             "--from",
             &w.from(),
             "--to",
@@ -550,4 +559,55 @@ fn non_ascii_m3u_is_written_as_m3u8_and_verifies() {
         .stdout(predicate::str::contains("Verified"));
     assert!(!target.exists());
     assert!(w.out("out.m3u8").is_file());
+}
+
+#[test]
+fn experimental_writers_need_the_flag_but_reads_are_never_gated() {
+    let w = World::new();
+    let db = w.out("mixxxdb.sqlite");
+    let base = |w: &World| {
+        let mut c = w.cmd();
+        c.args(["convert", "--from", &w.from(), "--to", &to("mixxx", &db)]);
+        c
+    };
+    // Refused without the flag: exit 4, names the flag, nothing written.
+    base(&w)
+        .assert()
+        .code(4)
+        .stderr(predicate::str::contains("--experimental"));
+    assert!(!db.exists());
+    // Accepted with it.
+    base(&w).arg("--experimental").assert().success();
+    assert!(db.is_file());
+    // Reading the same format needs no flag.
+    w.cmd()
+        .args(["validate", "--from", &to("mixxx", &db)])
+        .assert()
+        .success();
+    // Un-gated writers stay un-gated.
+    let nml = w.out("c.nml");
+    w.cmd()
+        .args(["convert", "--from", &w.from(), "--to", &to("traktor", &nml)])
+        .assert()
+        .success();
+}
+
+#[test]
+fn formats_marks_experimental_writers() {
+    let w = World::new();
+    let v = stdout_json({
+        let mut c = w.cmd();
+        c.args(["formats", "--json"]);
+        c
+    });
+    let flag = |id: &str| {
+        v.as_array()
+            .expect("array")
+            .iter()
+            .find(|f| f["id"] == id)
+            .map(|f| f["experimental"].as_bool().unwrap_or(false))
+    };
+    assert_eq!(flag("mixxx"), Some(true));
+    assert_eq!(flag("traktor"), Some(false));
+    assert_eq!(flag("rekordbox-xml"), Some(false));
 }

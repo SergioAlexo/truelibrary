@@ -34,6 +34,7 @@
 | T07c | merged | task/T07c-pipeline-fixes | pipeline fixes: verify path/format, read options, notes |
 | T21 | merged | task/T21-rekordbox-db-write | rekordbox master.db experimental write (Upsert/Replace), one tx on temp copy + verify + atomic swap; hot-cue palette unified; synthetic only |
 | T28 | merged | task/T28-audit | license + safety audit, THIRD_PARTY, panic-safety tests, v0.1.0 go/no-go (below) |
+| T28b | review | task/T28b-followups | clean-room Mixxx DDL, Engine DDL review, CLI `--experimental` gating |
 | T25–T27 | todo / blocked | | T25 needs a DEX 3 fixture; T26/T27 need owner fixtures (HUMAN H1–H3) |
 
 States: todo · in progress · review · merged · blocked
@@ -343,3 +344,10 @@ Open questions (collected from all hand-offs, owner to decide):
 6. Packaging: rb-exp is heavy (image, windows, baken-core): ask for a feature exposing only `sqlcipher` + `rekordbox`; add a 1.91 MSRV CI job (`cargo +1.91 check --locked` passes today).
 Requests: `deny.toml`: advisory handling for chrono. HUMAN: H1–H4.
 How to try it: `cargo test -p truelib-cli --test panic_safety`; `cargo deny check`.
+
+### T28b: follow-ups (2026-12-23)
+Done: branch `task/T28b-followups`, not pushed.
+1. Mixxx `Create` DDL minimised (only used columns, plain affinities, own order, no defaults/widths); docs/formats/mixxx.md says so; "Mixxx adds columns on migration" is not verifiable, listed as H2 Unknown.
+2. Engine template left as is; justification recorded in docs/formats/engine.md as an owner-decision item.
+3. CLI gating: `truelib convert/sync` to rekordbox-db, rekordbox-usb, serato, engine, mixxx, djay, djuced exits 4 without `--experimental`; reads never gated. Implemented as a CLI-side list (`matrix::EXPERIMENTAL_WRITERS`) because adding a field to `Capabilities` would touch every format crate. `truelib formats` shows the note and `--json` has `experimental`; CAPABILITIES.md regenerated.
+Request: if a core-level `experimental` flag is preferred, add `#[serde(default)] experimental: bool` to `Capabilities` (touches all format crates).

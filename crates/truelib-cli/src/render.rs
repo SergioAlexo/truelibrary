@@ -44,6 +44,9 @@ pub fn formats_table(registry: &Registry, out: &Out) -> String {
                     .join("/"),
             );
         }
+        if c.write && crate::matrix::is_experimental_writer(f.id().as_str()) {
+            notes.push("experimental write (--experimental)".into());
+        }
         if c.writes_audio_files {
             notes.push("modifies audio files (--yes)".into());
         }

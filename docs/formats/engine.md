@@ -194,6 +194,18 @@ modes Create / Upsert / Replace.
 8. Whether the beat grid we write survives Engine's re-analysis (we set `isBeatGridLocked`).
 9. Timing frames per codec (T26).
 
+## Owner decision: the `Create` template schema (T28b)
+
+The built-in template in `crates/formats/truelib-fmt-engine/src/db.rs` already uses plain
+`TEXT`/`INTEGER`/`REAL`/`NUMERIC` types, but its `Track` column order and names (including the
+misspelled `isPerfomanceDataOfPackedTrackChanged`) follow the public descriptions. It was
+**left unchanged on purpose**: Denon's third-party-tools note says the schema must not be
+edited, Engine validates the schema version and tables on open, and we cannot verify without a
+real Engine library which columns or ordering it requires. Reader and writer are column-aware
+and never depend on the order. Owner decision (H2): either accept the template as is (names
+are facts; the order is the only resemblance) or replace it with a minimal schema after
+checking that Engine opens it.
+
 ## Sources consulted (clean room)
 
 Facts only (table/column names, byte layouts, units); **no code from libdjinterop (LGPL-3)
