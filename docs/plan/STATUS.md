@@ -34,7 +34,8 @@
 | T07c | merged | task/T07c-pipeline-fixes | pipeline fixes: verify path/format, read options, notes |
 | T21 | merged | task/T21-rekordbox-db-write | rekordbox master.db experimental write (Upsert/Replace), one tx on temp copy + verify + atomic swap; hot-cue palette unified; synthetic only |
 | T28 | merged | task/T28-audit | license + safety audit, THIRD_PARTY, panic-safety tests, v0.1.0 go/no-go (below) |
-| T25–T27 | todo / blocked | | T25 needs a DEX 3 fixture; T26/T27 need owner fixtures (HUMAN H1–H3) |
+| T27 | review | task/T27-docs-release | partial: timing calibration pending T26 |
+| T25–T26 | todo / blocked | | T25 needs a DEX 3 fixture; T26 needs owner fixtures (HUMAN H1–H3) |
 
 States: todo · in progress · review · merged · blocked
 
@@ -343,3 +344,12 @@ Open questions (collected from all hand-offs, owner to decide):
 6. Packaging: rb-exp is heavy (image, windows, baken-core): ask for a feature exposing only `sqlcipher` + `rekordbox`; add a 1.91 MSRV CI job (`cargo +1.91 check --locked` passes today).
 Requests: `deny.toml`: advisory handling for chrono. HUMAN: H1–H4.
 How to try it: `cargo test -p truelib-cli --test panic_safety`; `cargo deny check`.
+
+### T27: Docs, packaging, release (partial, 2026-12-23)
+Done: everything that does not depend on T26. Branch `task/T27-docs-release`, not pushed, nothing tagged or published.
+- `README.md` rewritten: honest status banner, supported-apps table (from CAPABILITIES.md), install (from source until a release exists), the 10 recipes (all flags checked against `--help`), safety, timing, library use, credits incl. the IJG acknowledgement line.
+- `docs/users/` (index, one page per app, playlists, FAQ), each with an honest status (stable / experimental, all unverified with a real app). `CHANGELOG.md` (Keep a Changelog, Unreleased). `docs/TIMING.md`: frame model, the calibration procedure the owner must run, status = not calibrated.
+- `dist-workspace.toml` (cargo-dist config, root Cargo.toml untouched) and `.github/workflows/release.yml` (tags `v*`; hand-written in the shape of the generated one; the release notes carry the IJG line). **Not run and not validated by `dist`/actionlint**: the cargo-dist version (0.30.0), action versions and the Homebrew publish job are best effort; run `dist plan` and a dry tag on a fork/branch first.
+- Doctests: embedding examples in `truelib-core` and `truelib-pipeline` crate docs (empty registry, temp backup dir, no real files).
+Not done / for the owner: (1) T26 calibration; TIMING.md has the procedure. (2) MSI installer: needs cargo-wix metadata in `crates/truelib-cli` (not mine). (3) macOS gets separate x86_64 and aarch64 archives, not one universal binary. (4) Homebrew: create `sergioalexo/homebrew-tap` and secret `HOMEBREW_TAP_TOKEN`. (5) The repo URL in `Cargo.toml` (`sergioalexo/truelibrary`) is assumed. (6) README recipe 4 (Engine at a drive root) and the claims in `docs/users/` mirror the format docs and are untested on real apps. (7) Only `rekordbox-db` is gated behind `--experimental`; docs say all experimental writers should be treated so (T28 recommends gating them all: CLI change, not mine).
+Requests: none. Open questions: macOS universal binary wanted? Ship MSI in v0.1.0?

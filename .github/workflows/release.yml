@@ -1,0 +1,146 @@
+# Release workflow: runs on a pushed tag like v0.1.0. NOT RUN YET; the owner tags.
+#
+# Follows the shape of cargo-dist's generated workflow (config: dist-workspace.toml):
+# plan -> build per-platform archives -> build global artifacts (installers) -> create the
+# GitHub release and publish the Homebrew formula.
+#
+# Release notes always carry the Independent JPEG Group acknowledgement (required because
+# the rekordbox support pulls in `jpeg-encoder` (IJG) through rb-exp; see THIRD_PARTY.md).
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+  DIST_VERSION: "0.30.0"
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      val: ${{ steps.plan.outputs.manifest }}
+      tag: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dist
+        run: |
+          curl --proto '=https' --tlsv1.2 -LsSf "https://github.com/axodotdev/cargo-dist/releases/download/v${DIST_VERSION}/cargo-dist-installer.sh" | sh
+      - id: plan
+        run: |
+          dist plan --tag="${{ github.ref_name }}" --output-format=json > plan-dist-manifest.json
+          echo "manifest=$(jq -c . plan-dist-manifest.json)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: artifacts-plan-dist-manifest
+          path: plan-dist-manifest.json
+
+  build-local:
+    needs: plan
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, target: x86_64-pc-windows-msvc }
+          - { os: macos-13, target: x86_64-apple-darwin }
+          - { os: macos-latest, target: aarch64-apple-darwin }
+          - { os: ubuntu-latest, target: x86_64-unknown-linux-gnu }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - uses: Swatinem/rust-cache@v2
+      - name: Install dist
+        shell: bash
+        run: |
+          curl --proto '=https' --tlsv1.2 -LsSf "https://github.com/axodotdev/cargo-dist/releases/download/v${DIST_VERSION}/cargo-dist-installer.sh" | sh
+      - name: Build archives
+        shell: bash
+        run: dist build --tag="${{ needs.plan.outputs.tag }}" --print=linkage --output-format=json --artifacts=local --target=${{ matrix.target }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: artifacts-build-local-${{ matrix.target }}
+          path: |
+            target/distrib/*.tar.xz
+            target/distrib/*.zip
+            target/distrib/*.sha256
+            target/distrib/*.json
+
+  build-global:
+    needs: plan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install dist
+        run: |
+          curl --proto '=https' --tlsv1.2 -LsSf "https://github.com/axodotdev/cargo-dist/releases/download/v${DIST_VERSION}/cargo-dist-installer.sh" | sh
+      - name: Build installers
+        run: dist build --tag="${{ needs.plan.outputs.tag }}" --output-format=json --artifacts=global
+      - uses: actions/upload-artifact@v4
+        with:
+          name: artifacts-build-global
+          path: |
+            target/distrib/*.sh
+            target/distrib/*.ps1
+            target/distrib/*.rb
+            target/distrib/*.json
+
+  host:
+    needs: [plan, build-local, build-global]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: artifacts-*
+          path: dist-artifacts
+          merge-multiple: true
+      - name: Release notes
+        run: |
+          {
+            echo "TrueLibrary ${{ github.ref_name }}"
+            echo
+            echo "**Pre-release software: every reader and writer is tested on synthetic fixtures only and has not been verified against a real DJ app. Timing offsets are not calibrated. Back up your libraries and use --dry-run first.**"
+            echo
+            awk '/^## \[Unreleased\]/{f=1;next} /^## \[/{f=0} f' CHANGELOG.md
+            echo
+            echo "This software is based in part on the work of the Independent JPEG Group."
+          } > release-notes.md
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${{ github.ref_name }}" --title "${{ github.ref_name }}" --notes-file release-notes.md --prerelease dist-artifacts/*.tar.xz dist-artifacts/*.zip dist-artifacts/*.sha256 dist-artifacts/*.sh dist-artifacts/*.ps1 dist-artifacts/*.rb
+
+  publish-homebrew:
+    needs: [plan, host]
+    runs-on: ubuntu-latest
+    env:
+      # OWNER: add a personal access token with write access to the tap repository
+      # (sergioalexo/homebrew-tap) as the repository secret HOMEBREW_TAP_TOKEN.
+      TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: artifacts-build-global
+          path: formula
+          merge-multiple: true
+      - name: Push formula to the tap
+        run: |
+          git clone "https://x-access-token:${TAP_TOKEN}@github.com/sergioalexo/homebrew-tap.git" tap
+          mkdir -p tap/Formula
+          cp formula/*.rb tap/Formula/
+          cd tap
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add Formula
+          git commit -m "truelib ${{ github.ref_name }}" || exit 0
+          git push

@@ -1,0 +1,41 @@
+# Changelog
+
+All notable changes to this project are documented here. The format is based on
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to
+[Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+First pre-release content (v0.1.0 not tagged yet). Everything below is tested on synthetic
+fixtures only; nothing has been verified against a real DJ app.
+
+### Added
+
+- `truelib` command line: `formats`, `detect`, `inspect`, `convert`, `sync`, `matrix`,
+  `backup list|restore`, `validate`, with `--dry-run`, `--map-path`, `--strict`, `--report`.
+- Readers and writers for rekordbox XML, rekordbox `master.db` (experimental write),
+  rekordbox USB export (experimental write), Traktor NML, Serato (experimental write, tags in
+  audio files), VirtualDJ, Engine DJ (experimental write), Mixxx (experimental write), djay
+  and DJUCED via rekordbox XML, and M3U, PLS, XSPF and iTunes XML playlists.
+- Canonical model, capability-based fitting with a per-pair loss report
+  (`docs/CAPABILITIES.md`), path mapping, automatic backups with restore, running-app
+  check, post-write verification.
+- Timing model (frame table, MP3/AAC header probing); per-app offsets are **not calibrated**
+  (all `Gapless`), see `docs/TIMING.md`.
+- User documentation: README, per-app pages in `docs/users/`, FAQ.
+- Library embedding examples in `truelib-core` and `truelib-pipeline`.
+- Release packaging configuration (`dist-workspace.toml`, `.github/workflows/release.yml`).
+
+### Fixed
+
+- `engine` and `mixxx` `create` no longer silently replace an existing library.
+- VirtualDJ `replace` no longer follows directory symlinks out of `Folders/`.
+- Deeply nested XML no longer overflows the stack in the VirtualDJ and rekordbox XML readers.
+
+### Known issues
+
+- Timing offsets uncalibrated (T26); MP3/AAC cues may be shifted by an encoder delay in some
+  apps.
+- No writer has been checked in the real app; see the checklist in `docs/plan/STATUS.md`.
+- `cargo deny check advisories` reports an unmaintained `chrono` advisory and yanked `serde`
+  patch releases (see `docs/plan/STATUS.md`).
