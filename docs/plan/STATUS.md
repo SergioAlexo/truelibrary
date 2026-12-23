@@ -29,6 +29,7 @@
 | T24 | merged | task/T24-djuced-adapter | XML read via sniffing + rekordbox-xml, tests; DB reader blocked on H2 |
 | T23 | merged | task/T23-djay-adapter | djay write route finished + tested via rekordbox-xml; paths/timing via truelib crates; reader still experimental (needs real fixture H2) |
 | T06c | merged | task/T06c-fit-consistency | satisfies/violations flag lone off-downbeat marker and missing track BPM on Constant targets, matching fit |
+| T22 | review | task/T22-rekordbox-usb | rekordbox-usb read (export.pdb + ANLZ) and write via baken-export, Create/Upsert/Replace, safety checks |
 | T03–T28 | todo | | |
 
 States: todo · in progress · review · merged · blocked
@@ -262,3 +263,10 @@ How to try it (H4): `truelib convert --from rekordbox-db --to djay=~/Music/truel
 ### T06c: fit/violations consistency (2026-12-22)
 Cause: `fit` (T06b) rewrote lone Constant-grid markers (off-downbeat move, fill missing `track.bpm`) but `violations`/`satisfies` did not flag them. Now `check.rs` flags both; direction verified (next downbeat = later, `beat_in_bar` 1).
 Tests: unit test `constant_target_violations_match_what_fit_changes`; 3x `PROPTEST_CASES=20000` on truelib-transform green.
+### T22: rekordbox USB (2026-12-22)
+Done: `rekordbox-usb` in `truelib-fmt-rekordbox/src/usb/` (`pdb.rs` DeviceSQL reader, `anlz.rs` PCO2/active-loop reader, `read.rs`, `write.rs`, `mod.rs`). Read: export.pdb tracks/tags/keys/colours/playlist tree + ANLZ grid (PQTZ) and cues (PCO2 names/colours, PCOB fallback, active loop). Write: builds a collection.xml from the model (TEMPO grid, POSITION_MARK cues) and calls `baken_export::plan/export` directly (new direct dep `baken-export = "4.15"`, already in the tree via rb-exp, lock unchanged). rb-exp's `export::run` could not be used because it takes cues/grids only from rekordbox's master.db; baken generates grid/cues/waveforms for foreign tracks, so no rb-exp request needed. Modes Create (refuses existing library) / Upsert (merge with the stick's library) / Replace. Safety: explicit absolute existing dir only; refuses system/home dirs, rekordbox's own folders (master.db), non-removable drive roots (opt-in `allow_fixed_drive`), analysis index pointed at an empty temp dir, baken writes export.pdb atomically last, result re-read and verified; dry-run writes nothing. docs/formats/rekordbox.md USB section, THIRD_PARTY.md row.
+Tests: `tests/usb.rs` (7): round trip on temp "drive" with real audio fixtures (cues, colours, active loop, grid, duplicate playlist entry, equal under caps), Create refusal/Upsert merge + audio intact, unplaylisted track loss, dry run, unsafe targets, read errors. No proptest/insta snapshot (no HUMAN USB fixture yet; a proptest would need real audio per case).
+Not done / limitations: nothing verified against a real stick or player. Only playlisted tracks are exported. Green hot cue == no colour (device default), so not in the capability palette. exportLibrary.db/exportExt.pdb not read. Album 0x84 subtype, date string 10/15 meaning are guesses. Slow-ish (baken decodes audio to generate analysis).
+Open questions: do CDJ/XDJ and rekordbox's device browser accept baken-generated waveforms for foreign tracks (H4)?
+Requests: HUMAN H2: a real USB export (PIONEER folder, small) for snapshot tests. truelib-timing: `rekordbox-usb` rows after T26. Pipeline/CLI: expose `--format-option onelibrary=false|artwork=true|device_name=...|prune=true|allow_fixed_drive=true`.
+How to try (H4): `truelib convert --from rekordbox-xml=<export.xml> --to rekordbox-usb=E:\ --mode create --dry-run`, then without `--dry-run` on a spare stick; open it in rekordbox (Devices) and on the DDJ/CDJ.

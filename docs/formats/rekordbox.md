@@ -355,3 +355,71 @@ No GPL/LGPL/AGPL/EPL or unlicensed code was read or translated.
 - Public descriptions of the ANLZ `PQTZ`/`PCOB` layouts and of pyrekordbox's table docs (MIT) as
   summarised in the brief; no code from GPL/LGPL/EPL projects (Mixxx, crate-digger,
   RekordBuddy, libdjinterop) was read or translated.
+
+## USB / device export (`rekordbox-usb`, T22)
+
+**Location**: the drive root (or any folder) that contains `PIONEER/` (`.PIONEER/` on HFS+
+sticks for CDJ-3000). `Location` may also point at `PIONEER`, `PIONEER/rekordbox` or
+`export.pdb`. `detect()` lists `D:`-`Z:` (Windows) and `/Volumes/*`, `/media/*/*`,
+`/run/media/*/*` that hold `PIONEER/rekordbox/export.pdb` (existence checks only).
+
+**Files**: `PIONEER/rekordbox/export.pdb` (DeviceSQL), `exportLibrary.db` (OneLibrary, SQLCipher,
+CDJ-3000X/XDJ-AZ/OPUS-QUAD; same content, written but not read separately), `exportExt.pdb`
+(My Tags, not read), `PIONEER/USBANLZ/Pxxx/xxxxxxxx/ANLZ0000.DAT|.EXT|.2EX`, `Contents/` audio.
+
+### Read
+- `export.pdb`: 4096-byte pages; file header table pointers; rows via the per-page row directory
+  (deleted rows have their presence bit cleared and are skipped). Tables used: tracks (0),
+  genres (1), artists (2), albums (3), labels (4), keys (5), playlist tree (7), playlist
+  entries (8). Track row fields (offsets in `src/usb/pdb.rs`): tempo = BPM x 100, rating 0-5,
+  colour id 1-8 (`TRACK_COLORS`), duration seconds, 21 string offsets (title 17, comment 16,
+  mix name 12, analysis path 14, date added 15, file path 20).
+- Analysis: `.DAT` `PQTZ` gives per-beat grid (markers where the tempo changes), `.EXT` `PCO2`
+  gives all hot cues (A-H), memory cues and loops with names, hot-cue colour code and memory
+  colour index; `.DAT` `PCOB` status 4 marks the Active Loop. Without `.EXT` the `.DAT`/`.EXT`
+  `PCOB` lists are used (no names/colours).
+- Colours: hot cue code -> the 16 rekordbox menu colours (`USB_HOT_CUE_COLORS` + green). Code 0
+  (what rekordbox writes for "no colour" and for green) reads as **no colour**; hence green is
+  not in the capability palette. Memory-cue colour index 1-8 -> `TRACK_COLORS`.
+- Everything else (file type, sample depth, release date, analysis path) goes to
+  `extras["rekordbox-usb.native"]`.
+
+### Write
+Wraps the engine under rb-exp: `baken-export` (MIT). rb-exp's own `export::run` builds the XML
+from rekordbox's `master.db` and cannot take cues/grids from elsewhere, so TrueLibrary builds
+the `collection.xml` itself (tags, `TEMPO` grid, `POSITION_MARK` cues; memory-cue colour and
+Active Loop via the `[red]`/`[active]` name markers baken defines) and calls
+`baken_export::plan` / `export`. For tracks rekordbox never analysed, baken **generates**
+`PQTZ` grid, `PCOB`/`PCO2` cues and waveforms from the audio, so foreign tracks (Traktor,
+Serato, ...) need no rb-exp change. Whether players accept the generated waveforms is exactly
+HUMAN H4.
+
+Modes: `Create` (refuses if the target already holds a library), `Upsert` (reads the stick's
+library, merges: our tracks replace matching ones by file name+size, our playlists replace
+same-path playlists, the rest stays), `Replace` (rebuilds `export.pdb` from the model; audio is
+left unless `prune=true`).
+Format options: `onelibrary` (default true), `artwork` (false), `device_name`, `prune`
+(removable drives only), `allow_fixed_drive`.
+
+Limits and losses: only tracks in a playlist are exported (others: `TrackSkipped`); hot cues
+A-H, one per slot; cue kinds Cue/Loop only; smart playlists are materialised; hot-cue colours
+snap to the 15 menu colours; memory cue colours must be one of the eight track colours.
+
+### Safety
+Only the directory named by the caller is touched; it must exist and be absolute. Refused: the
+system drive/root, system folders, the home folder, any folder with `master.db` or
+rekordbox's own data folder, and a drive root that the OS does not report as removable (unless
+`allow_fixed_drive=true`; the system drive never). The analysis index is pointed at an empty
+temp folder (never rekordbox's own `share`). baken copies audio/analysis first and replaces
+`export.pdb` atomically last; afterwards the result is re-read and the track count verified.
+
+### Unknowns (need HUMAN H2/H4)
+Real USB fixture (the reader was checked on baken-written files only); album subtype `0x84`
+offset; whether date strings 10 vs 15 are creation vs added; whether CDJ/XDJ accept generated
+waveforms; behaviour on exFAT/HFS+ sticks; memory-cue colour encoding on rekordbox 6 sticks;
+`exportExt.pdb`/History/My Tags are ignored.
+
+### Sources consulted
+`baken-export` 4.x source (MIT; row layouts, `PCO2` layout, colour code table; THIRD_PARTY.md),
+rb-exp (MIT). Deep-Symmetry's public analysis write-up was known from the brief as prose; no
+crate-digger (EPL) code was read or used.
