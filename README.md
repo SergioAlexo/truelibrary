@@ -173,9 +173,8 @@ See `truelib convert --help`.
   writing to Serato modifies audio files (guarded by hashing, a backup copy and an atomic
   swap) and needs `--yes`.
 - **Experimental writers.** `rekordbox-db`, `rekordbox-usb`, `serato`, `engine`, `mixxx`,
-  `djay` and `djuced` were built from public descriptions and synthetic data only. Only
-  `rekordbox-db` is currently gated behind `--experimental`; treat all of them as
-  experimental. Use a copy of the library first.
+  `djay` and `djuced` were built from public descriptions and synthetic data only. Writing to
+  any of them needs `--experimental` (reads never do). Use a copy of the library first.
 - **Reading is read-only.** `detect`, `inspect`, `validate` and `matrix` never write.
 - **Embedding the library skips these checks.** Calling a format writer directly from Rust
   does not take a backup or check for a running app; the `truelib-pipeline` crate does.

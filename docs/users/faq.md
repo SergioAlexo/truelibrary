@@ -23,8 +23,8 @@ risks corrupting the library.
 **Does it upload anything?** No. It never touches the network.
 
 **Which writers are experimental?** All but rekordbox XML, Traktor, VirtualDJ and the
-playlist formats, and even those are unverified. Only `rekordbox-db` additionally needs
-`--experimental`.
+playlist formats, and even those are unverified. The experimental ones (`rekordbox-db`, `rekordbox-usb`, `serato`, `engine`, `mixxx`, `djay`, `djuced`)
+additionally need `--experimental` to write.
 
 **Can I use it from my own Rust program?** Yes; see the crate docs of `truelib-core` and
 `truelib-pipeline`. Direct format writes do not take backups; the pipeline does.
