@@ -24,7 +24,7 @@
 | T18 | merged | task/T18-djuced-research | DJUCED decision doc (XML route, DB schema not public), skeleton crate, T24 brief |
 | T06b | merged | task/T06b-fit-fixes | fit: Constant grids set track.bpm + move off-downbeat marker; ReadOptions.include_drive_databases; WriteOptions.format_options |
 | T15 | merged | task/T15-serato-read | Serato read: database V2, crates, smart crates (native), GEOB/Vorbis/MP4 tag codecs (encode+decode); write = T20; synthetic only |
-| T16 | review | task/T16-rekordbox-db-read | rekordbox master.db read (SQLCipher via rb-exp git dep, temp copy), ANLZ PQTZ grid, cues, playlists, smart lists; synthetic fixtures only |
+| T16 | merged | task/T16-rekordbox-db-read | rekordbox master.db read (SQLCipher via rb-exp git dep, temp copy), ANLZ PQTZ grid, cues, playlists, smart lists; synthetic fixtures only |
 | T03–T28 | todo | | |
 
 States: todo · in progress · review · merged · blocked
