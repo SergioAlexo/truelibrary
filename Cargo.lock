@@ -1839,6 +1839,7 @@ dependencies = [
 name = "truelib-fmt-rekordbox"
 version = "0.1.0"
 dependencies = [
+ "baken-export",
  "chrono",
  "insta",
  "percent-encoding",
