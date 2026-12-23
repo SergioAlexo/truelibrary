@@ -12,6 +12,33 @@
 //! round-trip test and by the pipeline's verify step) is always available; feature
 //! `test-support` adds `test_support::fixture_copy`.
 //!
+//! # Embedding example
+//!
+//! A host program (for example a DJ tool) builds a [`Registry`] from the format crates it
+//! wants, then asks it what it can do. This example uses an empty registry so that it
+//! touches no files:
+//!
+//! ```
+//! use truelib_core::{Location, Registry, WriteMode, WriteOptions};
+//!
+//! // With the format crates as dependencies you would write, for each one:
+//! //     registry.extend(truelib_fmt_traktor::formats());
+//! let registry = Registry::default();
+//! assert!(registry.ids().is_empty());
+//! assert!(registry.get("traktor").is_none());
+//!
+//! // A location is plain data (nothing is opened until a format reads it).
+//! let source = Location::file("collection.nml");
+//!
+//! // Write options default to a fresh library, and can be switched to a dry run.
+//! let mut opts = WriteOptions::default();
+//! assert_eq!(opts.mode, WriteMode::Create);
+//! opts.dry_run = true;
+//! assert!(source.path.ends_with("collection.nml"));
+//! ```
+//!
+//! To run a whole conversion (with backups and safety checks) use `truelib-pipeline`.
+//!
 //! Owning task: T02 (see `docs/plan/tasks/`).
 
 #![warn(missing_docs)]

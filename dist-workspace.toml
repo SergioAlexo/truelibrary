@@ -1,0 +1,40 @@
+# cargo-dist (https://opensource.axo.dev/cargo-dist/) configuration. It lives here instead
+# of `[workspace.metadata.dist]` in the root Cargo.toml (which is frozen).
+#
+# The release workflow in .github/workflows/release.yml is written by hand in the shape of
+# the generated one; `allow-dirty = ["ci"]` stops `dist` from complaining about that. Do not
+# run `dist generate` without reviewing the diff (it would overwrite the IJG acknowledgement
+# in the release notes).
+
+[workspace]
+members = ["cargo:."]
+
+[dist]
+# The version of cargo-dist used to build releases (pin it; check for the current one).
+cargo-dist-version = "0.30.0"
+ci = "github"
+# Build only the CLI binary.
+precise-builds = true
+# Installer scripts, plus a Homebrew formula pushed to the tap below.
+installers = ["shell", "powershell", "homebrew"]
+# Windows zip, macOS tarballs (Intel and Apple silicon), Linux tarball.
+targets = [
+  "x86_64-pc-windows-msvc",
+  "x86_64-apple-darwin",
+  "aarch64-apple-darwin",
+  "x86_64-unknown-linux-gnu",
+]
+windows-archive = ".zip"
+unix-archive = ".tar.xz"
+# OWNER: create this tap repository (named homebrew-<something>) before the first release.
+tap = "sergioalexo/homebrew-tap"
+publish-jobs = ["homebrew"]
+install-path = "CARGO_HOME"
+allow-dirty = ["ci"]
+
+# NOTE (owner decisions, see docs/plan/STATUS.md T27 hand-off):
+#  * MSI: cargo-dist's "msi" installer needs `cargo wix` metadata (an upgrade GUID and
+#    wix/main.wxs) in crates/truelib-cli, which T27 may not edit. Add "msi" to `installers`
+#    after running `dist init` / `cargo wix init` there.
+#  * macOS "universal" binary: cargo-dist ships separate x86_64 and aarch64 archives; a
+#    single universal2 archive would need a custom build step (lipo).

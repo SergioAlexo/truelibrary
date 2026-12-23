@@ -23,6 +23,39 @@
 //! 8. Write through the format (formats write atomically with [`truelib_core::io`]).
 //! 9. Re-read the target and report every difference from what was intended.
 //!
+//! # Embedding example
+//!
+//! Build a [`ConvertRequest`], a [`Registry`](truelib_core::Registry) filled from the format
+//! crates you use, and a [`Pipeline`] whose backups go where you want. Writing directly
+//! through a format's `write` skips the backup and running-app checks; the pipeline does
+//! them. This example uses an empty registry and a throw-away backup folder so that it
+//! touches no real library: the unknown format is reported as an error.
+//!
+//! ```
+//! use truelib_core::{Location, Registry, TruelibError};
+//! use truelib_pipeline::{ConvertRequest, NoProgress, Pipeline};
+//!
+//! // With the format crates as dependencies, for each one:
+//! //     registry.extend(truelib_fmt_traktor::formats());
+//! let registry = Registry::default();
+//!
+//! let backups = tempfile::tempdir().unwrap();
+//! let pipeline = Pipeline::new(backups.path());
+//!
+//! let mut req = ConvertRequest::new(
+//!     ("traktor".into(), Location::file("collection.nml")),
+//!     vec![("rekordbox-xml".into(), Location::file("out.xml"))],
+//! );
+//! req.write.dry_run = true; // plan and losses only, nothing written
+//!
+//! match pipeline.convert(&req, &registry, &NoProgress) {
+//!     // With real formats registered: inspect `outcome.targets[..].plan` and the losses.
+//!     Ok(outcome) => println!("{} target(s) planned", outcome.targets.len()),
+//!     Err(TruelibError::NotFound(_)) => {} // not registered in this example
+//!     Err(other) => panic!("unexpected: {other}"),
+//! }
+//! ```
+//!
 //! Owning task: T07 (see `docs/plan/tasks/`).
 
 #![warn(missing_docs)]

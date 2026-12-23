@@ -1,0 +1,30 @@
+# Serato DJ
+
+Format `serato`. Read: yes. Write: create, upsert, replace. Status: **experimental**
+(and unverified with a real app).
+
+Library folders are `_Serato_` in your Music folder and on every external drive. TrueLibrary
+reads the track database, crates, smart crates and the cue/loop/beat-grid tags stored in the
+audio files.
+
+## What writing means
+
+Serato keeps cues, loops and beat grids **inside your audio files** (MP3, AIFF, WAV, FLAC,
+Ogg, M4A). Writing to Serato therefore modifies audio files, which is why it needs `--yes`.
+Each file is hashed, copied to a backup, edited as a work copy, verified and atomically
+swapped in; on any failure the original is left alone. The audio data itself is never
+changed. Serato must be closed.
+
+```text
+truelib sync --from rekordbox-xml=rekordbox.xml --to serato --yes --dry-run
+```
+
+## Known limits
+
+- Serato stores no memory cues, no Load/Fade cues, no ratings and no play counts here; they
+  are dropped when writing (see [CAPABILITIES](../CAPABILITIES.md)).
+- Cue colours are approximated to Serato's 18-colour palette.
+- Several tag layouts (cue/loop entries, beat grid footer, database entries) were written from
+  public descriptions and could be rejected or misread by Serato. Try on a copy first.
+- Smart crate rules are not decoded.
+- `create` refuses to replace an existing `_Serato_` library; use `upsert` or `replace`.
