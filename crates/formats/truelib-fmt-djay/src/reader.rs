@@ -22,10 +22,10 @@ use truelib_core::model::{
     BeatGrid, Cue, CueKind, FormatId, Library, Ms, Node, SourceInfo, Tags, Track, TrackId,
     TrackLocation,
 };
-use truelib_core::{Location, LocationKind, ReadOptions, TruelibError};
+use truelib_core::{Location, LocationKind, ReadOptions, TimingFrame, TruelibError};
+use truelib_timing::{to_canonical, AudioProbe, ProbeCache};
 
 use crate::tsaf::{self, Object, Value};
-use crate::url::file_url_to_path;
 
 pub use crate::DB_FILE;
 
@@ -45,6 +45,65 @@ const PLAYLIST_ROOT: &str = "mediaItemPlaylist-root";
 
 /// Seconds between the Unix epoch and the CFAbsoluteTime epoch (2001-01-01 UTC).
 const CF_EPOCH_OFFSET: f64 = 978_307_200.0;
+
+/// Decodes a djay `file://` URI to a native path.
+///
+/// Besides the usual forms, djay on Windows writes `file:///D:%5CMusic%5Ca.mp3` (backslashes
+/// percent-encoded); those are turned into `/` first so `truelib_paths` sees a drive path.
+/// Returns `None` for other schemes (streaming URIs) and undecodable URLs.
+pub fn file_uri_to_path(uri: &str) -> Option<PathBuf> {
+    if !truelib_paths::file_url::is_file_url(uri) {
+        return None;
+    }
+    let fixed;
+    let uri = if uri.contains("%5C") || uri.contains("%5c") {
+        fixed = uri.replace("%5C", "/").replace("%5c", "/");
+        fixed.as_str()
+    } else {
+        uri
+    };
+    truelib_paths::file_url::decode(uri)
+        .ok()
+        .map(|p| p.to_path_buf())
+}
+
+/// Frame and probe used to convert one track's stored seconds to the canonical timeline.
+struct Timing {
+    frame: TimingFrame,
+    probe: std::sync::Arc<AudioProbe>,
+}
+
+impl Timing {
+    /// Missing or unreadable files keep positions as stored (Gapless) and are reported.
+    fn resolve(
+        cache: &ProbeCache,
+        path: &Path,
+        warnings: &mut Vec<String>,
+        missing: &mut usize,
+    ) -> Timing {
+        if !path.is_file() {
+            if !path.as_os_str().is_empty() {
+                *missing += 1;
+            }
+            return Timing {
+                frame: TimingFrame::Gapless,
+                probe: std::sync::Arc::new(AudioProbe::from_extension(path)),
+            };
+        }
+        let r = cache.resolve(&FormatId::DJAY, path);
+        if let Some(w) = &r.warning {
+            warnings.push(w.to_string());
+        }
+        Timing {
+            frame: r.frame,
+            probe: r.probe,
+        }
+    }
+
+    fn ms(&self, secs: f64) -> Ms {
+        to_canonical(secs * 1000.0, &self.frame, &self.probe)
+    }
+}
 
 /// Resolves a location (the `.db` file, or a library directory) to the database file.
 pub fn db_path(loc: &Location) -> PathBuf {
@@ -148,7 +207,7 @@ fn source_uris(o: &Object) -> Vec<String> {
 
 /// djay `number`: 1..=8 = pads A..H. Anything else (0 is the track start point, which djay
 /// itself drops from `cuePoints` on load) is not a cue: `None`.
-fn cue_from(o: &Object) -> Option<Cue> {
+fn cue_from(o: &Object, timing: &Timing) -> Option<Cue> {
     let time = num_field(o, "time")?;
     let number = o.get("number").and_then(Value::as_int)?;
     let slot = match number {
@@ -162,9 +221,9 @@ fn cue_from(o: &Object) -> Option<Cue> {
         } else {
             CueKind::Cue
         },
-        Ms::from_secs(time),
+        timing.ms(time),
     );
-    cue.end = end.map(Ms::from_secs);
+    cue.end = end.map(|e| timing.ms(e));
     cue.slot = slot;
     cue.name = str_field(o, "comment");
     Some(cue)
@@ -211,6 +270,8 @@ pub fn read_library(loc: &Location, opts: &ReadOptions) -> Result<Library, Truel
         ..Library::default()
     };
     let mut by_key: BTreeMap<String, TrackId> = BTreeMap::new();
+    let cache = ProbeCache::new();
+    let mut missing_files = 0usize;
 
     for key in keys {
         let mut t = Track::default();
@@ -242,11 +303,11 @@ pub fn read_library(loc: &Location, opts: &ReadOptions) -> Result<Library, Truel
         // Location: first file:// URI; streaming URIs go to extras.
         let mut uris: Vec<String> = local.get(key).map(source_uris).unwrap_or_default();
         uris.extend(global.get(key).map(source_uris).unwrap_or_default());
-        let file_idx = uris.iter().position(|u| file_url_to_path(u).is_some());
+        let file_idx = uris.iter().position(|u| file_uri_to_path(u).is_some());
         match file_idx {
             Some(i) => {
                 t.location = TrackLocation {
-                    path: file_url_to_path(&uris[i]).unwrap_or_default(),
+                    path: file_uri_to_path(&uris[i]).unwrap_or_default(),
                     original: uris[i].clone(),
                     volume: None,
                 }
@@ -270,6 +331,7 @@ pub fn read_library(loc: &Location, opts: &ReadOptions) -> Result<Library, Truel
             t.file.codec = Some(truelib_core::model::Codec::from_extension(c));
         }
 
+        let timing = Timing::resolve(&cache, &t.location.path, &mut warnings, &mut missing_files);
         if let Some(a) = analyzed.get(key) {
             t.bpm = num_field(a, "bpm").filter(|b| *b > 0.0);
             if let Some(k) = num_field(a, "keySignatureIndex") {
@@ -285,7 +347,7 @@ pub fn read_library(loc: &Location, opts: &ReadOptions) -> Result<Library, Truel
             if let Some(cps) = u.get("cuePoints").and_then(Value::as_items) {
                 let mut skipped = Vec::new();
                 for cp in cps.iter().filter_map(Value::as_object) {
-                    match cue_from(cp) {
+                    match cue_from(cp, &timing) {
                         Some(c) => t.cues.push(c),
                         None => skipped.push(json!({
                             "number": cp.get("number").and_then(Value::as_int),
@@ -328,7 +390,7 @@ pub fn read_library(loc: &Location, opts: &ReadOptions) -> Result<Library, Truel
                 .and_then(Value::as_object)
                 .and_then(|g| num_field(g, "firstDownbeatPosition"));
             if let (Some(anchor), Some(bpm)) = (anchor, t.bpm) {
-                t.grid = Some(BeatGrid::constant(Ms::from_secs(anchor), bpm, 1));
+                t.grid = Some(BeatGrid::constant(timing.ms(anchor), bpm, 1));
             }
         }
 
@@ -340,6 +402,12 @@ pub fn read_library(loc: &Location, opts: &ReadOptions) -> Result<Library, Truel
         by_key.insert(key.clone(), id);
     }
 
+    if missing_files > 0 {
+        warnings.push(format!(
+            "{missing_files} audio file(s) not found; their cue and grid positions are kept \
+             as stored (no encoder-delay correction)"
+        ));
+    }
     lib.playlists = read_playlists(coll("mediaItemPlaylists"), &by_key);
     if !opts.playlists_filter.is_empty() || !opts.include_unreferenced_tracks {
         warnings.push(

@@ -2075,13 +2075,16 @@ version = "0.1.0"
 dependencies = [
  "chrono",
  "insta",
- "percent-encoding",
  "proptest",
  "rusqlite",
  "serde_json",
  "tempfile",
  "truelib-core",
  "truelib-fmt-rekordbox",
+ "truelib-model",
+ "truelib-paths",
+ "truelib-timing",
+ "truelib-transform",
 ]
 
 [[package]]

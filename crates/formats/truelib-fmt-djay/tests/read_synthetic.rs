@@ -281,7 +281,11 @@ fn reads_synthetic_library() {
     let warnings = lib.extras["djay.read_warnings"]
         .as_array()
         .expect("warnings");
-    assert_eq!(warnings.len(), 2, "{warnings:?}");
+    assert_eq!(warnings.len(), 3, "{warnings:?}");
+    assert!(warnings[2]
+        .as_str()
+        .expect("str")
+        .contains("2 audio file(s) not found"));
     assert!(lib.validate().is_empty(), "{:?}", lib.validate());
 
     // Snapshot everything except the run-dependent source info.
@@ -328,4 +332,72 @@ fn empty_library() {
         .expect("read");
     assert!(lib.tracks.is_empty());
     assert!(lib.playlists.is_empty());
+}
+
+fn single_track_db(dir: &Path, url: &str) -> std::path::PathBuf {
+    let path = dir.join("MediaLibrary.db");
+    let conn = rusqlite::Connection::open(&path).expect("open");
+    conn.execute_batch(
+        "CREATE TABLE database2 (rowid INTEGER PRIMARY KEY, collection CHAR NOT NULL, \
+         key CHAR NOT NULL, data BLOB, metadata BLOB);",
+    )
+    .expect("schema");
+    let put = |c: &str, data: Vec<u8>| {
+        conn.execute(
+            "INSERT INTO database2 (collection, key, data, metadata) VALUES (?1, ?2, ?3, NULL)",
+            rusqlite::params![c, K1, data],
+        )
+        .expect("insert");
+    };
+    put("localMediaItemLocations", blob(location(K1, &[url])));
+    put(
+        "mediaItemUserData",
+        blob(
+            Object::new("ADCMediaItemUserData")
+                .with("uuid", Value::str(K1))
+                .with("cuePoints", Value::array(vec![cue(12.5, -1.0, 1, None)])),
+        ),
+    );
+    path
+}
+
+#[test]
+fn existing_audio_is_probed_and_gapless_frame_keeps_seconds() {
+    // The djay timing entries are Gapless until T26 calibrates them, so a probed MP3 keeps
+    // its stored seconds; the point of this test is that the file is found and probed
+    // (no "not found" warning) and the URL decodes through truelib_paths.
+    let audio = truelib_core::test_support::fixture_copy("audio/click_lame_cbr.mp3");
+    let mp3 = audio.path().join("click_lame_cbr.mp3");
+    let cp = truelib_paths::CanonicalPath::from_path(&mp3).expect("absolute");
+    let url = truelib_paths::file_url::encode(&cp, truelib_paths::FileUrlHost::Empty);
+    let dir = tempfile::tempdir().expect("tempdir");
+    let db = single_track_db(dir.path(), &url);
+    let lib = Djay
+        .read(&Location::file(&db), &ReadOptions::default())
+        .expect("read");
+    let t = &lib.tracks[0];
+    assert_eq!(t.location.path, mp3);
+    assert_eq!(t.cues.len(), 1);
+    assert!(t.cues[0].start.approx_eq(Ms(12_500.0), 0.01));
+    assert!(
+        !lib.extras.contains_key("djay.read_warnings"),
+        "{:?}",
+        lib.extras
+    );
+}
+
+#[test]
+fn windows_backslash_urls_decode_to_drive_paths() {
+    for (url, want) in [
+        (
+            "file:///D:%5CNP3%5CVoodoo_People.mp3",
+            "D:\\NP3\\Voodoo_People.mp3",
+        ),
+        ("file:///C:/Users/me/a%20b.flac", "C:\\Users\\me\\a b.flac"),
+    ] {
+        let p = truelib_fmt_djay::reader::file_uri_to_path(url).expect("decodes");
+        assert_eq!(p.to_string_lossy().replace('/', "\\"), want, "{url}");
+    }
+    assert!(truelib_fmt_djay::reader::file_uri_to_path("spotify:track:36BMQ").is_none());
+    assert!(truelib_fmt_djay::reader::file_uri_to_path("file://").is_none());
 }
