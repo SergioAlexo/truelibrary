@@ -19,6 +19,7 @@
 | T11 | merged | task/T11-traktor | Traktor NML v19/v20 read/write (Create, in-place Upsert, Replace), extras round-trip, docs/formats/traktor.md |
 | T12 | merged | task/T12-virtualdj | VirtualDJ database.xml + .vdjfolder/.vdjfilter read/write (Create/Upsert/Replace), DOM edit in place, extras round-trip; cue/loop encodings still unverified |
 | T14 | merged | task/T14-engine | Engine DJ m.db read/write (Create/Upsert/Replace), blob codecs, linked-list playlists; synthetic fixtures only, schema unverified vs real libraries |
+| T18 | review | task/T18-djuced-research | DJUCED decision doc (XML route, DB schema not public), skeleton crate, T24 brief |
 | T03–T28 | todo | | |
 
 States: todo · in progress · review · merged · blocked
@@ -187,3 +188,11 @@ Not done / limitations: everything is unverified against a real Engine library (
 Open questions: (1) should the model get a place for the Engine main/load cue that survives fitting for targets without memory cues? (2) Does Engine accept a template-created `m.db` (needs H2/H4)?
 Requests: none (everything is worked around locally). HUMAN H2: please supply real Engine Library samples (Engine DJ 3.x/4.x desktop and a USB export, with analysed tracks, hot cues, loops, playlists in folders, plus a dump of `SELECT sql FROM sqlite_master`) so the schema, blob and trigger guesses can be checked.
 How to try it: `cargo test -p truelib-fmt-engine`. Real-app check (H4, Engine DJ closed, on a COPY of the library first): `truelib convert --from rekordbox-xml=<file> --to engine=<copy of Engine Library> --mode upsert --dry-run`, then without `--dry-run`, then open the copy in Engine DJ and check grids, cues, loops and playlist order.
+
+### T18: DJUCED research (2026-12-22)
+Done: `docs/formats/djuced.md` (location `Documents/DJUCED/DJUCED.db`, backups, official rekordbox XML import 6.3.2+ and PRO/PRO+ export, unknowns), `truelib-fmt-djuced` skeleton (write = rekordbox-xml delegate, Create only, refuses DJUCED's own DB / non-.xml, import notes in `WriteReport.notes`, detect(), read = explanatory error), T24 brief rewritten, `THIRD_PARTY.md` unchanged (no MIT/Apache source used).
+Tests: 5 unit tests in the crate. fmt, clippy, workspace tests, `cargo +1.91 check --locked`: see commit.
+Not done / limitations: DB schema, cue units, key encoding not publicly documented, so no DB reader and no synthetic DB fixture (inventing a schema would be fiction). Capabilities are conservative guesses.
+Open questions: does DJUCED import memory cues/colours/ratings from XML, and which timing frame? (H4)
+Requests: none. HUMAN H2: a real `DJUCED.db` (+ `sqlite_master` dump), a DJUCED PRO XML export of the same tracks, an MP3 with DJUCED tags (details in djuced.md).
+How to try it: cargo test -p truelib-fmt-djuced; H4: `truelib convert --from rekordbox-xml=<file> --to djuced=<out>.xml`, import in DJUCED.
