@@ -2,7 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
-use truelib_model::TrackId;
+use truelib_model::{FormatId, TrackId};
 
 /// Result of a successful [`Format::write`](crate::Format::write).
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -18,6 +18,14 @@ pub struct WriteReport {
     /// User-facing hints (for example how to import the written file into an app).
     #[serde(default)]
     pub notes: Vec<String>,
+    /// For formats whose output cannot be read back as themselves (djay and DJUCED write
+    /// rekordbox XML): the format the pipeline should re-read the written files with
+    /// when verifying. The pipeline then compares under the *intersection* of the target's
+    /// and this format's capabilities (see `Capabilities::intersection`), so fields the
+    /// verify format cannot hold are not reported as mismatches. `None` (the default)
+    /// means: verify with the target format itself.
+    #[serde(default)]
+    pub verify_format: Option<FormatId>,
 }
 
 /// One piece of data that was dropped or changed while writing (or fitting) a library.

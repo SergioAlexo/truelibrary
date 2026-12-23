@@ -258,6 +258,8 @@ impl Format for Djay {
              that sit a few tens of milliseconds off point to the MP3 encoder delay."
                 .to_owned(),
         ];
+        // The file is rekordbox XML, which djay's own reader cannot re-read.
+        report.verify_format = Some(xml.id());
         Ok(report)
     }
 

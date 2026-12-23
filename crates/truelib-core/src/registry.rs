@@ -140,6 +140,7 @@ mod tests {
                 playlists_written: lib.all_playlists_flat().len(),
                 losses: Vec::new(),
                 notes: Vec::new(),
+                verify_format: None,
             };
             if !opts.dry_run {
                 *self

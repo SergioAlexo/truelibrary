@@ -31,6 +31,7 @@
 | T06c | merged | task/T06c-fit-consistency | satisfies/violations flag lone off-downbeat marker and missing track BPM on Constant targets, matching fit |
 | T22 | merged | task/T22-rekordbox-usb | rekordbox-usb read (export.pdb + ANLZ) and write via baken-export, Create/Upsert/Replace, safety checks |
 | T20 | merged | task/T20-serato-write | Serato write: database V2 upsert, crates, guarded tag writes (MP3/AIFF/WAV/FLAC/Ogg/M4A); modifies audio files; synthetic only |
+| T07c | review | task/T07c-pipeline-fixes | pipeline fixes: verify path/format, read options, notes |
 | T03–T28 | todo | | |
 
 States: todo · in progress · review · merged · blocked
@@ -278,3 +279,8 @@ Not done / limitations: **nothing verified against a real Serato library or Sera
 Open questions: (1) hot cue count of Serato DJ Pro (8 vs more) and Markers2 padding rules (H2). (2) Should `fit` keep `Smart` playlists for Serato at all, now that the writer cannot create canonical smart crates (`smart_playlists: true` means native only)? (3) Is it acceptable that Overwrite with a library that has no cues leaves existing cues alone (only `Replace` clears)?
 Requests: HUMAN H2: real `_Serato_` + analysed audio (see T15) are needed to turn the Unknowns into facts; in particular a Markers2 written by Serato after editing a cue (padding, line breaks), and a freshly created crate and database entry. truelib-pipeline: nothing; it already backs up `files_touched` and requires `--yes`. CLI (T08): surface `--format-option write_standard_tags=true` and `--include-drive-databases`.
 How to try it (HUMAN H4, Serato closed, on a COPY: a small `_Serato_` folder plus copies of a few audio files laid out under the same relative paths; never the real library): `truelib convert --from rekordbox-xml=<export.xml> --to serato=<copy>/_Serato_ --mode upsert --dry-run --yes`, then without `--dry-run`, open the copy in Serato DJ Lite and compare cues, loops, colours, grid and crates by eye and by ear (click-track fixtures); also `--cues skip` and `--cues fill-empty`. Reverse check: `truelib convert --from serato=<copy>/_Serato_ --to rekordbox-xml=out.xml`.
+### T07c: pipeline fixes (2026-12-22)
+Done: (1) verify re-reads the first existing path of `WriteReport.files_written` when the requested path is gone (m3u -> m3u8; the playlists writer already reported the real path). (2) `WriteReport.verify_format: Option<FormatId>` (serde default); the pipeline re-reads with it and compares under `Capabilities::intersection` (new in truelib-core: min of counts/levels, AND of flags, common cue kinds; leaks one small slice if cue kinds differ); djay and djuced set it to the rekordbox-xml delegate's id. (3) `ConvertRequest.read: ReadOptions` (serde default) replaces the CLI `WithDriveDbs` wrapper (deleted); `include_drive_databases` also applies to target and verify reads, as the wrapper did. (4) CLI already printed `note:` lines; added tests for human + `--json` output.
+Tests: pipeline +4 (renamed output path, verify_format + intersection, unreadable target is a mismatch, read options reach source/verify reads), core +1 (intersection), CLI +2 (djuced notes, non-ASCII m3u -> m3u8 verifies).
+Open questions: none. Requests: none.
+
