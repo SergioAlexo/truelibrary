@@ -82,6 +82,16 @@ deleted afterwards, then read with plain rusqlite. A plain SQLite file (tests, e
 a temp dir the same way. The original is never opened for writing. Tables are read with
 `SELECT *`, so unknown columns and missing optional tables are tolerated.
 
+**Write-ahead log (T16b).** rekordbox keeps `master.db-wal` next to the database while it runs, and
+recent changes can live only there. rb-exp (rev `6be8ef6`) replays the **committed** frames of the
+encrypted `-wal` (each frame is HMAC-checked; header magic `0x377f0682/3`, 4096-byte pages, matching
+salts, a frame with a non-zero db size commits) into the decrypted temp copy, so a read sees them and
+no warning is raised. An uncommitted tail, an incomplete last frame and frames with stale salts are
+dropped. A damaged frame that a later commit depends on is an error ("close rekordbox and try
+again"). Neither the database nor the `-wal` is modified by a read. Plain SQLite files used in
+tests are copied without a `-wal`. **Writes still refuse** a non-empty `-wal` and need rekordbox
+closed (see "master.db write").
+
 ## Fields → model mapping
 
 ### rekordbox XML
@@ -336,8 +346,9 @@ process names and backs up `files_touched` (`master.db`, and `-wal`/`-shm` if pr
 
 **Procedure** (all in `src/db/write.rs`, plumbing in `src/db/dbio.rs`):
 
-1. Refuse a non-empty `master.db-wal` (rekordbox did not exit cleanly; its newest data is not in
-   the main file we would edit).
+1. Refuse a non-empty `master.db-wal` (rekordbox did not exit cleanly or is still running; its
+   newest data is only in the log). Reads replay the WAL (see "master.db" above); the writer
+   deliberately does **not**: it needs the app closed and no `-wal` left.
 2. Decrypt a **temp copy** with rb-exp (`decrypt_database`, plain SQLite files are copied).
 3. Check `djmdProperty.DBVersion`: only `6.*` and `7.*` are written, anything else (or none) is
    `UnsupportedVersion`. Check that `djmdContent/djmdCue/djmdPlaylist/djmdSongPlaylist` have the
@@ -455,7 +466,7 @@ is physically deleted by any mode (with a schema without `rb_local_deleted` the 
 - `DBVersion` strings of rekordbox 7: only the `6.`/`7.` prefix is checked. The real values
   have not been seen.
 - Whether a missing `-wal` can be assumed to mean "clean shutdown" (rekordbox may not use WAL at
-  all) is unverified; a non-empty `-wal` is always refused.
+  all) is unverified; a non-empty `-wal` is always refused for **writes**.
 - The `djmdKey` reuse by `ScaleName` assumes the 24 key rows exist (rekordbox pre-populates them).
 
 ## Sources consulted
