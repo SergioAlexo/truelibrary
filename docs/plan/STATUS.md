@@ -39,7 +39,7 @@
 | T27 | merged | task/T27-docs-release | partial: timing calibration pending T26 |
 | T26a | merged | task/T26a-matrix | N x N matrix on synthetic fixtures (library API, S->D->S chains, real CLI), tests/matrix/RESULTS.md, 45 documented known failures; timing calibration (T26 part 1) still open |
 | T16b | merged | task/T16b-rbexp-wal | rekordbox-db reads replay committed `-wal` frames (rb-exp bumped to 6be8ef6); writes still refuse a non-empty `-wal` |
-| T26b | review | task/T26b-matrix-fixes | fixes for the 8 causes found by T26a; KNOWN_FAILURES now empty, 130 pairs pass or are skipped |
+| T26b | merged | task/T26b-matrix-fixes | fixes for the 8 causes found by T26a; KNOWN_FAILURES now empty, 130 pairs pass or are skipped |
 | T25–T26 | todo / blocked | | T25 needs a DEX 3 fixture; T26 needs owner fixtures (HUMAN H1–H3) |
 
 States: todo · in progress · review · merged · blocked
