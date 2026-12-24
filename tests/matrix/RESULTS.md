@@ -17,10 +17,10 @@ Synthetic fixtures only: this proves the code paths agree with each other, not t
 | from \ to | `rekordbox-xml` | `rekordbox-db` | `rekordbox-usb` | `traktor` | `serato` | `virtualdj` | `engine` | `mixxx` | `djay` | `djuced` | `m3u` | `pls` | `xspf` | `itunes-xml` |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `rekordbox-xml` | · | ✅ 1 | ✅ 3 | ✅ 2 | ✅ 17 | ✅ 0 | ✅ 8 | ✅ 4 | ✅ 12 | ✅ 12 | ✅ 5 | ✅ 5 | ✅ 5 | ✅ 3 |
-| `rekordbox-db` | ✅ 5 | · | ⏭ skip | ✅ 5 | ⏭ skip | ❌ FAIL | ✅ 7 | ✅ 4 | ✅ 10 | ✅ 10 | ✅ 6 | ✅ 6 | ✅ 6 | ✅ 4 |
+| `rekordbox-db` | ✅ 5 | · | ⏭ skip | ✅ 5 | ⏭ skip | ✅ 2 | ✅ 7 | ✅ 4 | ✅ 10 | ✅ 10 | ✅ 6 | ✅ 6 | ✅ 6 | ✅ 4 |
 | `traktor` | ✅ 1 | ✅ 2 | ✅ 1 | · | ✅ 8 | ✅ 0 | ✅ 8 | ✅ 4 | ✅ 11 | ✅ 11 | ✅ 5 | ✅ 5 | ✅ 5 | ✅ 3 |
-| `serato` | ✅ 2 | ❌ FAIL | ⏭ skip | ✅ 1 | · | ❌ FAIL | ✅ 2 | ✅ 2 | ✅ 3 | ✅ 3 | ✅ 2 | ✅ 2 | ✅ 2 | ✅ 2 |
-| `virtualdj` | ✅ 0 | ✅ 1 | ✅ 0 | ✅ 1 | ❌ FAIL | · | ✅ 8 | ✅ 4 | ✅ 11 | ✅ 11 | ✅ 5 | ✅ 5 | ✅ 5 | ✅ 3 |
+| `serato` | ✅ 2 | ✅ 2 | ⏭ skip | ✅ 1 | · | ✅ 1 | ✅ 2 | ✅ 2 | ✅ 3 | ✅ 3 | ✅ 2 | ✅ 2 | ✅ 2 | ✅ 2 |
+| `virtualdj` | ✅ 0 | ✅ 1 | ✅ 0 | ✅ 1 | ✅ 8 | · | ✅ 8 | ✅ 4 | ✅ 11 | ✅ 11 | ✅ 5 | ✅ 5 | ✅ 5 | ✅ 3 |
 | `djuced` | ✅ 0 | ✅ 1 | ✅ 3 | ✅ 2 | ✅ 17 | ✅ 0 | ✅ 8 | ✅ 4 | ✅ 12 | · | ✅ 5 | ✅ 5 | ✅ 5 | ✅ 3 |
 | `m3u` | ✅ 0 | ✅ 0 | ✅ 0 | ✅ 0 | ✅ 0 | ✅ 0 | ✅ 0 | ✅ 0 | ✅ 0 | ✅ 0 | · | ✅ 0 | ✅ 0 | ✅ 0 |
 | `pls` | ✅ 0 | ✅ 0 | ✅ 0 | ✅ 0 | ✅ 0 | ✅ 0 | ✅ 0 | ✅ 0 | ✅ 0 | ✅ 0 | ✅ 0 | · | ✅ 0 | ✅ 0 |
@@ -32,10 +32,10 @@ Synthetic fixtures only: this proves the code paths agree with each other, not t
 | from \ to | `rekordbox-xml` | `rekordbox-db` | `rekordbox-usb` | `traktor` | `serato` | `virtualdj` | `engine` | `mixxx` | `djay` | `djuced` | `m3u` | `pls` | `xspf` | `itunes-xml` |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `rekordbox-xml` | · | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| `rekordbox-db` | ❌ FAIL | · | ⏭ skip | ✅ | ⏭ skip | ❌ FAIL | ✅ | ❌ FAIL | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| `rekordbox-db` | ✅ | · | ⏭ skip | ✅ | ⏭ skip | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | `traktor` | ✅ | ✅ | ✅ | · | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | `serato` | ⏭ skip | ⏭ skip | ⏭ skip | ⏭ skip | · | ⏭ skip | ⏭ skip | ⏭ skip | ⏭ skip | ⏭ skip | ⏭ skip | ⏭ skip | ⏭ skip | ⏭ skip |
-| `virtualdj` | ✅ | ✅ | ✅ | ✅ | ❌ FAIL | · | ✅ | ❌ FAIL | ❌ FAIL | ❌ FAIL | ✅ | ✅ | ✅ | ✅ |
+| `virtualdj` | ✅ | ✅ | ✅ | ✅ | ✅ | · | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | `djuced` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | · | ✅ | ✅ | ✅ | ✅ |
 | `m3u` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | · | ✅ | ✅ | ✅ |
 | `pls` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | · | ✅ | ✅ |
@@ -46,132 +46,28 @@ Synthetic fixtures only: this proves the code paths agree with each other, not t
 
 | from \ to | `rekordbox-xml` | `rekordbox-db` | `rekordbox-usb` | `traktor` | `serato` | `virtualdj` | `engine` | `mixxx` | `djay` | `djuced` | `m3u` | `pls` | `xspf` | `itunes-xml` |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `rekordbox-xml` | · | ✅ | ❌ FAIL | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ FAIL | ❌ FAIL | ❌ FAIL | ✅ |
-| `rekordbox-db` | ✅ | · | ⏭ skip | ✅ | ⏭ skip | ❌ FAIL | ✅ | ✅ | ✅ | ✅ | ❌ FAIL | ❌ FAIL | ❌ FAIL | ✅ |
-| `traktor` | ✅ | ✅ | ❌ FAIL | · | ❌ FAIL | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ FAIL | ❌ FAIL | ❌ FAIL | ✅ |
-| `serato` | ✅ | ❌ FAIL | ⏭ skip | ✅ | · | ❌ FAIL | ✅ | ✅ | ✅ | ✅ | ❌ FAIL | ❌ FAIL | ❌ FAIL | ✅ |
-| `virtualdj` | ✅ | ✅ | ❌ FAIL | ✅ | ❌ FAIL | · | ✅ | ✅ | ✅ | ✅ | ❌ FAIL | ❌ FAIL | ❌ FAIL | ✅ |
-| `djuced` | ✅ | ✅ | ❌ FAIL | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | · | ❌ FAIL | ❌ FAIL | ❌ FAIL | ✅ |
-| `m3u` | ✅ | ✅ | ❌ FAIL | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | · | ✅ | ✅ | ✅ |
-| `pls` | ✅ | ✅ | ❌ FAIL | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | · | ✅ | ✅ |
-| `xspf` | ✅ | ✅ | ❌ FAIL | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | · | ✅ |
-| `itunes-xml` | ✅ | ✅ | ❌ FAIL | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ FAIL | ❌ FAIL | ❌ FAIL | · |
+| `rekordbox-xml` | · | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| `rekordbox-db` | ✅ | · | ⏭ skip | ✅ | ⏭ skip | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| `traktor` | ✅ | ✅ | ✅ | · | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| `serato` | ✅ | ✅ | ⏭ skip | ✅ | · | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| `virtualdj` | ✅ | ✅ | ✅ | ✅ | ✅ | · | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| `djuced` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | · | ✅ | ✅ | ✅ | ✅ |
+| `m3u` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | · | ✅ | ✅ | ✅ |
+| `pls` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | · | ✅ | ✅ |
+| `xspf` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | · | ✅ |
+| `itunes-xml` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | · |
 
 ## Totals
 
-130 pairs, 390 stages: 324 pass, 45 fail, 21 skip.
+130 pairs, 390 stages: 369 pass, 0 fail, 21 skip.
 
 ## Failures
 
-Each is listed in `known_failures` in `crates/truelib-matrix-tests/tests/matrix.rs`; the test fails if this list changes (new failure or silent fix). Requests are in `docs/plan/STATUS.md`. Reproduce one pair with `TRUELIB_MATRIX_VERBOSE=1 TRUELIB_MATRIX_PAIR=<from>,<to> cargo test -p truelib-matrix-tests -- --nocapture`.
-
-| from | to | stage | reason |
-| --- | --- | --- | --- |
-| `djuced` | `m3u` | cli | exit 1: verification: Verification found 4 difference(s): \| first: playlist '/Synthetic Folder': name: expected "Synthetic Folder", got "Playlist B" |
-| `djuced` | `pls` | cli | exit 1: verification: Verification found 4 difference(s): \| first: playlist '/Synthetic Folder': name: expected "Synthetic Folder", got "Playlist B" |
-| `djuced` | `rekordbox-usb` | cli | exit 1: verification: Verification found 5 difference(s): \| first: track missing: {AUDIO}/ünïcødé — test/Zoë Ångström - Ñandú Señor.mp3 |
-| `djuced` | `xspf` | cli | exit 1: verification: Verification found 4 difference(s): \| first: playlist '/Synthetic Folder': name: expected "Synthetic Folder", got "Playlist B" |
-| `itunes-xml` | `m3u` | cli | exit 1: verification: Verification found 4 difference(s): \| first: playlist '/Synthetic Folder': name: expected "Synthetic Folder", got "Playlist B" |
-| `itunes-xml` | `pls` | cli | exit 1: verification: Verification found 4 difference(s): \| first: playlist '/Synthetic Folder': name: expected "Synthetic Folder", got "Playlist B" |
-| `itunes-xml` | `rekordbox-usb` | cli | exit 1: verification: Verification found 5 difference(s): \| first: track missing: {AUDIO}/ünïcødé — test/Zoë Ångström - Ñandú Señor.mp3 |
-| `itunes-xml` | `xspf` | cli | exit 1: verification: Verification found 4 difference(s): \| first: playlist '/Synthetic Folder': name: expected "Synthetic Folder", got "Playlist B" |
-| `m3u` | `rekordbox-usb` | cli | exit 1: verification: Verification found 4 difference(s): \| first: track missing: {AUDIO}/click.wav |
-| `pls` | `rekordbox-usb` | cli | exit 1: verification: Verification found 4 difference(s): \| first: track missing: {AUDIO}/ünïcødé — test/Zoë Ångström - Ñandú Señor.mp3 |
-| `rekordbox-db` | `m3u` | cli | exit 1: verification: Verification found 8 difference(s): \| first: playlist '/Sets': name: expected "Sets", got "Empty" |
-| `rekordbox-db` | `mixxx` | chain | 1 difference(s); first: C:/Music/Alpha.mp3: cue 3: expected Cue { kind: Cue, start: Ms(1000.25), end: None, slot: None, name: Some("Intro"), color: Some(Rgb(230, 40, 40)), active_loop: false, locked: false }, got Cue { kind: Cue, start: Ms(1000.249), end: None, slot: None, name: Some… |
-| `rekordbox-db` | `pls` | cli | exit 1: verification: Verification found 8 difference(s): \| first: playlist '/Sets': name: expected "Sets", got "Empty" |
-| `rekordbox-db` | `rekordbox-xml` | chain | 3 difference(s); first: C:/Music/Alpha.mp3: cue 2: expected Cue { kind: Cue, start: Ms(1000.25), end: None, slot: None, name: Some("Intro"), color: Some(Rgb(230, 40, 40)), active_loop: false, locked: false }, got Cue { kind: Cue, start: Ms(1000.0), end: None, slot: None, name: Some("… |
-| `rekordbox-db` | `virtualdj` | chain | 2 difference(s); first: C:/Music/Alpha.mp3: cue 3: expected Cue { kind: Cue, start: Ms(1000.25), end: None, slot: None, name: Some("Intro"), color: Some(Rgb(230, 40, 40)), active_loop: false, locked: false }, got Cue { kind: Cue, start: Ms(1000.25), end: None, slot: None, name: Some(… |
-| `rekordbox-db` | `virtualdj` | cli | exit 1: verification: Verification found 6 difference(s): \| first: playlist '/Top ☆ 40': name: expected "Top ☆ 40", got "Empty" |
-| `rekordbox-db` | `virtualdj` | direct | 2 difference(s); first: playlist '/House': smart rules: expected Some(SmartRules { canonical: Some(RuleSet { match_all: true, rules: [Rule { field: Genre, op: Is, value: Text("House") }] }), native: Some((FormatId("rekordbox-db"), "<NODE Id=/"4/" LogicalOperator=/"1/" AutomaticUpdate… |
-| `rekordbox-db` | `xspf` | cli | exit 1: verification: Verification found 8 difference(s): \| first: playlist '/Sets': name: expected "Sets", got "Empty" |
-| `rekordbox-xml` | `m3u` | cli | exit 1: verification: Verification found 4 difference(s): \| first: playlist '/Synthetic Folder': name: expected "Synthetic Folder", got "Playlist B" |
-| `rekordbox-xml` | `pls` | cli | exit 1: verification: Verification found 4 difference(s): \| first: playlist '/Synthetic Folder': name: expected "Synthetic Folder", got "Playlist B" |
-| `rekordbox-xml` | `rekordbox-usb` | cli | exit 1: verification: Verification found 5 difference(s): \| first: track missing: {AUDIO}/ünïcødé — test/Zoë Ångström - Ñandú Señor.mp3 |
-| `rekordbox-xml` | `xspf` | cli | exit 1: verification: Verification found 4 difference(s): \| first: playlist '/Synthetic Folder': name: expected "Synthetic Folder", got "Playlist B" |
-| `serato` | `m3u` | cli | exit 1: verification: Verification found 16 difference(s): \| first: playlist '/Warmup': name: expected "Warmup", got "Empty" |
-| `serato` | `pls` | cli | exit 1: verification: Verification found 16 difference(s): \| first: playlist '/Warmup': name: expected "Warmup", got "Empty" |
-| `serato` | `rekordbox-db` | cli | exit 1: verification: Verification found 1 difference(s): \| first: playlist '/Hot BPM': smart rules: expected Some(SmartRules { canonical: None, native: Some((FormatId("serato"), "dnJzbgAAAEQAMQAuADAALwBTAGUAcgBhAHQAbwAgAFMAYwByAGEAdABjAGgATABpAHYAZQAgAFMAbQBhAHIAdAAg… |
-| `serato` | `rekordbox-db` | direct | 1 difference(s); first: playlist '/Hot BPM': smart rules: expected Some(SmartRules { canonical: None, native: Some((FormatId("serato"), "dnJzbgAAAEQAMQAuADAALwBTAGUAcgBhAHQAbwAgAFMAYwByAGEAdABjAGgATABpAHYAZQAgAFMAbQBhAHIAdAAgAEMAcgBhAHQAZXJ1cnQAAAAYdHJmdAAAAAQAAAABdXJwdAAAAAQAAAAC"))… |
-| `serato` | `virtualdj` | cli | exit 1: verification: Verification found 14 difference(s): \| first: playlist '/Warmup': name: expected "Warmup", got "Folder only" |
-| `serato` | `virtualdj` | direct | 1 difference(s); first: playlist '/Hot BPM': smart rules: expected Some(SmartRules { canonical: None, native: Some((FormatId("serato"), "dnJzbgAAAEQAMQAuADAALwBTAGUAcgBhAHQAbwAgAFMAYwByAGEAdABjAGgATABpAHYAZQAgAFMAbQBhAHIAdAAgAEMAcgBhAHQAZXJ1cnQAAAAYdHJmdAAAAAQAAAABdXJwdAAAAAQAAAAC"))… |
-| `serato` | `xspf` | cli | exit 1: verification: Verification found 16 difference(s): \| first: playlist '/Warmup': name: expected "Warmup", got "Empty" |
-| `traktor` | `m3u` | cli | exit 1: verification: Verification found 4 difference(s): \| first: playlist '/Synthetic Folder': name: expected "Synthetic Folder", got "Playlist B" |
-| `traktor` | `pls` | cli | exit 1: verification: Verification found 4 difference(s): \| first: playlist '/Synthetic Folder': name: expected "Synthetic Folder", got "Playlist B" |
-| `traktor` | `rekordbox-usb` | cli | exit 1: verification: Verification found 5 difference(s): \| first: track missing: {AUDIO}/ünïcødé — test/Zoë Ångström - Ñandú Señor.mp3 |
-| `traktor` | `serato` | cli | exit 1: verification: Verification found 9 difference(s): \| first: {AUDIO}/ünïcødé — test/Zoë Ångström - Ñandú Señor.mp3: cue 0: expected Cue { kind: Cue, start: Ms(500.0), end: None, slot: Some(0), name: Some("Start"), color: None, active_loop: false, locked: false }… |
-| `traktor` | `xspf` | cli | exit 1: verification: Verification found 4 difference(s): \| first: playlist '/Synthetic Folder': name: expected "Synthetic Folder", got "Playlist B" |
-| `virtualdj` | `djay` | chain | 1 difference(s); first: playlist '/Synthetic Folder / Playlist A': name: expected "Synthetic Folder / Playlist A", got "Synthetic Folder _ Playlist A" |
-| `virtualdj` | `djuced` | chain | 1 difference(s); first: playlist '/Synthetic Folder / Playlist A': name: expected "Synthetic Folder / Playlist A", got "Synthetic Folder _ Playlist A" |
-| `virtualdj` | `m3u` | cli | exit 1: verification: Verification found 4 difference(s): \| first: playlist '/Synthetic Folder': name: expected "Synthetic Folder", got "Playlist B" |
-| `virtualdj` | `mixxx` | chain | 1 difference(s); first: playlist '/Synthetic Folder / Playlist A': name: expected "Synthetic Folder / Playlist A", got "Synthetic Folder _ Playlist A" |
-| `virtualdj` | `pls` | cli | exit 1: verification: Verification found 4 difference(s): \| first: playlist '/Synthetic Folder': name: expected "Synthetic Folder", got "Playlist B" |
-| `virtualdj` | `rekordbox-usb` | cli | exit 1: verification: Verification found 5 difference(s): \| first: track missing: {AUDIO}/ünïcødé — test/Zoë Ångström - Ñandú Señor.mp3 |
-| `virtualdj` | `serato` | chain | 9 difference(s); first: {AUDIO}/ünïcødé — test/Zoë Ångström - Ñandú Señor.mp3: cue 0: expected Cue { kind: Cue, start: Ms(500.0), end: None, slot: Some(0), name: Some("Start"), color: None, active_loop: false, locked: false }, got Cue { kind: Cue, start: Ms(500.0), end: None, slot: S… |
-| `virtualdj` | `serato` | cli | exit 1: verification: Verification found 9 difference(s): \| first: {AUDIO}/ünïcødé — test/Zoë Ångström - Ñandú Señor.mp3: cue 0: expected Cue { kind: Cue, start: Ms(500.0), end: None, slot: Some(0), name: Some("Start"), color: None, active_loop: false, locked: false }… |
-| `virtualdj` | `serato` | direct | 9 difference(s); first: {AUDIO}/ünïcødé — test/Zoë Ångström - Ñandú Señor.mp3: cue 0: expected Cue { kind: Cue, start: Ms(500.0), end: None, slot: Some(0), name: Some("Start"), color: None, active_loop: false, locked: false }, got Cue { kind: Cue, start: Ms(500.0), end: None, slot: S… |
-| `virtualdj` | `xspf` | cli | exit 1: verification: Verification found 4 difference(s): \| first: playlist '/Synthetic Folder': name: expected "Synthetic Folder", got "Playlist B" |
-| `xspf` | `rekordbox-usb` | cli | exit 1: verification: Verification found 4 difference(s): \| first: track missing: {AUDIO}/ünïcødé — test/Zoë Ångström - Ñandú Señor.mp3 |
+None.
 
 ## Known failure causes
 
-| cause | what is wrong | stages |
-| --- | --- | --- |
-| `dir-order` | CLI: writing several playlists to an m3u/pls/xspf directory exits 1. The pipeline's verification compares playlists in order, but a playlist directory is read back alphabetically (folders and playlists interleaved by name). Files are written correctly. | 21 |
-| `usb-paths` | CLI: writing rekordbox-usb always exits 1. The export copies audio to the stick, so every track path differs from the fitted library and verification reports every track missing. | 8 |
-| `serato-colour` | serato: cues written without a colour read back with the default #CC0000. `fit` leaves the colour unset, so the written and the intended library differ (virtualdj has cue colours; traktor has none, so only the pipeline, which compares under caps(D) alone, sees it). | 4 |
-| `foreign-smart` | `fit` keeps a smart playlist whose rules are native to another app (serato crate rules) when the target has smart playlists, but the target cannot write them and reads a plain/empty playlist back (STATUS open question 5). | 3 |
-| `vdj-drops-colour-and-smart` | virtualdj as target: memory cue / loop colours and foreign-native smart rules are not written back; the CLI additionally trips over alphabetical playlist order. | 4 |
-| `memcue-colour` | rekordbox-db writer does not store the colours of memory cues and loops (caps claim cue colours); lost on the second leg of the chain. | 2 |
-| `vdj-slash` | virtualdj writes a playlist named `Folder / Name` (fit flattening) to a file named with `_`, so the name changes on the way back. | 3 |
-
-| from | to | stage | cause |
-| --- | --- | --- | --- |
-| `djuced` | `m3u` | cli | `dir-order` |
-| `djuced` | `pls` | cli | `dir-order` |
-| `djuced` | `rekordbox-usb` | cli | `usb-paths` |
-| `djuced` | `xspf` | cli | `dir-order` |
-| `itunes-xml` | `m3u` | cli | `dir-order` |
-| `itunes-xml` | `pls` | cli | `dir-order` |
-| `itunes-xml` | `rekordbox-usb` | cli | `usb-paths` |
-| `itunes-xml` | `xspf` | cli | `dir-order` |
-| `m3u` | `rekordbox-usb` | cli | `usb-paths` |
-| `pls` | `rekordbox-usb` | cli | `usb-paths` |
-| `rekordbox-db` | `m3u` | cli | `dir-order` |
-| `rekordbox-db` | `mixxx` | chain | `memcue-colour` |
-| `rekordbox-db` | `pls` | cli | `dir-order` |
-| `rekordbox-db` | `rekordbox-xml` | chain | `memcue-colour` |
-| `rekordbox-db` | `virtualdj` | chain | `vdj-drops-colour-and-smart` |
-| `rekordbox-db` | `virtualdj` | cli | `vdj-drops-colour-and-smart` |
-| `rekordbox-db` | `virtualdj` | direct | `vdj-drops-colour-and-smart` |
-| `rekordbox-db` | `xspf` | cli | `dir-order` |
-| `rekordbox-xml` | `m3u` | cli | `dir-order` |
-| `rekordbox-xml` | `pls` | cli | `dir-order` |
-| `rekordbox-xml` | `rekordbox-usb` | cli | `usb-paths` |
-| `rekordbox-xml` | `xspf` | cli | `dir-order` |
-| `serato` | `m3u` | cli | `dir-order` |
-| `serato` | `pls` | cli | `dir-order` |
-| `serato` | `rekordbox-db` | cli | `foreign-smart` |
-| `serato` | `rekordbox-db` | direct | `foreign-smart` |
-| `serato` | `virtualdj` | cli | `vdj-drops-colour-and-smart` |
-| `serato` | `virtualdj` | direct | `foreign-smart` |
-| `serato` | `xspf` | cli | `dir-order` |
-| `traktor` | `m3u` | cli | `dir-order` |
-| `traktor` | `pls` | cli | `dir-order` |
-| `traktor` | `rekordbox-usb` | cli | `usb-paths` |
-| `traktor` | `serato` | cli | `serato-colour` |
-| `traktor` | `xspf` | cli | `dir-order` |
-| `virtualdj` | `djay` | chain | `vdj-slash` |
-| `virtualdj` | `djuced` | chain | `vdj-slash` |
-| `virtualdj` | `m3u` | cli | `dir-order` |
-| `virtualdj` | `mixxx` | chain | `vdj-slash` |
-| `virtualdj` | `pls` | cli | `dir-order` |
-| `virtualdj` | `rekordbox-usb` | cli | `usb-paths` |
-| `virtualdj` | `serato` | chain | `serato-colour` |
-| `virtualdj` | `serato` | cli | `serato-colour` |
-| `virtualdj` | `serato` | direct | `serato-colour` |
-| `virtualdj` | `xspf` | cli | `dir-order` |
-| `xspf` | `rekordbox-usb` | cli | `usb-paths` |
+None.
 
 ## Skips
 

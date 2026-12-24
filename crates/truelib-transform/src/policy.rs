@@ -1,7 +1,7 @@
 //! [`FitPolicy`]: the knobs of [`fit`](crate::fit).
 
 use serde::{Deserialize, Serialize};
-use truelib_model::DateTimeUtc;
+use truelib_model::{DateTimeUtc, FormatId};
 
 /// How [`fit`](crate::fit) resolves conflicts. Every field has a default (see
 /// [`FitPolicy::default`]); serde uses kebab-case names and fills missing fields with the
@@ -38,6 +38,13 @@ pub struct FitPolicy {
     /// `source.read_at`; if that is also missing such rules match nothing. Default `None`
     /// (keeps `fit` pure).
     pub now: Option<DateTimeUtc>,
+    /// The format being written, when known (the pipeline sets it). Formats with native smart
+    /// playlists write only their own rule dialect, so smart playlists whose rules are not
+    /// native to the target (another app's, or canonical only) are materialized even when it
+    /// has smart playlists. `None` keeps them all (any target).
+    /// Not a user setting: neither serialized nor settable with [`FitPolicy::set`].
+    #[serde(skip)]
+    pub target: Option<FormatId>,
 }
 
 impl Default for FitPolicy {
@@ -52,6 +59,7 @@ impl Default for FitPolicy {
             folder_separator: " / ".to_string(),
             evaluate_smart_rules: true,
             now: None,
+            target: None,
         }
     }
 }

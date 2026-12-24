@@ -7,7 +7,7 @@ use truelib_core::{LossKind, TruelibError, WriteMode, WriteReport};
 use truelib_model::{FormatId, Key, Library, Ms, Node, SmartRules, Track, TrackId, TrackLocation};
 use truelib_paths::virtualdj as vdj_path;
 
-use crate::conv::{fmt_f64, fmt_secs, pf, pu, sanitize_file_name};
+use crate::conv::{fmt_f64, fmt_secs, pf, pu, sanitize_file_name, unescape_name};
 use crate::xml::{self, Document, Element, XNode};
 
 /// Extras key on a playlist node: attributes of the `<VirtualFolder>` root.
@@ -49,11 +49,11 @@ pub fn read_tree(
                 .or_else(|| strip_ci(&name, ".subfolder"))
                 .unwrap_or(&name)
                 .to_string();
-            dirs.push((shown, path));
+            dirs.push((unescape_name(&shown), path));
         } else if let Some(stem) = strip_ci(&name, ".vdjfolder") {
-            files.push((stem.to_string(), path, false));
+            files.push((unescape_name(stem), path, false));
         } else if let Some(stem) = strip_ci(&name, ".vdjfilter") {
-            files.push((stem.to_string(), path, true));
+            files.push((unescape_name(stem), path, true));
         }
     }
     dirs.sort_by_key(|(n, _)| sort_key(n));

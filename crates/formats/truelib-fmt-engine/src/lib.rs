@@ -47,6 +47,7 @@ pub const CAPS: Capabilities = Capabilities {
     ],
     grid: GridSupport::Variable,
     cue_colors: ColorSupport::Rgb,
+    default_cue_colors: None,
     track_colors: ColorSupport::None,
     cue_names: true,
     rating: true,

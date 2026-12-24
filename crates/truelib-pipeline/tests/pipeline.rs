@@ -32,6 +32,7 @@ static RICH: Capabilities = Capabilities {
     process_names: &["FakeDJ.exe", "FakeDJ"],
     grid: GridSupport::Variable,
     cue_colors: ColorSupport::Rgb,
+    default_cue_colors: None,
     track_colors: ColorSupport::Rgb,
     cue_names: true,
     rating: true,
@@ -167,6 +168,7 @@ impl Format for JsonFormat {
             losses: Vec::new(),
             notes: vec!["fake note".into()],
             verify_format: self.verify_with.map(FormatId::new),
+            ..WriteReport::default()
         })
     }
 }

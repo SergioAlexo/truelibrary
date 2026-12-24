@@ -54,6 +54,7 @@ pub static CAPABILITIES: Capabilities = Capabilities {
     process_names: &["DJUCED.exe", "DJUCED"],
     grid: GridSupport::None,
     cue_colors: ColorSupport::None,
+    default_cue_colors: None,
     track_colors: ColorSupport::None,
     cue_names: true,
     rating: false,

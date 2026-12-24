@@ -40,6 +40,7 @@ static CAPS: Capabilities = Capabilities {
     process_names: &["rekordbox.exe", "rekordbox"],
     grid: GridSupport::None,
     cue_colors: ColorSupport::Palette(&HOT_CUE_COLORS),
+    default_cue_colors: None,
     track_colors: ColorSupport::Palette(&TRACK_COLORS),
     cue_names: true,
     rating: true,

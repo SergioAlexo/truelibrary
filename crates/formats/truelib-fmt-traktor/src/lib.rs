@@ -51,6 +51,7 @@ pub static CAPABILITIES: Capabilities = Capabilities {
     process_names: &["Traktor.exe", "Traktor", "Traktor Pro 3", "Traktor Pro 4"],
     grid: GridSupport::Constant,
     cue_colors: ColorSupport::None,
+    default_cue_colors: None,
     track_colors: ColorSupport::Palette(&map::TRACK_COLORS),
     cue_names: true,
     rating: true,

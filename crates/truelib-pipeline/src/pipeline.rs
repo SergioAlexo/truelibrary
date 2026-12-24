@@ -7,7 +7,7 @@ use truelib_core::{
     library_diffs_under, Format, Location, ReadOptions, Registry, TruelibError, WriteMode,
     WriteReport,
 };
-use truelib_model::{FormatId, Library};
+use truelib_model::{FormatId, Library, Node};
 
 use crate::backup::BackupStore;
 use crate::merge::merge;
@@ -342,7 +342,9 @@ impl Pipeline {
 
         // 4. Fit.
         let mut t = begin(progress, Stage::Fit, 0);
-        let (fitted, mut losses) = seams::fit(&merged, caps, &req.fit);
+        let mut fit_policy = req.fit.clone();
+        fit_policy.target = Some(f.id());
+        let (fitted, mut losses) = seams::fit(&merged, caps, &fit_policy);
         end(&mut timings, Stage::Fit, &mut t);
 
         // 5. Plan.
@@ -466,9 +468,48 @@ fn verify(
         }
     }
     match reader.read(&read_loc, &side_read_opts(req)) {
-        Ok(back) => library_diffs_under(&caps, fitted, &back),
+        Ok(mut back) => {
+            let mut expected;
+            let mut expected_ref = fitted;
+            if !report.path_map.is_empty() {
+                expected = fitted.clone();
+                relocate(&mut expected, &report.path_map);
+                expected_ref = &expected;
+            }
+            let mut sorted;
+            if report.unordered_playlists {
+                sorted = expected_ref.clone();
+                normalize_playlist_order(&mut sorted.playlists);
+                normalize_playlist_order(&mut back.playlists);
+                expected_ref = &sorted;
+            }
+            library_diffs_under(&caps, expected_ref, &back)
+        }
         Err(e) => vec![format!("re-reading the target failed: {e}")],
     }
+}
+
+/// Rewrites track paths through the writer's `path_map` (see `WriteReport::path_map`).
+fn relocate(lib: &mut Library, map: &[(std::path::PathBuf, std::path::PathBuf)]) {
+    let by_old: std::collections::HashMap<&std::path::Path, &std::path::PathBuf> =
+        map.iter().map(|(a, b)| (a.as_path(), b)).collect();
+    for t in &mut lib.tracks {
+        if let Some(new) = by_old.get(t.location.path.as_path()) {
+            t.location.path = (*new).clone();
+        }
+    }
+}
+
+/// Sorts siblings by name (folders after playlists of the same name) and drops folders that
+/// hold no playlist, for formats flagged `WriteReport::unordered_playlists`.
+fn normalize_playlist_order(nodes: &mut Vec<Node>) {
+    for n in nodes.iter_mut() {
+        if let Node::Folder { children, .. } = n {
+            normalize_playlist_order(children);
+        }
+    }
+    nodes.retain(|n| !matches!(n, Node::Folder { children, .. } if children.is_empty()));
+    nodes.sort_by_key(|n| (n.name().to_lowercase(), matches!(n, Node::Folder { .. })));
 }
 
 fn lookup<'r>(registry: &'r Registry, id: &FormatId) -> Result<&'r dyn Format, TruelibError> {
@@ -487,4 +528,52 @@ fn end(timings: &mut Vec<StageTiming>, stage: Stage, started: &mut Instant) {
         stage,
         ms: started.elapsed().as_secs_f64() * 1000.0,
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use truelib_model::Track;
+
+    fn lib_with(paths: &[&str]) -> Library {
+        let mut lib = Library::default();
+        for p in paths {
+            let mut t = Track::default();
+            t.location.path = PathBuf::from(p);
+            lib.add_track(t);
+        }
+        lib
+    }
+
+    #[test]
+    fn relocate_rewrites_listed_paths_only() {
+        let mut lib = lib_with(&["/a/one.mp3", "/a/two.mp3"]);
+        relocate(
+            &mut lib,
+            &[(PathBuf::from("/a/one.mp3"), PathBuf::from("/usb/one.mp3"))],
+        );
+        assert_eq!(lib.tracks[0].location.path, PathBuf::from("/usb/one.mp3"));
+        assert_eq!(lib.tracks[1].location.path, PathBuf::from("/a/two.mp3"));
+    }
+
+    #[test]
+    fn normalize_sorts_siblings_and_drops_empty_folders() {
+        let mut nodes = vec![
+            Node::playlist("b", vec![]),
+            Node::folder("empty", vec![Node::folder("deeper", vec![])]),
+            Node::folder(
+                "F",
+                vec![Node::playlist("z", vec![]), Node::playlist("a", vec![])],
+            ),
+            Node::playlist("A", vec![]),
+        ];
+        normalize_playlist_order(&mut nodes);
+        let names: Vec<&str> = nodes.iter().map(Node::name).collect();
+        assert_eq!(names, ["A", "b", "F"]);
+        let Node::Folder { children, .. } = &nodes[2] else {
+            panic!("folder")
+        };
+        let inner: Vec<&str> = children.iter().map(Node::name).collect();
+        assert_eq!(inner, ["a", "z"]);
+    }
 }

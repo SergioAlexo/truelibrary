@@ -100,6 +100,15 @@ Colours: parsed from `0xAARRGGBB`, `#AARRGGBB`, `0xRRGGBB`, `#RRGGBB` or a decim
 `0xFFRRGGBB`. **Unverified** which form VirtualDJ itself uses and whether `UserColor` or
 `Color` is the track colour the UI shows.
 
+## Playlist names and smart playlists
+
+A `/` in a playlist or folder name (for example a flattened `Folder / Playlist`) is written to
+the file name as U+2215 (DIVISION SLASH) and mapped back when reading, so it round-trips; the
+other characters illegal in file names become `_` and are reported as `NameTruncated`.
+Smart folders (`.vdjfilter`) are only written for rules native to VirtualDJ; `fit` (policy
+`target` set by the pipeline) materializes every other smart playlist (another app's rules, or
+canonical rules only) into a plain list and records `SmartPlaylistMaterialized`.
+
 ## Capabilities
 
 `hot_cues` 128 (the real limit is unverified; most controllers show 8), memory cues

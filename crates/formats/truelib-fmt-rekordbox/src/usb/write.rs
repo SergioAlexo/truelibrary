@@ -270,6 +270,7 @@ pub(crate) fn write_stick(
             back.tracks.len()
         )));
     }
+    report.path_map = relocation_map(lib, &back);
     report.files_written.push(stick.pdb_path());
     let ol = stick
         .root
@@ -290,6 +291,35 @@ pub(crate) fn write_stick(
             .into(),
     );
     Ok(report)
+}
+
+/// Pairs every written track with the track of the same file name on the stick (the export
+/// copies the audio to `Contents/...`, so its path changes by design). Equal file names are
+/// matched in order.
+fn relocation_map(
+    written: &Library,
+    on_stick: &Library,
+) -> Vec<(std::path::PathBuf, std::path::PathBuf)> {
+    use std::collections::HashMap;
+    let mut by_name: HashMap<&std::ffi::OsStr, Vec<&std::path::Path>> = HashMap::new();
+    for t in &on_stick.tracks {
+        if let Some(n) = t.location.path.file_name() {
+            by_name.entry(n).or_default().push(&t.location.path);
+        }
+    }
+    for v in by_name.values_mut() {
+        v.reverse();
+    }
+    let mut out = Vec::new();
+    for t in &written.tracks {
+        let Some(n) = t.location.path.file_name() else {
+            continue;
+        };
+        if let Some(dest) = by_name.get_mut(n).and_then(Vec::pop) {
+            out.push((t.location.path.clone(), dest.to_path_buf()));
+        }
+    }
+    out
 }
 
 fn count_nodes(nodes: &[Node]) -> usize {

@@ -50,6 +50,7 @@ static CAPS: Capabilities = Capabilities {
     process_names: &["mixxx.exe", "Mixxx", "mixxx"],
     grid: GridSupport::Constant,
     cue_colors: ColorSupport::Rgb,
+    default_cue_colors: None,
     track_colors: ColorSupport::Rgb,
     cue_names: true,
     rating: true,

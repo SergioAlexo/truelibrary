@@ -79,14 +79,24 @@ pub fn from_unix(secs: u64) -> Option<truelib_model::DateTimeUtc> {
     chrono::DateTime::from_timestamp(i64::try_from(secs).ok()?, 0)
 }
 
+/// Stands for `/` in file names (U+2215 DIVISION SLASH); `unescape_name` maps it back.
+pub const SLASH: char = '\u{2215}';
+
+/// The playlist name for a file or directory name written by [`sanitize_file_name`].
+pub fn unescape_name(file_name: &str) -> String {
+    file_name.replace(SLASH, "/")
+}
+
 /// Makes a name usable as a file or directory name on Windows, macOS and Linux. Returns the
-/// name and whether it had to change.
+/// name and whether it had to change (`/` becomes [`SLASH`], reversibly, and does not count).
 pub fn sanitize_file_name(name: &str) -> (String, bool) {
     const MAX_CHARS: usize = 100;
     let mut s: String = name
         .chars()
         .map(|c| {
-            if c.is_control() || "<>:\"/\\|?*".contains(c) {
+            if c == '/' {
+                SLASH
+            } else if c.is_control() || "<>:\"\\|?*".contains(c) {
                 '_'
             } else {
                 c
@@ -108,7 +118,8 @@ pub fn sanitize_file_name(name: &str) -> (String, bool) {
     } else {
         s
     };
-    let changed = s != name;
+    // `/` is escaped reversibly (the reader maps it back), so it is not a change.
+    let changed = s != name.replace('/', &SLASH.to_string());
     (s, changed)
 }
 
@@ -167,7 +178,9 @@ mod tests {
 
     #[test]
     fn file_names() {
-        assert_eq!(sanitize_file_name("a/b"), ("a_b".to_string(), true));
+        assert_eq!(sanitize_file_name("a/b"), ("a\u{2215}b".to_string(), false));
+        assert_eq!(unescape_name("a\u{2215}b"), "a/b");
+        assert_eq!(sanitize_file_name("a:b"), ("a_b".to_string(), true));
         assert_eq!(
             sanitize_file_name("ok name"),
             ("ok name".to_string(), false)

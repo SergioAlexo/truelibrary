@@ -128,8 +128,9 @@ filled from the audio probe.
   is deleted. Folders without playlists cannot be stored (reported as
   `FieldUnsupported("empty folder")`). A library with tracks but no playlists is written as a
   playlist named `Library`.
-- **Single-file targets**: one playlist. A library with several playlists is merged into one
-  file in order (reported as `FieldUnsupported("multiple playlists in one file")`); with none,
+- **Single-file targets**: one playlist. A library with several playlists is **refused** with
+  an error (nothing is written; merging would silently change the library and could not be
+  verified: write to a directory instead); with none,
   all tracks are written. The target path is used as given (an `.m3u` may become `.m3u8`).
 - Tracks that belong to no playlist cannot be stored in playlist files; one aggregated
   `TrackSkipped("in no playlist")` loss names the count. Smart playlists are written as plain

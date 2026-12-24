@@ -1223,22 +1223,28 @@ impl<'a> Writer<'a> {
                     (kind, idx, -1)
                 }
                 None => {
-                    let color = match c.color {
-                        Some(rgb) => match TRACK_COLORS.iter().position(|x| *x == rgb) {
-                            Some(i) => i as i64,
-                            None => {
+                    // rekordbox itself colours memory cues only with one of its 8 track
+                    // colours (`Color`); the hot cue palette index is stored as well so that
+                    // every colour round-trips (rekordbox is expected to ignore it).
+                    let (color, idx) = match c.color {
+                        Some(rgb) => {
+                            let (i, exact) = hot_cue_index(rgb);
+                            let own = TRACK_COLORS.iter().position(|x| *x == rgb);
+                            if !exact && own.is_none() {
                                 self.report.push_loss(
                                     Some(t.id),
                                     None,
                                     LossKind::ColorApproximated,
-                                    format!("memory cue colour {rgb:?} is not one of rekordbox's 8 colours; dropped"),
+                                    format!("memory cue colour {rgb:?} mapped to rekordbox colour index {i}"),
                                 );
-                                -1
                             }
-                        },
-                        None => -1,
+                            // rekordbox's own colour needs no palette index (and an unchanged row stays
+                            // unchanged).
+                            own.map_or((-1, i), |p| (p as i64, 0))
+                        }
+                        None => (-1, 0),
                     };
-                    (0, 0, color)
+                    (0, idx, color)
                 }
             };
             model.push((
@@ -1548,6 +1554,23 @@ impl<'a> Writer<'a> {
         full: &str,
         entries: &[truelib_core::model::TrackId],
     ) -> Result<(), TruelibError> {
+        // Replace makes the database match the library: a smart playlist the library holds
+        // as a plain one becomes plain (Upsert keeps the user's smart playlist, below).
+        if self.opts.mode == WriteMode::Replace {
+            if let Some(p) = self.find_child(parent, name, false).filter(|p| p.attr == 4) {
+                let id = p.id.clone();
+                self.update_changed(
+                    "djmdPlaylist",
+                    &id,
+                    vec![("Attribute", Value::Integer(0)), ("SmartList", Value::Null)],
+                )?;
+                if let Some(row) = self.pl.get_mut(&id) {
+                    row.attr = 0;
+                    row.smart = None;
+                }
+                self.report.playlists_written += 1;
+            }
+        }
         let (id, created) = match self.find_child(parent, name, false) {
             Some(p) if p.attr == 4 => {
                 let id = p.id.clone();

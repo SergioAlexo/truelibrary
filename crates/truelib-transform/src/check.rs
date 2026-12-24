@@ -1,7 +1,7 @@
 //! [`satisfies`] / [`violations`]: does a library fit a capability set?
 
 use std::collections::BTreeSet;
-use truelib_core::{Capabilities, CueKindTag, GridSupport, LoopSupport};
+use truelib_core::{Capabilities, ColorSupport, CueKindTag, GridSupport, LoopSupport};
 use truelib_model::{Library, Node, Rgb, Track};
 
 use crate::cues::{duration, loops_supported, slot_cap, slot_space};
@@ -137,6 +137,8 @@ fn track_violations(t: &Track, caps: &Capabilities, out: &mut Vec<String>) {
             if !color_ok(col, &cue_color) {
                 out.push(format!("{cue}: colour {col} not storable"));
             }
+        } else if caps.default_cue_colors.is_some() && caps.cue_colors != ColorSupport::None {
+            out.push(format!("{cue}: format cannot store a cue without a colour"));
         }
     }
     if !caps.memory_cues.allows(memory) {

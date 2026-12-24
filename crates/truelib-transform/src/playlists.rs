@@ -1,7 +1,7 @@
 //! Playlist tree fitting: smart playlist materialization and folder flattening.
 
 use truelib_core::{Capabilities, LossKind};
-use truelib_model::{Library, Node, TrackId};
+use truelib_model::{FormatId, Library, Node, TrackId};
 
 use crate::policy::FitPolicy;
 use crate::rules::rules_match;
@@ -16,8 +16,20 @@ pub(crate) fn fit_playlists(
     sink: &mut Sink,
 ) -> Vec<Node> {
     let mut nodes = lib.playlists.clone();
+    // Without native smart playlists every smart playlist is materialized; with them, all
+    // that the target cannot write (rules of another app, canonical-only rules) when the
+    // target is known.
     if !caps.smart_playlists {
-        materialize(&mut nodes, &mut Vec::new(), lib, policy, sink);
+        materialize(&mut nodes, &mut Vec::new(), lib, policy, sink, Which::All);
+    } else if let Some(target) = &policy.target {
+        materialize(
+            &mut nodes,
+            &mut Vec::new(),
+            lib,
+            policy,
+            sink,
+            Which::NotNativeTo(target),
+        );
     }
     if !caps.folders {
         let mut out = Vec::new();
@@ -39,22 +51,46 @@ pub(crate) fn fit_playlists(
     nodes
 }
 
+/// Which smart playlists [`materialize`] replaces.
+#[derive(Clone, Copy)]
+enum Which<'a> {
+    All,
+    /// Every smart playlist except those whose native rules belong to the target format.
+    /// Writers that store smart playlists natively (rekordbox-db, Serato, VirtualDJ) write
+    /// only their own rule dialect; none translates the canonical rules.
+    NotNativeTo(&'a FormatId),
+}
+
+impl Which<'_> {
+    fn applies(self, rules: &truelib_model::SmartRules) -> bool {
+        match self {
+            Which::All => true,
+            Which::NotNativeTo(target) => rules
+                .native
+                .as_ref()
+                .is_none_or(|(format, _)| format != target),
+        }
+    }
+}
+
 fn materialize(
     nodes: &mut [Node],
     path: &mut Vec<String>,
     lib: &Library,
     policy: &FitPolicy,
     sink: &mut Sink,
+    which: Which<'_>,
 ) {
     for n in nodes.iter_mut() {
         let replacement = match n {
             Node::Folder { name, children, .. } => {
                 path.push(name.clone());
-                materialize(children, path, lib, policy, sink);
+                materialize(children, path, lib, policy, sink, which);
                 path.pop();
                 None
             }
             Node::Playlist { .. } => None,
+            Node::Smart { rules, .. } if !which.applies(rules) => None,
             Node::Smart {
                 name,
                 rules,

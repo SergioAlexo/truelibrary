@@ -26,6 +26,7 @@ fn rich() -> Capabilities {
         cue_names: true,
         grid: GridSupport::Variable,
         cue_colors: ColorSupport::Rgb,
+        default_cue_colors: None,
         track_colors: ColorSupport::Rgb,
         rating: true,
         play_count: true,
@@ -450,6 +451,7 @@ fn no_grid_support_keeps_bpm() {
 fn colours_mapped_to_palette() {
     let caps = Capabilities {
         cue_colors: ColorSupport::Palette(PALETTE),
+        default_cue_colors: None,
         track_colors: ColorSupport::Palette(PALETTE),
         ..rich()
     };
@@ -477,6 +479,7 @@ fn colours_mapped_to_palette() {
 fn colours_dropped_without_support() {
     let caps = Capabilities {
         cue_colors: ColorSupport::None,
+        default_cue_colors: None,
         track_colors: ColorSupport::None,
         ..rich()
     };
@@ -705,6 +708,7 @@ fn satisfies_detects_violations() {
         cue_kinds: &[CueKindTag::Cue],
         max_cue_name_len: Some(3),
         cue_colors: ColorSupport::Palette(PALETTE),
+        default_cue_colors: None,
         ..rich()
     };
     let ok = lib_with(vec![hot(0, 1.0)]);

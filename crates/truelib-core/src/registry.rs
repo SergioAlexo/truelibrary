@@ -141,6 +141,7 @@ mod tests {
                 losses: Vec::new(),
                 notes: Vec::new(),
                 verify_format: None,
+                ..WriteReport::default()
             };
             if !opts.dry_run {
                 *self

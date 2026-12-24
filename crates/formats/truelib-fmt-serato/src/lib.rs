@@ -64,6 +64,7 @@ static CAPS: Capabilities = Capabilities {
     ],
     grid: GridSupport::Variable,
     cue_colors: ColorSupport::Palette(&palette::CUE_COLORS),
+    default_cue_colors: Some((tagplan::DEFAULT_CUE_COLOR, palette::DEFAULT_LOOP_COLOR)),
     track_colors: ColorSupport::Rgb,
     cue_names: true,
     rating: false,
