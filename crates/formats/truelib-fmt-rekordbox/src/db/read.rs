@@ -136,7 +136,9 @@ fn load(conn: &Connection) -> Result<Raw, String> {
 }
 
 /// Loads the raw tables from a temporary, decrypted (or copied) database. The original is
-/// only read.
+/// only read. For an encrypted file rb-exp also replays the committed frames of a sibling
+/// `-wal` (uncommitted tail and stale frames are dropped); a damaged WAL is an error that
+/// tells the user to close rekordbox.
 fn load_raw(path: &Path) -> Result<Raw, TruelibError> {
     let sqlite_err = |m: String| TruelibError::Sqlite(m.into());
     if super::is_plain_sqlite(path)? {
@@ -149,7 +151,8 @@ fn load_raw(path: &Path) -> Result<Raw, TruelibError> {
         drop(conn);
         raw
     } else {
-        rb_exp::rekordbox::with_plain_db(path, load).map_err(sqlite_err)
+        rb_exp::rekordbox::with_plain_db(path, load)
+            .map_err(|m| sqlite_err(format!("rekordbox-db: {m}")))
     }
 }
 

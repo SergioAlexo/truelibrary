@@ -904,3 +904,19 @@ fn very_long_and_unicode_names() {
     assert_eq!(n.tags.title.as_deref(), Some(long.as_str()));
     assert_eq!(n.cues[0].name.as_deref().map(str::len), Some(600));
 }
+
+#[test]
+fn still_refuses_to_write_next_to_a_wal_with_committed_frames() {
+    // T16b: reads replay the WAL, writes must not (rekordbox may still be running).
+    let fx = Fx::with(true, true, "");
+    let mut wal = Vec::new();
+    wal.extend_from_slice(&0x377f_0682u32.to_be_bytes());
+    wal.extend_from_slice(&3_007_000u32.to_be_bytes());
+    wal.extend_from_slice(&4096u32.to_be_bytes());
+    wal.extend_from_slice(&[0u8; 20]); // header with no frames: valid but non-empty
+    std::fs::write(format!("{}-wal", fx.db.display()), &wal).unwrap();
+    let before = std::fs::read(&fx.db).unwrap();
+    let r = fx.try_write(&fx.read(), WriteMode::Upsert, CuePolicy::Overwrite);
+    assert!(matches!(r, Err(TruelibError::Other(m)) if m.contains("Close rekordbox")));
+    assert_eq!(std::fs::read(&fx.db).unwrap(), before);
+}

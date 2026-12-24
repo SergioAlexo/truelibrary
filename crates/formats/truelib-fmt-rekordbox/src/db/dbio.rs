@@ -45,7 +45,8 @@ pub(super) fn sidecars(db: &Path) -> [PathBuf; 2] {
     [side("-wal"), side("-shm")]
 }
 
-/// Refuses a database with un-checkpointed WAL content.
+/// Refuses a database with un-checkpointed WAL content. Reads replay the WAL; writes never do
+/// (rekordbox may still be running and would overwrite our swap).
 pub(super) fn refuse_wal(db: &Path) -> Result<(), TruelibError> {
     let [wal, _] = sidecars(db);
     if std::fs::metadata(&wal)

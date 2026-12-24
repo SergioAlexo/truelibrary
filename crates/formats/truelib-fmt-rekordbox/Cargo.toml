@@ -20,7 +20,7 @@ serde = { workspace = true }
 serde_json = { workspace = true }
 chrono = { workspace = true }
 tempfile = { workspace = true }
-rb-exp = { git = "https://github.com/SergioAlexo/rb-exp", rev = "34de8b4bc979b02473b31a9b4aeaf113fdb7ff10", default-features = false }
+rb-exp = { git = "https://github.com/SergioAlexo/rb-exp", rev = "6be8ef64eacc069704ab91b3587f31f6472e54f2", default-features = false }
 baken-export = "4.15"
 
 [dev-dependencies]

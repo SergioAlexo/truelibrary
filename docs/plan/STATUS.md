@@ -38,6 +38,7 @@
 | T25–T27 | todo / blocked | | T25 needs a DEX 3 fixture; T26/T27 need owner fixtures (HUMAN H1–H3) |
 | T27 | merged | task/T27-docs-release | partial: timing calibration pending T26 |
 | T26a | merged | task/T26a-matrix | N x N matrix on synthetic fixtures (library API, S->D->S chains, real CLI), tests/matrix/RESULTS.md, 45 documented known failures; timing calibration (T26 part 1) still open |
+| T16b | review | task/T16b-rbexp-wal | rekordbox-db reads replay committed `-wal` frames (rb-exp bumped to 6be8ef6); writes still refuse a non-empty `-wal` |
 | T25–T26 | todo / blocked | | T25 needs a DEX 3 fixture; T26 needs owner fixtures (HUMAN H1–H3) |
 
 States: todo · in progress · review · merged · blocked
@@ -382,3 +383,10 @@ Requests (each reproducible with the TRUELIB_MATRIX_PAIR command above; cause ke
 8. (documented bug, own test `known_bug_several_playlists_into_one_m3u_file_fails_verification`): several playlists into a single m3u file: the writer merges them (loss reported in docs) but `fit` does not, so verification fails and the CLI exits 1.
 Open questions: should the matrix compare sibling playlist order (it does not now; requests 1 and the rekordbox-db/virtualdj ordering suggest the answer is "no, formats sort")? Is the `fit(fit(S, D), S)` chain reference what the brief meant by `fit(S, caps(D))`?
 Next: when the owner has H1-H3 fixtures run T26 part 1; after fixing requests 1-7, empty `KNOWN_FAILURES` and re-bless RESULTS.md. The engine, mixxx, rekordbox-usb, djay and serato *sources* have no synthetic fixture (engine/mixxx/usb need generated DBs), so they are covered only as targets.
+
+### T16b: rekordbox-db reads the WAL (2026-12-23)
+Done: branch `task/T16b-rbexp-wal`, not pushed. rb-exp rev bumped 34de8b4 -> 6be8ef6 (0.4.1) (`crates/formats/truelib-fmt-rekordbox/Cargo.toml`); `cargo update -p rb-exp` changed only the rb-exp source line in Cargo.lock (no new transitive crates, so no new licences). `deny.toml` does not name a rev, unchanged. THIRD_PARTY.md rb-exp row updated.
+- READ (`src/db/read.rs`, docs): the reader never warned about a `-wal`; it now relies on rb-exp's `with_plain_db`, which replays committed frames (HMAC-checked; uncommitted tail, incomplete last frame, stale salts dropped). A damaged WAL gives `rekordbox-db: Couldn't read rekordbox's library (WAL frame N is damaged ... ). If rekordbox is open, close it and try again.` Plain SQLite test files are still copied without a `-wal`.
+- WRITE: unchanged (`refuse_wal` before anything else); only a doc comment in `dbio.rs`. `write.rs` untouched, so the T26b merge should be clean.
+- Tests: `db_read.rs`: `row_that_exists_only_in_the_wal_is_read` (hand-built WAL from encrypted pages of an edited copy, files untouched, no warning), `uncommitted_wal_tail_is_ignored`, `damaged_wal_is_a_clear_error` (bit flip, and a non-WAL file). `db_write.rs`: `still_refuses_to_write_next_to_a_wal_with_committed_frames` (encrypted fixture). Synthetic data only; rb-exp's own tests (incl. `real_master_db_copy_round_trips`) were not run.
+Open questions: none. Requests: none. Next: H2 with a real rekordbox 7 `master.db` plus `-wal` copied away from the live install, to confirm rekordbox's WAL uses the same encrypted-frame layout.

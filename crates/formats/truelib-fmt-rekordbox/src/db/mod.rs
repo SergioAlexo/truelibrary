@@ -2,7 +2,8 @@
 //!
 //! `master.db` is a SQLCipher 4 database. It is never opened in place: rb-exp (MIT, the
 //! owner's crate) decrypts a **temporary copy** page by page, which is read with plain
-//! rusqlite and deleted again. A plain SQLite file (tests, exports) is copied the same way.
+//! rusqlite and deleted again. Committed frames of a sibling `-wal` are replayed into that copy
+//! (read only; the writer still refuses a non-empty `-wal`). A plain SQLite file (tests, exports) is copied the same way.
 //! Beat grids come from the track's `ANLZ0000.DAT` (`PQTZ`), see [`anlz`]. Format notes live
 //! in `docs/formats/rekordbox.md` ("master.db").
 

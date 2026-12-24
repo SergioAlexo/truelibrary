@@ -504,3 +504,132 @@ fn capabilities_and_experimental_refusal() {
     // Writing needs `experimental`; details in tests/db_write.rs.
     assert!(matches!(r, Err(TruelibError::Other(_))));
 }
+
+// ---- write-ahead log (T16b) ------------------------------------------------------------
+
+const WAL_SALTS: [u8; 8] = [1, 2, 3, 4, 5, 6, 7, 8];
+const WAL_PAGE: usize = 4096;
+const WAL_FRAME: usize = 24 + WAL_PAGE;
+const WAL_SQL: &str = "INSERT INTO djmdContent (ID, FolderPath, FileNameL, Title, FileType, UUID, \
+    rb_local_deleted) VALUES ('200', 'C:/Music/WalOnly.mp3', 'WalOnly.mp3', 'Only In The WAL', \
+    1, 'uuid-200', 0);";
+
+/// Hand-built `-wal` for the encrypted fixture: one committed transaction that adds the row
+/// of [`WAL_SQL`]. Frame payloads are the encrypted pages of the edited database (same salt,
+/// so the per-page HMAC matches); frame header = page number, commit size, salts, checksum.
+fn wal_bytes(fx: &Fx) -> Vec<u8> {
+    use rb_exp::sqlcipher::{decrypt_database_with_wal, encrypt_database, REKORDBOX_PASSPHRASE};
+    let d = fx.dir.path();
+    let (p1, p2, e2) = (d.join("v1.plain"), d.join("v2.plain"), d.join("v2.enc"));
+    decrypt_database_with_wal(&fx.db, None, &p1, REKORDBOX_PASSPHRASE).unwrap();
+    std::fs::copy(&p1, &p2).unwrap();
+    let c = Connection::open(&p2).unwrap();
+    c.execute_batch(WAL_SQL).unwrap();
+    c.close().map_err(|(_, e)| e).unwrap();
+    encrypt_database(&p2, &e2, REKORDBOX_PASSPHRASE, [7u8; 16]).unwrap();
+    let (v1, v2, enc2) = (
+        std::fs::read(&p1).unwrap(),
+        std::fs::read(&p2).unwrap(),
+        std::fs::read(&e2).unwrap(),
+    );
+    for p in [&p1, &p2, &e2] {
+        std::fs::remove_file(p).unwrap();
+    }
+    let pages = v2.len() / WAL_PAGE;
+    let range = |p: usize| (p - 1) * WAL_PAGE..p * WAL_PAGE;
+    let changed: Vec<usize> = (1..=pages)
+        .filter(|&p| v1.get(range(p)) != Some(&v2[range(p)]))
+        .collect();
+    assert!(changed.len() >= 2, "a row insert touches several pages");
+    let mut wal = Vec::new();
+    wal.extend_from_slice(&0x377f_0682u32.to_be_bytes());
+    wal.extend_from_slice(&3_007_000u32.to_be_bytes());
+    wal.extend_from_slice(&(WAL_PAGE as u32).to_be_bytes());
+    wal.extend_from_slice(&0u32.to_be_bytes());
+    wal.extend_from_slice(&WAL_SALTS);
+    wal.extend_from_slice(&[0u8; 8]);
+    for (i, &p) in changed.iter().enumerate() {
+        let commit = if i + 1 == changed.len() {
+            pages as u32
+        } else {
+            0
+        };
+        wal.extend_from_slice(&(p as u32).to_be_bytes());
+        wal.extend_from_slice(&commit.to_be_bytes());
+        wal.extend_from_slice(&WAL_SALTS);
+        wal.extend_from_slice(&[0u8; 8]);
+        wal.extend_from_slice(&enc2[range(p)]);
+    }
+    wal
+}
+
+fn wal_path(fx: &Fx) -> PathBuf {
+    PathBuf::from(format!("{}-wal", fx.db.display()))
+}
+
+#[test]
+fn row_that_exists_only_in_the_wal_is_read() {
+    let fx = Fx::with(true, "", false);
+    let before = std::fs::read(&fx.db).unwrap();
+    assert!(!fx
+        .read()
+        .tracks
+        .iter()
+        .any(|t| t.tags.title.as_deref() == Some("Only In The WAL")));
+    let wal = wal_bytes(&fx);
+    std::fs::write(wal_path(&fx), &wal).unwrap();
+
+    let lib = fx.read();
+    assert!(
+        lib.tracks
+            .iter()
+            .any(|t| t.tags.title.as_deref() == Some("Only In The WAL")),
+        "committed WAL frames must be visible"
+    );
+    assert_eq!(lib.tracks.len(), 3);
+    assert!(
+        warnings(&lib)
+            .iter()
+            .all(|w| !w.to_lowercase().contains("wal")),
+        "a non-empty WAL is no longer a warning: {:?}",
+        warnings(&lib)
+    );
+    // Read only: neither file was touched.
+    assert_eq!(std::fs::read(&fx.db).unwrap(), before);
+    assert_eq!(std::fs::read(wal_path(&fx)).unwrap(), wal);
+}
+
+#[test]
+fn uncommitted_wal_tail_is_ignored() {
+    let fx = Fx::with(true, "", false);
+    let mut wal = wal_bytes(&fx);
+    // Drop the commit frame: the transaction never committed.
+    wal.truncate(wal.len() - WAL_FRAME);
+    std::fs::write(wal_path(&fx), &wal).unwrap();
+    assert_eq!(fx.read().tracks.len(), 2);
+}
+
+#[test]
+fn damaged_wal_is_a_clear_error() {
+    let fx = Fx::with(true, "", false);
+    let mut wal = wal_bytes(&fx);
+    wal[32 + 24 + 100] ^= 0xFF; // flip a byte in the first frame; a later frame commits
+    std::fs::write(wal_path(&fx), &wal).unwrap();
+    let err = db_format()
+        .read(&Location::file(&fx.db), &ReadOptions::default())
+        .expect_err("a damaged WAL must not be read half-way");
+    let m = err.to_string();
+    assert!(m.contains("damaged"), "{m}");
+    assert!(
+        m.to_lowercase().contains("close"),
+        "tells the user to close rekordbox: {m}"
+    );
+
+    // Not a WAL at all.
+    std::fs::write(wal_path(&fx), vec![0xABu8; 4096]).unwrap();
+    let m = db_format()
+        .read(&Location::file(&fx.db), &ReadOptions::default())
+        .expect_err("garbage -wal")
+        .to_string();
+    assert!(m.to_lowercase().contains("close"), "{m}");
+}
