@@ -30,6 +30,10 @@ pub struct Capabilities {
     pub grid: GridSupport,
     /// Cue colour support.
     pub cue_colors: ColorSupport,
+    /// For formats that cannot store a cue without a colour (Serato): the colour of a hot or
+    /// memory cue and of a loop that has none. `fit` fills it in (the cue then reads back with
+    /// it; this is not a loss). `None`: cues without a colour stay without one.
+    pub default_cue_colors: Option<(Rgb, Rgb)>,
     /// Track colour support.
     pub track_colors: ColorSupport,
     /// Cues can carry names.
@@ -64,6 +68,7 @@ impl Capabilities {
         process_names: &[],
         grid: GridSupport::None,
         cue_colors: ColorSupport::None,
+        default_cue_colors: None,
         track_colors: ColorSupport::None,
         cue_names: false,
         rating: false,
@@ -143,6 +148,7 @@ impl Capabilities {
             process_names: self.process_names,
             grid,
             cue_colors: color(self.cue_colors, other.cue_colors),
+            default_cue_colors: self.default_cue_colors,
             track_colors: color(self.track_colors, other.track_colors),
             cue_names: self.cue_names && other.cue_names,
             rating: self.rating && other.rating,
@@ -364,6 +370,7 @@ mod tests {
             rating: true,
             grid: GridSupport::Variable,
             cue_colors: ColorSupport::Rgb,
+            default_cue_colors: None,
             ..Capabilities::NONE
         };
         let b = Capabilities {

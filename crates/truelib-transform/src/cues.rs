@@ -1,7 +1,7 @@
 //! Cue fitting: positions, kinds, loops, hot cue slots, memory limit, names, colours.
 
 use std::collections::BTreeSet;
-use truelib_core::{Capabilities, CueKindTag, Limit, LoopSupport, LossKind};
+use truelib_core::{Capabilities, ColorSupport, CueKindTag, Limit, LoopSupport, LossKind};
 use truelib_model::{Cue, CueKind, Ms, Track};
 
 use crate::fit::{color_target, fit_rgb, ColorTarget};
@@ -284,6 +284,19 @@ pub(crate) fn fit_cues(t: &mut Track, caps: &Capabilities, policy: &FitPolicy, s
     }
 
     // 7. Colours.
+    if let (Some((cue_default, loop_default)), false) = (
+        caps.default_cue_colors,
+        caps.cue_colors == ColorSupport::None,
+    ) {
+        // The format cannot store a cue without a colour: give it the format's default.
+        for c in cues.iter_mut().filter(|c| c.color.is_none()) {
+            c.color = Some(if c.kind == CueKind::Loop {
+                loop_default
+            } else {
+                cue_default
+            });
+        }
+    }
     match color_target(caps.cue_colors) {
         ColorTarget::Keep => {}
         ColorTarget::Drop => {

@@ -17,7 +17,7 @@ What each format can store, and what is lost when converting between formats wit
 | `virtualdj` | VirtualDJ | yes | yes | create, upsert, replace | 128 | unlimited | hot (128) + memory | constant | RGB | RGB | yes | yes | yes | yes | app must be closed |
 | `engine` | Engine DJ | yes | yes | create, upsert, replace | 8 | none | hot (8) + memory | variable | RGB | none | yes | no | yes | no | app must be closed; experimental write (`--experimental`) |
 | `mixxx` | Mixxx | yes | yes | create, upsert, replace | 36 | 1 | hot (36) + memory | constant | RGB | RGB | no | no | yes | yes | app must be closed; experimental write (`--experimental`) |
-| `djay` | djay Pro (via rekordbox XML import) | no | yes | create | 8 | none | hot (8) + memory | none | none | none | no | no | no | no | -; experimental write (`--experimental`) |
+| `djay` | djay Pro (via rekordbox XML import) | yes | yes | create | 8 | none | hot (8) + memory | none | none | none | no | no | no | no | -; experimental write (`--experimental`) |
 | `djuced` | Hercules DJUCED (via rekordbox XML import) | yes | yes | create | 8 | none | hot (8) + memory | none | none | none | no | no | no | no | -; experimental write (`--experimental`) |
 | `m3u` | M3U / M3U8 playlist | yes | yes | create, upsert | 0 | none | none | none | none | none | yes | no | no | no | - |
 | `pls` | PLS playlist | yes | yes | create, upsert | 0 | none | none | none | none | none | yes | no | no | no | - |
@@ -38,7 +38,7 @@ Rows are the source, columns the target. ✅ nothing lost by design, ⚠️ poss
 | `virtualdj` | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ✅ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ |
 | `engine` | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ✅ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ |
 | `mixxx` | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ✅ | ⚠️ | ✅ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ |
-| `djay` | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| `djay` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ⚠️ | ✅ | ✅ | ✅ | ⚠️ | ⚠️ | ⚠️ | ⚠️ |
 | `djuced` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ⚠️ | ✅ | ✅ | ✅ | ⚠️ | ⚠️ | ⚠️ | ⚠️ |
 | `m3u` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ⚠️ | ⚠️ | ⚠️ | ✅ | ✅ | ✅ | ✅ |
 | `pls` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ⚠️ | ⚠️ | ⚠️ | ✅ | ✅ | ✅ | ✅ |
@@ -658,6 +658,19 @@ Rows are the source, columns the target. ✅ nothing lost by design, ⚠️ poss
   - cues: all hot cues, memory cues and loops dropped
   - beat grid: dropped (BPM kept)
   - track colours: dropped
+
+### From `djay`
+
+- **→ `engine`**
+  - cue names: truncated to 63 characters
+- **→ `m3u`**
+  - cues: all hot cues, memory cues and loops dropped
+- **→ `pls`**
+  - cues: all hot cues, memory cues and loops dropped
+- **→ `xspf`**
+  - cues: all hot cues, memory cues and loops dropped
+- **→ `itunes-xml`**
+  - cues: all hot cues, memory cues and loops dropped
 
 ### From `djuced`
 

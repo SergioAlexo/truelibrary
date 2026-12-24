@@ -438,17 +438,16 @@ fn losses_for_smart_playlists_and_unreferenced_tracks() {
 }
 
 #[test]
-fn multiple_playlists_into_one_file_are_merged_with_a_loss() {
+fn multiple_playlists_into_one_file_are_refused() {
     let lib = three();
     let f = format("m3u");
     let dir = tempfile::tempdir().expect("tempdir");
     let target = dir.path().join("all.m3u");
-    let r = write(&*f, &lib, &Location::file(&target));
-    assert!(r.losses.iter().any(|l| matches!(&l.kind,
-        LossKind::FieldUnsupported(s) if s.contains("multiple playlists"))));
-    let back = read(&*f, &target);
-    assert_eq!(back.playlists.len(), 1);
-    assert_eq!(first_playlist(&back).track_ids().len(), 6);
+    let err = f
+        .write(&lib, &Location::file(&target), &WriteOptions::default())
+        .expect_err("several playlists into one file must be refused");
+    assert!(err.to_string().contains("single file"), "{err}");
+    assert!(!target.exists());
 }
 
 #[test]

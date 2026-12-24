@@ -575,9 +575,12 @@ fn read_cues(
         cue.active_loop = is_loop && (kind == 4 || int(r, "ActiveLoop").unwrap_or(0) != 0);
         cue.color = match slot {
             Some(_) => int(r, "ColorTableIndex").and_then(hot_cue_rgb),
+            // Memory cue: rekordbox's own 8-colour index, else the hot cue palette index the
+            // TrueLibrary writer adds.
             None => int(r, "Color")
                 .filter(|c| (0..8).contains(c))
-                .map(|c| TRACK_COLORS[c as usize]),
+                .map(|c| TRACK_COLORS[c as usize])
+                .or_else(|| int(r, "ColorTableIndex").and_then(hot_cue_rgb)),
         };
         t.cues.push(cue);
     }

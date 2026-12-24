@@ -189,6 +189,7 @@ mod tests {
             cue_names: true,
             grid: GridSupport::Variable,
             cue_colors: ColorSupport::Rgb,
+            default_cue_colors: None,
             track_colors: ColorSupport::Rgb,
             rating: true,
             play_count: true,
@@ -232,6 +233,7 @@ mod tests {
             max_cue_name_len: Some(16),
             grid: GridSupport::Constant,
             cue_colors: ColorSupport::Palette(PALETTE),
+            default_cue_colors: None,
             ..rich()
         };
         let text = pair_losses(&rich(), &dst).join("\n");

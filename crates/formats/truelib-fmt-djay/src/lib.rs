@@ -61,6 +61,7 @@ pub static CAPABILITIES: Capabilities = Capabilities {
     process_names: &["djayApp.exe", "djay Pro", "djay Pro AI", "djay"],
     grid: GridSupport::None,
     cue_colors: ColorSupport::None,
+    default_cue_colors: None,
     track_colors: ColorSupport::None,
     cue_names: true,
     rating: false,

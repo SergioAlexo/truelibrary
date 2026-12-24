@@ -394,7 +394,7 @@ ids, but is reproducible), probed for collisions against all existing IDs of the
 consistent with `InMsec`; frame columns (`InFrame`, `InMpegFrame`, ...) are **not** written
 (unknown semantics). Hot cue colour = nearest `HOT_CUE_TABLE` entry as `ColorTableIndex`
 (`ColorApproximated` if not exact), `Color = -1`; memory cue colour = index into the 8 track
-colours in `Color` (off-palette: dropped with `ColorApproximated`), `ColorTableIndex = 0`.
+colours in `Color` when the colour is exactly one of them (else `Color = -1`); the nearest hot-cue palette index is *also* written to `ColorTableIndex` (`ColorApproximated` only when the colour is in neither palette) so every palette colour survives a TrueLibrary round trip; rekordbox is expected to ignore it. The reader takes a memory cue colour from `Color`, else from `ColorTableIndex`.
 `Comment` = name, `ActiveLoop = 1` for loops with `active_loop` (Kind 4 is never written, but
 read as the same thing). `ContentUUID` is filled when the column exists. Slots above 15, a second
 cue in the same slot: `HotCueDropped`; Fade/Load/Intro/Outro/Jump cues become plain cues
@@ -481,6 +481,8 @@ No GPL/LGPL/AGPL/EPL or unlicensed code was read or translated.
   RekordBuddy, libdjinterop) was read or translated.
 
 ## USB / device export (`rekordbox-usb`, T22)
+
+**Verification and moved tracks (T26b):** the export copies audio to `Contents/...`, so every track path changes by design. `WriteReport::path_map` lists `(path in the written library, path on the stick)` (tracks paired by file name; equal names in order) and the pipeline rewrites the track paths of the fitted library through it before comparing, so `convert --to rekordbox-usb` no longer reports every track as missing.
 
 **Location**: the drive root (or any folder) that contains `PIONEER/` (`.PIONEER/` on HFS+
 sticks for CDJ-3000). `Location` may also point at `PIONEER`, `PIONEER/rekordbox` or

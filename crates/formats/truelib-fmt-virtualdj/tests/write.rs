@@ -444,3 +444,37 @@ fn detect_does_not_panic_and_capabilities_are_consistent() {
     assert_eq!(VirtualDj.id().as_str(), "virtualdj");
     assert_eq!(truelib_fmt_virtualdj::formats().len(), 1);
 }
+
+#[test]
+fn memory_cue_and_loop_colours_round_trip() {
+    let fx = common::fixture();
+    let mut lib = common::read(&fx.loc());
+    let t = &mut lib.tracks[0];
+    t.cues.clear();
+    let mut c = Cue::new(CueKind::Cue, Ms(1000.0));
+    c.color = Some(Rgb(230, 40, 40));
+    t.cues.push(c);
+    let mut l = Cue::new(CueKind::Loop, Ms(8000.0));
+    l.end = Some(Ms(9000.0));
+    l.color = Some(Rgb(165, 225, 22));
+    t.cues.push(l);
+    let out = tempfile::tempdir().unwrap();
+    create(&lib, out.path());
+    let back = common::read(&Location::file(out.path().join("database.xml")));
+    let cues: Vec<_> = back
+        .tracks
+        .iter()
+        .find(|b| b.location.path == lib.tracks[0].location.path)
+        .unwrap()
+        .cues
+        .iter()
+        .map(|c| (c.kind, c.color))
+        .collect();
+    assert_eq!(
+        cues,
+        vec![
+            (CueKind::Cue, Some(Rgb(230, 40, 40))),
+            (CueKind::Loop, Some(Rgb(165, 225, 22)))
+        ]
+    );
+}

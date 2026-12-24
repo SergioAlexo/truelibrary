@@ -63,6 +63,7 @@ static CAPS: Capabilities = Capabilities {
     // Variable grids are read, but only one anchor is written (see docs).
     grid: GridSupport::Constant,
     cue_colors: ColorSupport::Rgb,
+    default_cue_colors: None,
     track_colors: ColorSupport::Rgb,
     cue_names: true,
     rating: true,
@@ -462,7 +463,12 @@ impl Format for VirtualDj {
     ) -> Result<WriteReport, TruelibError> {
         let db = database_path(loc);
         let folders = folders_dir(&db);
-        let mut report = WriteReport::default();
+        // VirtualDJ lists folders first, then playlists by name (the pipeline compares
+        // siblings by name).
+        let mut report = WriteReport {
+            unordered_playlists: true,
+            ..WriteReport::default()
+        };
 
         let mut doc = if opts.mode != WriteMode::Create && db.is_file() {
             let (doc, warnings) = load_document(&db)?;

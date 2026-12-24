@@ -26,6 +26,18 @@ pub struct WriteReport {
     /// means: verify with the target format itself.
     #[serde(default)]
     pub verify_format: Option<FormatId>,
+    /// For writers that relocate tracks (the rekordbox USB export copies audio onto the
+    /// stick): `(path in the written library, path the track has after writing)`. The
+    /// pipeline rewrites the track paths of the library it verifies against through this map
+    /// before comparing. Tracks not listed keep their path.
+    #[serde(default)]
+    pub path_map: Vec<(PathBuf, PathBuf)>,
+    /// The format lists sibling playlists and folders in an order of its own (alphabetical,
+    /// by file name, by database sequence) and cannot store folders without playlists. The
+    /// pipeline then compares siblings by name, not by position, and ignores folders that
+    /// hold no playlist. `false` (the default): order is compared.
+    #[serde(default)]
+    pub unordered_playlists: bool,
 }
 
 /// One piece of data that was dropped or changed while writing (or fitting) a library.

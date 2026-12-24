@@ -38,6 +38,7 @@
 | T25–T27 | todo / blocked | | T25 needs a DEX 3 fixture; T26/T27 need owner fixtures (HUMAN H1–H3) |
 | T27 | merged | task/T27-docs-release | partial: timing calibration pending T26 |
 | T26a | merged | task/T26a-matrix | N x N matrix on synthetic fixtures (library API, S->D->S chains, real CLI), tests/matrix/RESULTS.md, 45 documented known failures; timing calibration (T26 part 1) still open |
+| T26b | review | task/T26b-matrix-fixes | fixes for the 8 causes found by T26a; KNOWN_FAILURES now empty, 130 pairs pass or are skipped |
 | T25–T26 | todo / blocked | | T25 needs a DEX 3 fixture; T26 needs owner fixtures (HUMAN H1–H3) |
 
 States: todo · in progress · review · merged · blocked
@@ -382,3 +383,18 @@ Requests (each reproducible with the TRUELIB_MATRIX_PAIR command above; cause ke
 8. (documented bug, own test `known_bug_several_playlists_into_one_m3u_file_fails_verification`): several playlists into a single m3u file: the writer merges them (loss reported in docs) but `fit` does not, so verification fails and the CLI exits 1.
 Open questions: should the matrix compare sibling playlist order (it does not now; requests 1 and the rekordbox-db/virtualdj ordering suggest the answer is "no, formats sort")? Is the `fit(fit(S, D), S)` chain reference what the brief meant by `fit(S, caps(D))`?
 Next: when the owner has H1-H3 fixtures run T26 part 1; after fixing requests 1-7, empty `KNOWN_FAILURES` and re-bless RESULTS.md. The engine, mixxx, rekordbox-usb, djay and serato *sources* have no synthetic fixture (engine/mixxx/usb need generated DBs), so they are covered only as targets.
+
+### T26b: fixes for the matrix failures (2026-12-23)
+Branch `task/T26b-matrix-fixes`, not pushed. `KNOWN_FAILURES` and `CAUSES` in `tests/matrix.rs` are empty; RESULTS.md re-blessed (all 390 stages pass or skip). Per cause:
+1. **dir-order**: FIXED in the pipeline. New `WriteReport::unordered_playlists` (set by the m3u/pls/xspf directory writer and by virtualdj): verification compares siblings by name and ignores folders without playlists. Unit tests in `truelib-pipeline/src/pipeline.rs`.
+2. **usb-paths**: FIXED. New `WriteReport::path_map` (written path -> path on the stick, paired by file name); the rekordbox-usb writer fills it from its read-back and the pipeline rewrites the fitted library's track paths through it before comparing.
+3. **serato-colour**: FIXED in `fit`. New `Capabilities::default_cue_colors: Option<(cue, loop)>` (serato: `#CC0000` / `#27AAE1`): Serato cannot store an uncoloured cue, so `fit` fills the default (not a loss; `check` reports a colourless cue as a violation). Reading is unchanged (an explicit `#CC0000` stays `#CC0000`; first attempt to read the default as "none" broke round trips and was reverted). The loop default is then snapped to the preset palette like any loop colour.
+4. **foreign-smart**: FIXED in `fit`. New `FitPolicy::target` (not serialised, set by the pipeline from the target format): with a known target, smart playlists whose native rules are not the target's (another app's, or canonical-only; none of the three native-smart writers translates canonical rules) are materialized with `SmartPlaylistMaterialized`. `target = None` keeps the old behaviour. Also rekordbox-db `Replace` now turns an existing smart playlist into a plain one when the library holds it as plain (Upsert still keeps the user's smart playlist).
+5. **vdj-drops-colour-and-smart**: the VirtualDJ writer did write colours (new test `memory_cue_and_loop_colours_round_trip`); the failures were foreign-smart (4) and sibling order (1). No caps change.
+6. **memcue-colour**: FIXED in the rekordbox-db writer/reader: memory cue colours that are not one of the 8 track colours are no longer dropped; the hot-cue palette index is also written to `ColorTableIndex` (rekordbox is expected to ignore it; unverified, same assumption as the XML writer) and the reader falls back to it. Exact track colours keep `Color` only, so unchanged rows stay unchanged.
+7. **vdj-slash**: FIXED by reversible escaping: `/` in a VirtualDJ playlist/folder name is stored as U+2215 in the file name and mapped back on read (other illegal characters still become `_` with `NameTruncated`).
+8. **single-file m3u**: CHANGED to a refusal: several playlists into one m3u/pls/xspf file now fail with `TruelibError::Other("... cannot store N playlists in the single file ...; write to a directory ...")` before anything is written (the CLI exits 1 with that message). Test `several_playlists_into_one_m3u_file_are_refused_with_a_clear_error`; `docs/formats/playlists.md` updated.
+Still failing: none. Docs touched: playlists, virtualdj, rekordbox, serato format notes. `docs/CAPABILITIES.md` unchanged (the new capability field is not rendered).
+Requests: none (all changes are outside truelib-model). Note for the owner: `Capabilities` gained a field (`default_cue_colors`) and `WriteReport`/`FitPolicy` gained fields; any out-of-tree struct literal needs `..Default::default()`/`..Capabilities::NONE`.
+Open questions: should the real rekordbox be checked for the extra `ColorTableIndex` on memory cues (H2/H4)? Should `rekordbox-db` also flag `unordered_playlists`? (not needed by the matrix.)
+Next: T26 part 1 (calibration) when the owner has H1-H3.

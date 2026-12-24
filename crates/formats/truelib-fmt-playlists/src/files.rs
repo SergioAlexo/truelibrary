@@ -256,7 +256,11 @@ impl PlaylistFileFormat {
             absolute_paths,
             lib,
             files: Vec::new(),
-            report: WriteReport::default(),
+            report: WriteReport {
+                // A directory is read back alphabetically, empty folders do not exist.
+                unordered_playlists: dir_mode,
+                ..WriteReport::default()
+            },
             referenced: HashSet::new(),
         };
         let has_playlists = !lib.all_playlists_flat().is_empty();
@@ -280,7 +284,7 @@ impl PlaylistFileFormat {
                 );
             }
         } else {
-            p.plan_single_file(&target);
+            p.plan_single_file(&target)?;
         }
         if has_playlists {
             let skipped = lib
@@ -404,7 +408,7 @@ impl Planner<'_> {
         Some(path)
     }
 
-    fn plan_single_file(&mut self, target: &Path) {
+    fn plan_single_file(&mut self, target: &Path) -> Result<(), TruelibError> {
         let stem = target
             .file_stem()
             .map(|s| s.to_string_lossy().into_owned())
@@ -416,38 +420,30 @@ impl Planner<'_> {
             .unwrap_or_else(|| self.fmt.codec.extensions()[0])
             .to_string();
         let flat = self.lib.all_playlists_flat();
-        let (name, ids, extras): (String, Vec<TrackId>, truelib_core::model::Extras) = match flat
-            .as_slice()
-        {
-            [] => (
-                stem.clone(),
-                self.lib.tracks.iter().map(|t| t.id).collect(),
-                Default::default(),
-            ),
-            [(_, n)] => (
-                n.name().to_string(),
-                n.track_ids().to_vec(),
-                n.extras().clone(),
-            ),
-            many => {
-                self.report.push_loss(
-                        None,
-                        None,
-                        LossKind::FieldUnsupported("multiple playlists in one file".into()),
-                        format!(
-                            "{} playlists were merged into one file; write to a directory to keep them apart",
-                            many.len()
-                        ),
-                    );
-                (
+        let (name, ids, extras): (String, Vec<TrackId>, truelib_core::model::Extras) =
+            match flat.as_slice() {
+                [] => (
                     stem.clone(),
-                    many.iter()
-                        .flat_map(|(_, n)| n.track_ids().to_vec())
-                        .collect(),
+                    self.lib.tracks.iter().map(|t| t.id).collect(),
                     Default::default(),
-                )
-            }
-        };
+                ),
+                [(_, n)] => (
+                    n.name().to_string(),
+                    n.track_ids().to_vec(),
+                    n.extras().clone(),
+                ),
+                many => {
+                    // Merging would silently turn N playlists into one and the result could not
+                    // be verified against the library; refuse instead of guessing.
+                    return Err(TruelibError::Other(format!(
+                        "{} cannot store {} playlists in the single file {}; write to a directory \
+                     (one file per playlist) or select one playlist",
+                        self.fmt.codec.id(),
+                        many.len(),
+                        target.display()
+                    )));
+                }
+            };
         if flat.iter().any(|(_, n)| matches!(n, Node::Smart { .. })) {
             self.report.push_loss(
                 None,
@@ -471,6 +467,7 @@ impl Planner<'_> {
         };
         self.files.push((path, bytes));
         self.report.playlists_written += 1;
+        Ok(())
     }
 
     fn out_entries<'t>(

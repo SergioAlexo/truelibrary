@@ -442,6 +442,7 @@ mod tests {
         cue_kinds: &[CueKindTag::Cue, CueKindTag::Loop],
         grid: GridSupport::Variable,
         cue_colors: ColorSupport::Rgb,
+        default_cue_colors: None,
         track_colors: ColorSupport::Rgb,
         cue_names: true,
         rating: true,

@@ -352,6 +352,14 @@ fn order_normalize(id: &str, lib: &mut Library) {
     sort_nodes(&mut lib.playlists, matches!(id, "m3u" | "pls" | "xspf"));
 }
 
+/// The fit policy the pipeline uses when writing `target` (it names the target format).
+fn policy_for(target: &'static str) -> FitPolicy {
+    FitPolicy {
+        target: Some(truelib_model::FormatId::new(target)),
+        ..FitPolicy::default()
+    }
+}
+
 /// Result of the library-API stages of one pair.
 #[derive(Debug, Clone)]
 pub struct LibPair {
@@ -442,7 +450,7 @@ pub fn run_lib_pair(reg: &Registry, s: &'static str, d: &'static str) -> LibPair
             };
         }
     };
-    let (fitted, losses) = fit(&lib0, &dst_caps, &FitPolicy::default());
+    let (fitted, losses) = fit(&lib0, &dst_caps, &policy_for(d));
     let loss_count = losses.len();
 
     if needs_audio(d) && lib0.tracks.iter().any(|t| !t.location.path.is_file()) {
@@ -495,7 +503,7 @@ pub fn run_lib_pair(reg: &Registry, s: &'static str, d: &'static str) -> LibPair
 fn chain_leg(
     reg: &Registry,
     s: &'static str,
-    d: &str,
+    d: &'static str,
     lib0: &Library,
     back_d: &Library,
     dst_caps: &Capabilities,
@@ -507,7 +515,7 @@ fn chain_leg(
             "{s} writer needs real audio files; the {s} fixture's tracks do not exist"
         ));
     }
-    let (fitted_s, _) = fit(back_d, src_caps, &FitPolicy::default());
+    let (fitted_s, _) = fit(back_d, src_caps, &policy_for(s));
     let work = tempfile::tempdir().expect("tempdir");
     let target = make_target(s, work.path());
     let masks: Vec<(&Path, &str)> = vec![
@@ -520,9 +528,9 @@ fn chain_leg(
         Err(e) => return Outcome::Fail(normalize(&format!("second leg: {e}"), &masks)),
     };
     // What the chain should produce: the source fitted to D, then fitted to S again.
-    let (mut via_d, _) = fit(lib0, dst_caps, &FitPolicy::default());
+    let (mut via_d, _) = fit(lib0, dst_caps, &policy_for(d));
     order_normalize(d, &mut via_d);
-    let (mut expected, _) = fit(&via_d, src_caps, &FitPolicy::default());
+    let (mut expected, _) = fit(&via_d, src_caps, &policy_for(s));
     remap_paths_by_file_name(s, &mut expected, &back_s);
     remap_paths_by_file_name(d, &mut expected, &back_s);
     let mut back_s = back_s;
