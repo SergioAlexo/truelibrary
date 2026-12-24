@@ -29,6 +29,7 @@
 #![warn(missing_docs)]
 
 mod cache;
+pub mod calibrate;
 mod convert;
 mod mp3;
 mod mp4;
@@ -43,5 +44,7 @@ pub use convert::{
 pub use mp3::{Mp3Info, MpegVersion, LAME_DEFAULT_ENCODER_DELAY, MP3_DECODER_DELAY};
 pub use mp4::{AacDelaySource, AacInfo};
 pub use probe::{probe, symphonia_probe, AudioProbe, SymphoniaProbe};
-pub use table::{codec_key, frame_for, TimingEntry, TimingTable, DEFAULT_TIMING_TOML};
+pub use table::{
+    codec_key, frame_for, RawTimingGuard, TimingEntry, TimingTable, DEFAULT_TIMING_TOML,
+};
 pub use truelib_core::TimingFrame;

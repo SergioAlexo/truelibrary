@@ -9,7 +9,7 @@ T03 generates `tests/fixtures/audio/` containing click tracks (a loud transient 
 exactly 120.000 BPM, first transient at exactly 1.000 s) as:
 `click.wav`, `click.aiff`, `click.flac`, `click_lame_cbr.mp3`, `click_lame_vbr.mp3`,
 `click_nolame.mp3` (no Xing/LAME header), `click.m4a` (AAC), plus `tempo_change.wav`
-(120 → 128 BPM at 30 s) and a few normal tagged tracks with unicode titles and paths
+(120 → 128 BPM at 9 s) and a few normal tagged tracks with unicode titles and paths
 (`tests/fixtures/audio/ünïcødé — test/`).
 
 Copy that folder to a scratch location (NOT your real music folders), e.g. `D:\truelib-fixtures\audio`.
@@ -44,11 +44,13 @@ Don't own an app? Skip it. The free versions (rekordbox free, Serato DJ Lite, Vi
 
 ## H3: Timing ground truth (for T26)
 
-For each app, the hot cue A you placed at the 1.000 s transient is the ground truth. T26 reads every
-fixture and computes each app's offset per codec. If an app shows a cue visibly off the transient on
+For each app, the hot cue A you placed at the 1.000 s transient is the ground truth. `truelib calibrate` reads every
+fixture and computes each app's offset per codec (commands per app: `docs/TESTING.md`). If an app shows a cue visibly off the transient on
 any codec, note it in the fixture README.
 
 ## H4: Real-app verification of written libraries (after each format lands)
+
+The step-by-step version of H1–H4, with every command, is `docs/TESTING.md`.
 
 For each writer: run the command the agent lists in STATUS.md against a **copy**, open the target
 app on that copy, and tick the checklist in STATUS.md (grid on transient, cues on transients, names,

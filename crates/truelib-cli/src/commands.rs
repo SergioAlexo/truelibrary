@@ -49,6 +49,7 @@ pub fn run(cli: &Cli, out: &Out) -> Result<i32> {
             backup_restore(&registry, id, *force, *yes, out)
         }
         Command::Validate(a) => validate(&registry, a, out),
+        Command::Calibrate(a) => crate::calibrate::run(&registry, a, out),
     }
 }
 
@@ -187,7 +188,7 @@ fn matrix_cmd(registry: &Registry, markdown: bool, out: &Out) -> Result<i32> {
 // inspect / validate
 // ---------------------------------------------------------------------------------------
 
-fn read_library(
+pub(crate) fn read_library(
     registry: &Registry,
     spec: &str,
     drive_dbs: bool,

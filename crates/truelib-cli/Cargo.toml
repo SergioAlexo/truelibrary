@@ -17,6 +17,7 @@ path = "src/main.rs"
 truelib-model = { path = "../truelib-model" }
 truelib-core = { path = "../truelib-core" }
 truelib-transform = { path = "../truelib-transform" }
+truelib-timing = { path = "../truelib-timing" }
 truelib-pipeline = { path = "../truelib-pipeline" }
 truelib-fmt-playlists = { path = "../formats/truelib-fmt-playlists" }
 truelib-fmt-rekordbox = { path = "../formats/truelib-fmt-rekordbox" }
@@ -32,6 +33,7 @@ clap = { workspace = true }
 anyhow = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
+sha2 = { workspace = true }
 indicatif = "0.18"
 ctrlc = "3"
 

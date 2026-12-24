@@ -2039,6 +2039,7 @@ dependencies = [
  "predicates",
  "serde",
  "serde_json",
+ "sha2 0.11.3",
  "tempfile",
  "truelib-core",
  "truelib-fmt-djay",
@@ -2054,6 +2055,7 @@ dependencies = [
  "truelib-model",
  "truelib-paths",
  "truelib-pipeline",
+ "truelib-timing",
  "truelib-transform",
 ]
 

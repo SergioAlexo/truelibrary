@@ -156,6 +156,13 @@ truelib convert --from serato --to traktor=collection.nml --dry-run --strict --r
 truelib matrix --markdown          # what every pair of formats loses
 ```
 
+**11. Calibrate timing against a real app** (needs the click-track fixtures; read-only).
+See `docs/TESTING.md` for the full owner's guide.
+
+```text
+truelib calibrate --from traktor=collection.nml --app-version "Traktor Pro 4.x"
+```
+
 Useful options on `convert`/`sync`: `--mode create|upsert|replace` (upsert never deletes;
 replace also removes what the source does not have), `--cues overwrite|fill-empty|skip`,
 `--playlist NAME` (only this playlist), `--fit key=value`, `--format-option key=value`.
