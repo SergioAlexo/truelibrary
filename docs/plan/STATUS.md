@@ -40,6 +40,7 @@
 | T26a | merged | task/T26a-matrix | N x N matrix on synthetic fixtures (library API, S->D->S chains, real CLI), tests/matrix/RESULTS.md, 45 documented known failures; timing calibration (T26 part 1) still open |
 | T16b | merged | task/T16b-rbexp-wal | rekordbox-db reads replay committed `-wal` frames (rb-exp bumped to 6be8ef6); writes still refuse a non-empty `-wal` |
 | T26b | merged | task/T26b-matrix-fixes | fixes for the 8 causes found by T26a; KNOWN_FAILURES now empty, 130 pairs pass or are skipped |
+| T26c | review | task/T26c-calibrate | `truelib calibrate` (raw hot-cue-A offsets -> TimingFrame fit + timing.toml snippet), `RawTimingGuard`, docs/TESTING.md owner guide |
 | T25–T26 | todo / blocked | | T25 needs a DEX 3 fixture; T26 needs owner fixtures (HUMAN H1–H3) |
 
 States: todo · in progress · review · merged · blocked
@@ -405,3 +406,10 @@ Still failing: none. Docs touched: playlists, virtualdj, rekordbox, serato forma
 Requests: none (all changes are outside truelib-model). Note for the owner: `Capabilities` gained a field (`default_cue_colors`) and `WriteReport`/`FitPolicy` gained fields; any out-of-tree struct literal needs `..Default::default()`/`..Capabilities::NONE`.
 Open questions: should the real rekordbox be checked for the extra `ColorTableIndex` on memory cues (H2/H4)? Should `rekordbox-db` also flag `unordered_playlists`? (not needed by the matrix.)
 Next: T26 part 1 (calibration) when the owner has H1-H3.
+### T26c: `truelib calibrate` + owner testing guide (2026-12-23)
+Done: `truelib calibrate --from <fmt>[=path] --app-version <text> [--ground-truth FILE] [--audio-dir DIR] [--json]`: reads the library with the built-in timing table forced to Gapless (new `truelib_timing::RawTimingGuard`, affects only `TimingTable::builtin()`), matches tracks to the click variants of GROUND_TRUTH.json (sources `click*` and `tempo_change`) by file name, then SHA-256 against MANIFEST.json, takes hot cue A (slot 0, plain cue), probes the original fixture file, and prints per (codec, LAME yes/no): measured, truth, offset (= stored - canonical), fit (identity / encoder delay / encoder+decoder delay / constant offset) and a `timing.toml` snippet citing `--app-version`; groups whose files disagree by > 1 ms get no suggestion. Maths in `truelib_timing::calibrate` (`classify`, `build_report`, `snippet`). Read-only; `timing.toml` values untouched. `docs/TESTING.md` (safety, per-app steps and commands, results templates, restore, T25 DEX 3 export request); TIMING.md, HUMAN.md (H3/H4 pointers, tempo_change is at 9 s not 30 s), README recipe 11 updated.
+Tests: timing: 4 unit tests (classification incl. no-LAME and inconsistent groups) + raw-mode test (own binary); cli: 3 unit tests on in-memory libraries with known offsets (kind, snippet parses as timing.toml, hash match after rename, missing cue A) and 3 assert_cmd tests on a hand-written rekordbox XML (text, JSON, error); library bytes unchanged. Synthetic only; no real library read.
+Not done / limitations: nothing verified against a real app. djay cannot be calibrated (no reader). Non-click fixtures are ignored. AAC priming has no frame of its own (appears as a constant offset with a note). Offsets are measured on hot cue A only; apps that quantise cue placement will show up as "files disagree" or a one-frame note.
+Open questions: do apps differ for imported vs analysed tracks (the guide asks the owner to note it)?
+Requests: none (frame `AacPrimingIncluded` mentioned in TIMING.md open questions does not exist; add only if calibration shows AAC priming in a real app).
+How to try it: `cargo test -p truelib-cli -p truelib-timing`; then follow docs/TESTING.md section 2.

@@ -7,15 +7,16 @@ The truelib command-line tool: move your DJ library between DJ apps.
 Usage: truelib [OPTIONS] <COMMAND>
 
 Commands:
-  formats   List supported formats and what each can read and write
-  detect    Find installed DJ libraries on this machine (read-only)
-  inspect   Show what is in a library: tracks, cues, playlists
-  convert   Convert a library into another format
-  sync      Merge a library into one or more existing libraries (convert --mode upsert)
-  matrix    Show what each pair of formats can carry over and what is lost
-  backup    List or restore the automatic backups taken before every write
-  validate  Parse a library and report problems (writes nothing)
-  help      Print this message or the help of the given subcommand(s)
+  formats    List supported formats and what each can read and write
+  detect     Find installed DJ libraries on this machine (read-only)
+  inspect    Show what is in a library: tracks, cues, playlists
+  convert    Convert a library into another format
+  sync       Merge a library into one or more existing libraries (convert --mode upsert)
+  matrix     Show what each pair of formats can carry over and what is lost
+  backup     List or restore the automatic backups taken before every write
+  calibrate  Measure an app's raw hot-cue-A offsets on the click-track fixtures (read-only)
+  validate   Parse a library and report problems (writes nothing)
+  help       Print this message or the help of the given subcommand(s)
 
 Options:
   -v, --verbose

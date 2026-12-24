@@ -1,7 +1,7 @@
 //! `truelib`: move your DJ library between DJ apps, cues intact.
 //!
 //! Commands (PLAN section 4.6): `formats`, `detect`, `inspect`, `convert`, `sync`,
-//! `matrix`, `backup list|restore`, `validate`. Run `truelib --help` or
+//! `matrix`, `backup list|restore`, `validate`, `calibrate`. Run `truelib --help` or
 //! `truelib <command> --help` for an example of each.
 //!
 //! Exit codes: 0 ok, 1 error, 2 completed with losses (`--strict`), 3 target app running,
@@ -15,6 +15,7 @@
 //! Owning task: T08.
 
 mod args;
+mod calibrate;
 mod commands;
 mod locate;
 mod matrix;

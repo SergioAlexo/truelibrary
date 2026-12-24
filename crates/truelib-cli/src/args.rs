@@ -77,6 +77,12 @@ pub enum Command {
     /// List or restore the automatic backups taken before every write.
     #[command(subcommand)]
     Backup(BackupCommand),
+    /// Measure an app's raw hot-cue-A offsets on the click-track fixtures (read-only).
+    #[command(
+        after_help = "Example:\n  truelib calibrate --from traktor=collection.nml --app-version \"Traktor Pro 3.11.1 / Windows 11\"\n  \
+                  truelib calibrate --from rekordbox-xml=rekordbox.xml --app-version \"rekordbox 7.0.9\" --json"
+    )]
+    Calibrate(CalibrateArgs),
     /// Parse a library and report problems (writes nothing).
     #[command(after_help = "Example:\n  truelib validate --from rekordbox-xml=rekordbox.xml")]
     Validate(ValidateArgs),
@@ -122,6 +128,28 @@ pub struct ValidateArgs {
     /// Library to read: `<format>` (auto-detected) or `<format>=<path>`.
     #[arg(long, value_name = "FMT[=PATH]")]
     pub from: String,
+    /// Also read per-drive databases (VirtualDJ).
+    #[arg(long)]
+    pub include_drive_databases: bool,
+}
+
+/// Arguments of `calibrate`.
+#[derive(Debug, Args)]
+pub struct CalibrateArgs {
+    /// Library saved by the DJ app, with hot cue A on the click of each click-track fixture:
+    /// `<format>` (auto-detected) or `<format>=<path>`.
+    #[arg(long, value_name = "FMT[=PATH]")]
+    pub from: String,
+    /// App name and version, cited in the `timing.toml` snippet (e.g. "Serato DJ Lite 3.1.2").
+    #[arg(long, value_name = "TEXT")]
+    pub app_version: String,
+    /// GROUND_TRUTH.json of the fixtures [default: tests/fixtures/audio/GROUND_TRUTH.json].
+    #[arg(long, value_name = "FILE")]
+    pub ground_truth: Option<PathBuf>,
+    /// Folder with the original fixture audio files, used to probe codec and LAME header and
+    /// to match tracks by hash [default: the folder of the ground-truth file].
+    #[arg(long, value_name = "DIR")]
+    pub audio_dir: Option<PathBuf>,
     /// Also read per-drive databases (VirtualDJ).
     #[arg(long)]
     pub include_drive_databases: bool,

@@ -2,6 +2,7 @@
 
 use crate::AudioProbe;
 use serde::Deserialize;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::OnceLock;
 use truelib_core::{TimingFrame, TruelibError};
 use truelib_model::{Codec, FormatId};
@@ -123,7 +124,13 @@ impl TimingTable {
     }
 
     /// The frame for a format, codec and LAME flag.
+    ///
+    /// While a [`RawTimingGuard`] is alive the built-in table answers
+    /// [`TimingFrame::Gapless`] for everything (stored positions are returned unchanged).
     pub fn lookup(&self, format: &FormatId, codec: &Codec, has_lame: bool) -> TimingFrame {
+        if RAW_MODE.load(Ordering::SeqCst) && std::ptr::eq(self, TimingTable::builtin()) {
+            return TimingFrame::Gapless;
+        }
         let codec = codec_key(codec);
         self.entries
             .iter()
@@ -142,4 +149,36 @@ impl TimingTable {
 /// The frame a format uses for a probed file, from the built-in table.
 pub fn frame_for(format: &FormatId, probe: &AudioProbe) -> TimingFrame {
     TimingTable::builtin().frame_for(format, probe)
+}
+
+static RAW_MODE: AtomicBool = AtomicBool::new(false);
+
+/// While alive, the built-in table ([`TimingTable::builtin`], [`frame_for`],
+/// [`ProbeCache::resolve`](crate::ProbeCache::resolve)) returns [`TimingFrame::Gapless`] for
+/// every format, so readers hand back a library's stored cue positions uncorrected. Used by
+/// `truelib calibrate` to measure an app's raw offsets. Tables passed explicitly (e.g. in
+/// tests) are not affected. The switch is process-wide: do not hold it across unrelated work.
+#[derive(Debug)]
+pub struct RawTimingGuard {
+    _private: (),
+}
+
+impl RawTimingGuard {
+    /// Turns raw mode on until the guard is dropped.
+    pub fn new() -> RawTimingGuard {
+        RAW_MODE.store(true, Ordering::SeqCst);
+        RawTimingGuard { _private: () }
+    }
+}
+
+impl Default for RawTimingGuard {
+    fn default() -> Self {
+        RawTimingGuard::new()
+    }
+}
+
+impl Drop for RawTimingGuard {
+    fn drop(&mut self) {
+        RAW_MODE.store(false, Ordering::SeqCst);
+    }
 }
