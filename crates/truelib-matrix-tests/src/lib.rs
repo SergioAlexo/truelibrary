@@ -547,18 +547,20 @@ pub fn cli_binary() -> &'static Path {
     static BIN: OnceLock<PathBuf> = OnceLock::new();
     BIN.get_or_init(|| {
         let exe = std::env::current_exe().expect("current exe");
-        let dir = exe
-            .parent()
-            .and_then(Path::parent)
-            .expect("target profile dir")
-            .to_path_buf();
         let name = if cfg!(windows) {
             "truelib.exe"
         } else {
             "truelib"
         };
-        let bin = dir.join(name);
-        if !bin.is_file() {
+        // Cargo puts test executables in `<profile>/deps` or, since the newer build directory
+        // layout, deeper under `<profile>/build`; the binary itself is always in `<profile>`.
+        let find = || {
+            exe.ancestors()
+                .skip(1)
+                .map(|dir| dir.join(name))
+                .find(|p| p.is_file())
+        };
+        if find().is_none() {
             let cargo = std::env::var_os("CARGO").unwrap_or_else(|| "cargo".into());
             let st = Command::new(cargo)
                 .args(["build", "-p", "truelib-cli", "--locked"])
@@ -566,12 +568,7 @@ pub fn cli_binary() -> &'static Path {
                 .expect("run cargo build");
             assert!(st.success(), "cargo build -p truelib-cli failed");
         }
-        assert!(
-            bin.is_file(),
-            "truelib binary not found at {}",
-            bin.display()
-        );
-        bin
+        find().unwrap_or_else(|| panic!("truelib binary not found above {}", exe.display()))
     })
 }
 

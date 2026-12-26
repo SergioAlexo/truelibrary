@@ -15,6 +15,7 @@ use truelib_core::{
     WriteReport,
 };
 use truelib_fmt_rekordbox::formats;
+use truelib_paths::CanonicalPath;
 
 fn db_format() -> Box<dyn Format> {
     formats()
@@ -197,9 +198,11 @@ fn track(path: &str, title: &str) -> Track {
 }
 
 fn find<'a>(lib: &'a Library, path: &str) -> &'a Track {
+    // The reader normalises `C:/x` to `C:\x`, which only Windows' `Path` treats as equal.
+    let want = CanonicalPath::parse(path).unwrap().to_path_buf();
     lib.tracks
         .iter()
-        .find(|t| t.location.path == Path::new(path))
+        .find(|t| t.location.path == want)
         .unwrap_or_else(|| panic!("track {path} not found"))
 }
 
