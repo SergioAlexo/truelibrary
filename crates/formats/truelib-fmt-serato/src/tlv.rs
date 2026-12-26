@@ -78,8 +78,10 @@ pub fn write_field(out: &mut Vec<u8>, tag: &[u8; 4], data: &[u8]) {
 /// UTF-16BE to `String` (lossy; an odd trailing byte is ignored).
 pub fn decode_utf16be(data: &[u8]) -> String {
     let units: Vec<u16> = data
-        .chunks_exact(2)
-        .map(|c| u16::from_be_bytes([c[0], c[1]]))
+        .as_chunks::<2>()
+        .0
+        .iter()
+        .map(|c| u16::from_be_bytes(*c))
         .collect();
     String::from_utf16_lossy(&units)
 }

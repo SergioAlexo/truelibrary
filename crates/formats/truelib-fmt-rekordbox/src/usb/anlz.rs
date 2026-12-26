@@ -93,8 +93,10 @@ fn entry(e: &[u8]) -> Option<Pcp2> {
     let clen = be32(e, 0x28)? as usize;
     let cbytes = e.get(0x2c..0x2c_usize.checked_add(clen)?)?;
     let units: Vec<u16> = cbytes
-        .chunks_exact(2)
-        .map(|c| u16::from_be_bytes([c[0], c[1]]))
+        .as_chunks::<2>()
+        .0
+        .iter()
+        .map(|c| u16::from_be_bytes(*c))
         .take_while(|u| *u != 0)
         .collect();
     let comment = String::from_utf16_lossy(&units);
