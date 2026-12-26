@@ -19,9 +19,13 @@ fn redact(v: &mut Value, audio: &str, url: &str) {
     match v {
         Value::String(s) => {
             if s.contains(audio) || s.contains(url) {
+                // The URL first: on Unix its path is the same text as the plain path.
                 *s = s
+                    .replace(
+                        &format!("file://localhost{url}"),
+                        "file://localhost<AUDIO_URL>",
+                    )
                     .replace(audio, "<AUDIO>")
-                    .replace(url, "<AUDIO_URL>")
                     .replace('\\', "/");
             }
         }
