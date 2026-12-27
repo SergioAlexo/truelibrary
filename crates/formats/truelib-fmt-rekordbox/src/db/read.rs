@@ -408,7 +408,7 @@ fn read_track(
     .map_err(|e| format!("bad FolderPath {raw_path:?}: {e}"))?;
 
     let mut t = Track::default();
-    t.location.path = cp.to_path_buf();
+    t.location.path = cp.to_disk_path();
     t.location.original = raw_path.clone();
     if !native.is_empty() {
         t.source_ids.insert(ID, native.clone());

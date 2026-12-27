@@ -177,7 +177,7 @@ fn read_track(
         CanonicalPath::from_path(&abs).map_err(|e| format!("bad path {:?}: {e}", row.file_path))?;
 
     let mut t = Track::default();
-    t.location.path = cp.to_path_buf();
+    t.location.path = cp.to_disk_path();
     t.location.original = row.file_path.clone();
     t.source_ids.insert(ID, row.id.to_string());
 

@@ -61,7 +61,7 @@ impl Builder {
             return id;
         }
         let mut t = Track::default();
-        t.location.path = path.to_path_buf();
+        t.location.path = path.to_disk_path();
         t.location.original = path.original().to_string();
         t.file.codec = path.extension().map(Codec::from_extension);
         fill_missing(&mut t, e);

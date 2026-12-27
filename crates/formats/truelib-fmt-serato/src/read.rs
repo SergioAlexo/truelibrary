@@ -189,10 +189,10 @@ impl Ctx<'_> {
             return Some(*id);
         }
         let t = match from_db {
-            Some(d) => track_from_db(d, cp.to_path_buf()),
+            Some(d) => track_from_db(d, cp.to_disk_path()),
             None => {
                 let mut t = Track::default();
-                t.location.path = cp.to_path_buf();
+                t.location.path = cp.to_disk_path();
                 t.location.original = stored.to_string();
                 if let Some(ext) = cp.extension() {
                     t.file.codec = Some(truelib_model::Codec::from_extension(ext));

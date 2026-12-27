@@ -126,7 +126,7 @@ fn read_entries(
             None => {
                 let mut t = Track {
                     location: TrackLocation {
-                        path: cp.to_path_buf(),
+                        path: cp.to_disk_path(),
                         original: p.to_string(),
                         volume: None,
                     },

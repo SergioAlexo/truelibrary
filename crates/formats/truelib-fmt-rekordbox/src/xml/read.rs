@@ -265,7 +265,7 @@ fn read_track(e: &Elem, ctx: &mut Ctx) -> Result<Track, String> {
     let cp = rekordbox::decode(loc).map_err(|err| format!("bad Location {loc}: {err}"))?;
 
     let mut t = Track::default();
-    t.location.path = cp.to_path_buf();
+    t.location.path = cp.to_disk_path();
     t.location.original = loc.to_string();
     let native_id = e.attr("TrackID").unwrap_or("").to_string();
     if !native_id.is_empty() {

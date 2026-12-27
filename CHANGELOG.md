@@ -32,6 +32,8 @@ fixtures only; nothing has been verified against a real DJ app.
   rekordbox. The offset was measured on a real library (`docs/TIMING.md`).
 - rekordbox database and USB: beat grids follow the beats rekordbox stores instead of its rounded
   BPM, which drifted by over 100 ms on some tracks, and keep a beat that restarts at the same tempo.
+- Audio files whose names are stored decomposed (often copied from macOS, `и` + accent for `й`) are
+  found on Windows and Linux, so their timing is corrected and new Mixxx tracks point to them.
 - Mixxx: tracks whose tempo changes keep every beat; they used to get one average tempo and
   drift.
 - Mixxx: memory cues after the first were dropped, and memory loops could not be seen. They now

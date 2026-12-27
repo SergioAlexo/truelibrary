@@ -674,6 +674,59 @@ fn positions_in_lame_files_are_one_frame_earlier() {
     assert!((grid.pos.0 - 2010.0).abs() < 0.05, "{grid:?}");
 }
 
+/// The canonical path is composed (NFC), but the file's name on disk may not be.
+#[test]
+fn files_with_decomposed_names_are_found() {
+    let audio = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../../tests/fixtures/audio/click_lame_cbr.mp3");
+    let dir = tempfile::tempdir().expect("tmp");
+    let name = "Майлав.mp3".replace('й', "и\u{306}");
+    let mut bytes = std::fs::read(audio).expect("audio");
+    let tag = bytes
+        .windows(4)
+        .position(|w| w == b"Lavf")
+        .expect("encoder tag");
+    bytes[tag..tag + 4].copy_from_slice(b"LAME");
+    std::fs::write(dir.path().join(&name), bytes).expect("copy");
+    let composed = truelib_paths::CanonicalPath::from_path(&dir.path().join(&name)).expect("path");
+
+    let mut t = Track::default();
+    // What readers do with a stored path.
+    t.location.path = composed.to_disk_path();
+    t.file.sample_rate = Some(44_100);
+    t.cues = vec![Cue {
+        slot: Some(0),
+        ..Cue::new(CueKind::Cue, Ms(1000.0))
+    }];
+    let mut lib = Library::default();
+    lib.add_track(t);
+    let (_d, path) = fixture();
+    write(&lib, &path, WriteMode::Upsert);
+    // One frame earlier: the file was found and probed.
+    assert_eq!(
+        dump(
+            &path,
+            "SELECT position FROM cues WHERE track_id = (SELECT MAX(id) FROM library)"
+        ),
+        [format!("Integer({})|", (44_100 - 1152) * 2)]
+    );
+    let back = read(&path);
+    let back = back.tracks.last().expect("track");
+    assert!(back.location.path.is_file(), "{:?}", back.location.path);
+    assert!((back.cues[0].start.0 - 1000.0).abs() < 0.05);
+    // Mixxx opens the file by the stored string.
+    let stored: (String, String, String) = rusqlite::Connection::open(&path)
+        .expect("open")
+        .query_row(
+            "SELECT location, filename, directory FROM track_locations ORDER BY id DESC LIMIT 1",
+            [],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+        )
+        .expect("row");
+    assert!(std::path::Path::new(&stored.0).is_file(), "{stored:?}");
+    assert_eq!(stored.0, format!("{}/{}", stored.2, stored.1));
+}
+
 #[test]
 fn unsupported_versions_are_refused() {
     for v in ["12", "99", "bogus"] {

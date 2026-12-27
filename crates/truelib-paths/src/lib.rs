@@ -8,7 +8,8 @@
 //! [`CanonicalPath`] is an absolute, normalised path (style detected from the string, not
 //! the host OS; Windows `\`, upper-case drive; POSIX `/`; Unicode NFC; no trailing
 //! separator) that also keeps the string it was read from ([`CanonicalPath::original`]).
-//! Readers store `cp.to_path_buf()` in [`truelib_model::TrackLocation::path`] and the native
+//! Readers store `cp.to_disk_path()` (the same path, but with the names as the disk spells them
+//! if those are not NFC) in [`truelib_model::TrackLocation::path`] and the native
 //! string in `TrackLocation::original`. Writers do
 //! `CanonicalPath::from_path(&track.location.path)?` and call the encoder for their app.
 //!
@@ -54,6 +55,7 @@
 #![warn(missing_docs)]
 
 mod canonical;
+mod disk;
 pub mod engine;
 pub mod file_url;
 mod fs_cache;

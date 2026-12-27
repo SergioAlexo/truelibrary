@@ -10,7 +10,7 @@ use serde_json::Value as Json;
 use truelib_core::io::with_sqlite_tx_conn;
 use truelib_core::{CuePolicy, LossKind, TruelibError, WriteMode, WriteOptions, WriteReport};
 use truelib_model::{BeatGrid, Cue, CueKind, FormatId, Library, Ms, Node, Track};
-use truelib_paths::{mixxx as path_enc, CanonicalPath};
+use truelib_paths::{mixxx as path_enc, CanonicalPath, PathStyle};
 use truelib_timing::ProbeCache;
 
 use crate::common::{
@@ -473,10 +473,30 @@ fn write_track(
             l
         }
         None => {
-            lv.put("location", loc_str.clone());
-            lv.put("filename", cp.file_name().unwrap_or_default().to_string());
-            if let Some(dir) = cp.parent() {
-                lv.put("directory", path_enc::encode(&dir));
+            // Mixxx opens the file by this string, so spell the names as the disk does.
+            let disk = cp.to_disk_path();
+            if disk == cp.to_path_buf() {
+                lv.put("location", loc_str.clone());
+                lv.put("filename", cp.file_name().unwrap_or_default().to_string());
+                if let Some(dir) = cp.parent() {
+                    lv.put("directory", path_enc::encode(&dir));
+                }
+            } else {
+                let slashes = |p: &Path| {
+                    let s = p.to_string_lossy();
+                    if cp.style() == PathStyle::Windows {
+                        s.replace('\\', "/")
+                    } else {
+                        s.into_owned()
+                    }
+                };
+                lv.put("location", slashes(&disk));
+                if let Some(name) = disk.file_name() {
+                    lv.put("filename", name.to_string_lossy().into_owned());
+                }
+                if let Some(dir) = disk.parent() {
+                    lv.put("directory", slashes(dir));
+                }
             }
             lv.put("fs_deleted", 0i64);
             lv.put("needs_verification", 0i64);
