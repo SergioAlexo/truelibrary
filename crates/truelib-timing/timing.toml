@@ -6,8 +6,8 @@
 # "Gapless".
 #
 # frame values: "Gapless", "Mp3EncoderDelayIncluded", "Mp3EncoderAndDecoderDelayIncluded",
-# "Mp3LameTagFrameExcluded" (one MP3 frame before canonical, only in files tagged by LAME
-# itself), or { OffsetMs = 12.5 } (native = canonical + 12.5 ms).
+# "Mp3FirstFrameExcluded" (one MP3 frame before canonical, only in files tagged by LAME itself
+# or without a header), or { OffsetMs = 12.5 } (native = canonical + 12.5 ms).
 #
 # All rows except mixxx/mp3 are PLACEHOLDERS (Gapless), to be calibrated by T26 from real-app
 # click-track fixtures. Do not guess values here; measure them.
@@ -151,13 +151,13 @@ frame = "Gapless"
 format = "mixxx"
 codec = "mp3"
 has_lame = true
-frame = "Mp3LameTagFrameExcluded"
+frame = "Mp3FirstFrameExcluded"
 
 [[entry]]
 format = "mixxx"
 codec = "mp3"
 has_lame = false
-frame = "Gapless"
+frame = "Mp3FirstFrameExcluded"
 
 [[entry]]
 format = "mixxx"

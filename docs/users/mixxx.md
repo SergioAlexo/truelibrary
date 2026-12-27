@@ -15,7 +15,8 @@ truelib sync --from rekordbox-xml=rekordbox.xml --to mixxx --dry-run
 
 - Mixxx has one memory-style cue (the main cue). The earliest memory cue becomes the main cue;
   the others, and memory loops, become hot cues after your existing ones (turn this off with
-  `--fit promote-memory-cues=false`). 36 hot cues, constant-tempo beat grid.
+  `--fit promote-memory-cues=false`). 36 hot cues, beat grids with tempo
+  changes (positions in the bar are not stored).
 - The default `--cues overwrite` replaces cues you set in Mixxx. Use `--cues fill-empty` to keep
   them.
 - Folders are flattened into playlist names ("Folder / Playlist").

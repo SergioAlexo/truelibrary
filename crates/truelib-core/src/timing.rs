@@ -22,7 +22,8 @@ pub enum TimingFrame {
     /// decoder delay is truelib-timing's business.
     Mp3EncoderAndDecoderDelayIncluded,
     /// Positions are one MP3 frame (1152 samples for MPEG-1) earlier than canonical in files
-    /// whose Xing/Info header was written by LAME itself, and equal in all other files: the
-    /// app does not play that header frame, while the reference app counts it as audio.
-    Mp3LameTagFrameExcluded,
+    /// whose Xing/Info header was written by LAME itself and in files without any such header,
+    /// and equal in all other files: the app does not play that first frame, while the
+    /// reference app counts it as audio.
+    Mp3FirstFrameExcluded,
 }

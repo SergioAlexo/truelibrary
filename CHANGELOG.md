@@ -28,8 +28,12 @@ fixtures only; nothing has been verified against a real DJ app.
 
 ### Fixed
 
-- Mixxx: beat grids and cues of MP3 files tagged by LAME were 26 ms late when they came from
+- Mixxx: beat grids and cues of MP3 files tagged by LAME or without a header were 26 ms late when they came from
   rekordbox. The offset was measured on a real library (`docs/TIMING.md`).
+- rekordbox database and USB: beat grids follow the beats rekordbox stores instead of its rounded
+  BPM, which drifted by over 100 ms on some tracks, and keep a beat that restarts at the same tempo.
+- Mixxx: tracks whose tempo changes keep every beat; they used to get one average tempo and
+  drift.
 - Mixxx: memory cues after the first were dropped, and memory loops could not be seen. They now
   take free hot cue slots (`--fit promote-memory-cues=false` turns this off).
 - Mixxx: `--cues fill-empty` could put a loop and a hot cue in the same slot; the main cue is now

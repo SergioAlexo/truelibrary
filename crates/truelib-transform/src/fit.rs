@@ -118,6 +118,20 @@ fn fit_grid(t: &mut Track, caps: &Capabilities, sink: &mut Sink) {
     let Some(grid) = &t.grid else { return };
     match caps.grid {
         GridSupport::Variable => {}
+        GridSupport::VariableNoBars if needs_beat_map(t, grid) => {
+            let new = grid.with_bars_from_first_beat();
+            if t.bpm.is_none() {
+                t.bpm = Some(grid.markers[0].bpm);
+            }
+            if new != *grid {
+                t.grid = Some(new);
+                sink.track(
+                    t.id,
+                    LossKind::GridSimplified,
+                    "positions in the bar dropped; beats and tempo changes kept".to_string(),
+                );
+            }
+        }
         GridSupport::None => {
             let bpm = grid
                 .anchor_bpm()
@@ -129,7 +143,7 @@ fn fit_grid(t: &mut Track, caps: &Capabilities, sink: &mut Sink) {
             }
             sink.field("beat grid", 1, "format stores no beat grids (BPM kept)");
         }
-        GridSupport::Constant => {
+        GridSupport::Constant | GridSupport::VariableNoBars => {
             let n = grid.markers.len();
             let first = grid.markers[0];
             match grid.anchor_bpm() {
@@ -185,6 +199,17 @@ fn fit_grid(t: &mut Track, caps: &Capabilities, sink: &mut Sink) {
             }
         }
     }
+}
+
+/// Whether a [`GridSupport::VariableNoBars`] target stores this grid beat by beat: the tempo
+/// really changes, and the beats can be listed (sane markers, known track length).
+pub(crate) fn needs_beat_map(t: &Track, grid: &BeatGrid) -> bool {
+    let m = &grid.markers;
+    !grid.is_constant(truelib_model::BPM_TOLERANCE)
+        && m.iter()
+            .all(|m| m.pos.0.is_finite() && m.bpm > 0.0 && m.beat_len() >= 1.0)
+        && m.windows(2).all(|w| w[0].pos.0 < w[1].pos.0)
+        && duration(t).is_some_and(|d| m.last().is_some_and(|l| l.pos.0 < d))
 }
 
 /// How far to measure grid drift: the track duration, else one beat past the last marker.

@@ -9,7 +9,7 @@ use rusqlite::{params_from_iter, Connection, OpenFlags, OptionalExtension, Trans
 use serde_json::Value as Json;
 use truelib_core::io::with_sqlite_tx_conn;
 use truelib_core::{CuePolicy, LossKind, TruelibError, WriteMode, WriteOptions, WriteReport};
-use truelib_model::{BeatGrid, Cue, CueKind, FormatId, Library, Node, Track};
+use truelib_model::{BeatGrid, Cue, CueKind, FormatId, Library, Ms, Node, Track};
 use truelib_paths::{mixxx as path_enc, CanonicalPath};
 use truelib_timing::ProbeCache;
 
@@ -580,7 +580,13 @@ fn write_track(
     // Beat grid.
     let old_grid = existing.as_ref().and_then(|r| row_grid(r, &timing, sr));
     match &track.grid {
-        Some(g) if old_grid.is_some_and(|old| same_grid(&old, g, sr)) => {}
+        Some(g) if old_grid.is_some_and(|old| same_grid(&old, g, track.file.duration_ms, sr)) => {}
+        Some(g) if beat_map(g, track.file.duration_ms, &timing, sr).is_some() => {
+            let frames = beat_map(g, track.file.duration_ms, &timing, sr).unwrap_or_default();
+            v.put("beats_version", "BeatMap-1.0".to_string());
+            v.put("beats_sub_version", String::new());
+            v.put("beats", Value::Blob(proto::encode_beatmap(&frames)));
+        }
         Some(g) if !g.markers.is_empty() => {
             let m = g.markers[0];
             if g.markers.len() > 1 {
@@ -653,12 +659,33 @@ fn write_track(
     Ok(Some(lib_id))
 }
 
-/// True if the stored grid already says `new`, to within one frame. A stored variable grid
-/// also covers its own first marker, which is all that is left of it after fitting to
-/// Mixxx's capabilities.
-fn same_grid(old: &BeatGrid, new: &BeatGrid, sr: f64) -> bool {
+/// Every beat (frames) of a grid whose tempo changes; `None` if one anchor and BPM say it all or
+/// the beats cannot be listed. Beats before the start of the file are left out.
+fn beat_map(g: &BeatGrid, duration: Option<Ms>, timing: &Timing, sr: f64) -> Option<Vec<u32>> {
+    if g.is_constant(truelib_model::BPM_TOLERANCE) {
+        return None;
+    }
+    let mut frames: Vec<u32> = g
+        .beat_positions(duration.filter(|d| d.0.is_finite())?)
+        .into_iter()
+        .map(|p| (timing.to_native(p) * sr / 1000.0).round())
+        .filter(|f| (0.0..=f64::from(i32::MAX)).contains(f))
+        .map(|f| f as u32)
+        .collect();
+    frames.dedup();
+    (frames.len() > 1).then_some(frames)
+}
+
+/// True if the stored grid already says `new`, to within one frame, or beat by beat to within
+/// the timing tolerance if either has several markers.
+fn same_grid(old: &BeatGrid, new: &BeatGrid, duration: Option<Ms>, sr: f64) -> bool {
     let frame_ms = 1000.0 / sr;
-    (new.markers.len() == old.markers.len() || new.markers.len() == 1)
+    if new.markers.len() > 1 || old.markers.len() > 1 {
+        return duration.is_some_and(|d| {
+            d.0.is_finite() && new.same_beats(old, d, truelib_model::TIMING_TOLERANCE_MS)
+        });
+    }
+    new.markers.len() == old.markers.len()
         && !new.markers.is_empty()
         && old
             .markers

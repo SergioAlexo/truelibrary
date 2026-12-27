@@ -252,8 +252,10 @@ exist the matching tracks are evaluated at read time into `materialized`.
 
 Beat grid (`PQTZ` in the `.DAT`; big-endian; entries at offset `0x18`, 8 bytes each: beat-in-bar
 `u16`, tempo x 100 `u16`, time ms `u32`): one `GridMarker` is created at the first beat and again
-wherever the tempo changes or the beat-in-bar sequence breaks, with the stored tempo (not
-re-derived from the ms-rounded beat times). A missing or unreadable `.DAT` leaves `grid = None`
+wherever the tempo changes, the beat-in-bar sequence breaks, or a beat is more than 2 ms from
+where the tempo puts it (a grid can restart at the same tempo). The stored tempo is rounded to
+0.01 BPM, on a real library up to 350 ms off at the end of a track, so it is used only if it puts
+every beat within 1 ms; otherwise the tempo is taken from the beats. A missing or unreadable `.DAT` leaves `grid = None`
 (counted in one warning).
 
 Timing: all positions (cues, grid) pass through `truelib_timing` with format id `rekordbox-db`
@@ -511,7 +513,7 @@ CDJ-3000X/XDJ-AZ/OPUS-QUAD; same content, written but not read separately), `exp
   entries (8). Track row fields (offsets in `src/usb/pdb.rs`): tempo = BPM x 100, rating 0-5,
   colour id 1-8 (`TRACK_COLORS`), duration seconds, 21 string offsets (title 17, comment 16,
   mix name 12, analysis path 14, date added 15, file path 20).
-- Analysis: `.DAT` `PQTZ` gives per-beat grid (markers where the tempo changes), `.EXT` `PCO2`
+- Analysis: `.DAT` `PQTZ` gives per-beat grid (read like the database's), `.EXT` `PCO2`
   gives all hot cues (A-H), memory cues and loops with names, hot-cue colour code and memory
   colour index; `.DAT` `PCOB` status 4 marks the Active Loop. Without `.EXT` the `.DAT`/`.EXT`
   `PCOB` lists are used (no names/colours).

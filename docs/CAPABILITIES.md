@@ -16,7 +16,7 @@ What each format can store, and what is lost when converting between formats wit
 | `serato` | Serato DJ | yes | yes | create, upsert, replace | 8 | none | hot (8) + memory | variable | palette (18) | RGB | yes | yes | no | no | modifies audio files (needs --yes); app must be closed; experimental write (`--experimental`) |
 | `virtualdj` | VirtualDJ | yes | yes | create, upsert, replace | 128 | unlimited | hot (128) + memory | constant | RGB | RGB | yes | yes | yes | yes | app must be closed |
 | `engine` | Engine DJ | yes | yes | create, upsert, replace | 8 | none | hot (8) + memory | variable | RGB | none | yes | no | yes | no | app must be closed; experimental write (`--experimental`) |
-| `mixxx` | Mixxx | yes | yes | create, upsert, replace | 36 | 1 | hot (36) + memory | constant | RGB | RGB | no | no | yes | yes | app must be closed; experimental write (`--experimental`) |
+| `mixxx` | Mixxx | yes | yes | create, upsert, replace | 36 | 1 | hot (36) + memory | variable (no bars) | RGB | RGB | no | no | yes | yes | app must be closed; experimental write (`--experimental`) |
 | `djay` | djay Pro (via rekordbox XML import) | no | yes | create | 8 | none | hot (8) + memory | none | none | none | no | no | no | no | -; experimental write (`--experimental`) |
 | `djuced` | Hercules DJUCED (via rekordbox XML import) | yes | yes | create | 8 | none | hot (8) + memory | none | none | none | no | no | no | no | -; experimental write (`--experimental`) |
 | `m3u` | M3U / M3U8 playlist | yes | yes | create, upsert | 0 | none | none | none | none | none | yes | no | no | no | - |
@@ -37,7 +37,7 @@ Rows are the source, columns the target. ✅ nothing lost by design, ⚠️ poss
 | `serato` | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ✅ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ |
 | `virtualdj` | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ✅ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ |
 | `engine` | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ✅ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ |
-| `mixxx` | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ✅ | ⚠️ | ✅ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ |
+| `mixxx` | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ✅ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ |
 | `djay` | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | `djuced` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ⚠️ | ✅ | ✅ | ✅ | ⚠️ | ⚠️ | ⚠️ | ⚠️ |
 | `m3u` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ⚠️ | ⚠️ | ⚠️ | ✅ | ✅ | ✅ | ✅ |
@@ -89,7 +89,7 @@ Rows are the source, columns the target. ✅ nothing lost by design, ⚠️ poss
   - Load cues: become memory cues named "Load"
   - Fade In cues: become memory cues named "Fade In"
   - Fade Out cues: become memory cues named "Fade Out"
-  - beat grid: variable tempo reduced to one anchor + BPM
+  - beat grid: positions in the bar dropped
   - folders: flattened into playlist names ("Folder / Playlist")
 - **→ `djay`**
   - memory cues: dropped
@@ -237,7 +237,7 @@ Rows are the source, columns the target. ✅ nothing lost by design, ⚠️ poss
   - play count: dropped
 - **→ `mixxx`**
   - memory cues: only the earliest 1 kept as such; the others and memory loops become hot cues while slots are free
-  - beat grid: variable tempo reduced to one anchor + BPM
+  - beat grid: positions in the bar dropped
   - folders: flattened into playlist names ("Folder / Playlist")
 - **→ `djay`**
   - memory cues: dropped
@@ -393,7 +393,7 @@ Rows are the source, columns the target. ✅ nothing lost by design, ⚠️ poss
   - smart playlists: written as plain playlists of their tracks
 - **→ `mixxx`**
   - hot loops: share the hot cue slots; a loop on a taken slot becomes a memory loop
-  - beat grid: variable tempo reduced to one anchor + BPM
+  - beat grid: positions in the bar dropped
   - folders: flattened into playlist names ("Folder / Playlist")
   - smart playlists: written as plain playlists of their tracks
 - **→ `djay`**
@@ -551,7 +551,7 @@ Rows are the source, columns the target. ✅ nothing lost by design, ⚠️ poss
   - beat grid: variable tempo reduced to one anchor + BPM
 - **→ `mixxx`**
   - hot loops: share the hot cue slots; a loop on a taken slot becomes a memory loop
-  - beat grid: variable tempo reduced to one anchor + BPM
+  - beat grid: positions in the bar dropped
   - folders: flattened into playlist names ("Folder / Playlist")
 - **→ `djay`**
   - hot loops: share the hot cue slots; a loop on a taken slot becomes a memory loop
@@ -603,6 +603,7 @@ Rows are the source, columns the target. ✅ nothing lost by design, ⚠️ poss
   - hot cues: 8 slots instead of 36; cues in higher slots become memory cues
   - hot loops: 8 slots instead of 36; loops in higher slots become memory loops
   - cue colours: dropped
+  - beat grid: variable tempo reduced to one anchor + BPM
   - track colours: approximated to the nearest of 7 palette colours
 - **→ `serato`**
   - hot cues: 8 slots instead of 36; cues in higher slots are dropped
@@ -611,6 +612,8 @@ Rows are the source, columns the target. ✅ nothing lost by design, ⚠️ poss
   - cue colours: approximated to the nearest of 18 palette colours
   - rating: dropped
   - play count: dropped
+- **→ `virtualdj`**
+  - beat grid: variable tempo reduced to one anchor + BPM
 - **→ `engine`**
   - hot cues: 8 slots instead of 36; cues in higher slots are dropped
   - memory cues: dropped

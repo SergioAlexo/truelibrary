@@ -34,7 +34,7 @@ const ALL_FRAMES: [TimingFrame; 6] = [
     TimingFrame::OffsetMs(-3.25),
     TimingFrame::Mp3EncoderDelayIncluded,
     TimingFrame::Mp3EncoderAndDecoderDelayIncluded,
-    TimingFrame::Mp3LameTagFrameExcluded,
+    TimingFrame::Mp3FirstFrameExcluded,
 ];
 
 #[test]
@@ -175,8 +175,8 @@ proptest! {
 }
 
 #[test]
-fn lame_tag_frame_only_for_files_tagged_by_lame() {
-    let f = TimingFrame::Mp3LameTagFrameExcluded;
+fn first_frame_only_for_files_tagged_by_lame_or_untagged() {
+    let f = TimingFrame::Mp3FirstFrameExcluded;
     let frame_ms = 1152.0 / 44.1;
     let lame = mp3_probe(Some(576), Some(44100));
     assert!((from_canonical(Ms(1000.0), &f, &lame) - (1000.0 - frame_ms)).abs() < 1e-9);
@@ -184,12 +184,22 @@ fn lame_tag_frame_only_for_files_tagged_by_lame() {
 
     let mut lavc = lame.clone();
     lavc.mp3.as_mut().unwrap().lame_version = Some("Lavc61.19".into());
-    for p in [&lavc, &mp3_probe(None, Some(44100))] {
+    // A header without the LAME extension.
+    let plain = mp3_probe(None, Some(44100));
+    let mut vbri = plain.clone();
+    let m = vbri.mp3.as_mut().unwrap();
+    (m.has_xing, m.xing_is_info, m.has_vbri) = (false, false, true);
+    for p in [&lavc, &plain, &vbri] {
         let c = to_canonical_detailed(1000.0, &f, p);
         assert_eq!((c.ms, c.warning), (1000.0, None));
     }
+    let mut untagged = plain.clone();
+    let m = untagged.mp3.as_mut().unwrap();
+    (m.has_xing, m.xing_is_info) = (false, false);
+    assert!((from_canonical(Ms(1000.0), &f, &untagged) - (1000.0 - frame_ms)).abs() < 1e-9);
     // The built-in table uses it for Mixxx.
     assert_eq!(frame_for(&FormatId::MIXXX, &lame), f);
+    assert_eq!(frame_for(&FormatId::MIXXX, &untagged), f);
 }
 
 #[test]

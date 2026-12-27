@@ -26,7 +26,7 @@ numbers relate to that timeline, per codec, as a *timing frame*:
 | `Gapless` | stored position = canonical position (default) |
 | `OffsetMs(x)` | stored = canonical + x ms (a constant measured offset) |
 | `Mp3EncoderDelayIncluded` | stored position counts the file's encoder delay (read from the LAME/Xing header) |
-| `Mp3LameTagFrameExcluded` | stored position is one MP3 frame (1152 samples) before canonical, only in files whose Xing/Info header was written by LAME itself |
+| `Mp3FirstFrameExcluded` | stored position is one MP3 frame (1152 samples) before canonical, only in files whose Xing/Info header was written by LAME itself or that have no header |
 | `Mp3EncoderAndDecoderDelayIncluded` | also includes the decoder's own delay (assumes 576 + 529 samples when unknown) |
 
 `crates/truelib-timing/timing.toml` is the table that picks a frame from
@@ -47,10 +47,12 @@ delay included). Shift of the app's timeline against that audio:
 | --- | --- | --- |
 | `Info` header by LAME, 44.1 kHz | 0.0 ms (24 files) | +26.0 ms median (70 files) |
 | `Info` header by FFmpeg (`Lavc`), 44.1 and 48 kHz | 0.0 ms (16 files) | -0.1 ms median (70 files) |
-| no header | - | -0.1 ms (2 files) |
+| no header, 44.1 kHz | -26.1 ms (9 files) | -0.1 ms median (36 files) |
 
-One MP3 frame is 26.12 ms: rekordbox counts LAME's header frame as audio, Mixxx does not. The
-beat grids of both apps show the same offset. Not measured: LAME files with a `Xing` (VBR)
+One MP3 frame is 26.12 ms: rekordbox counts LAME's header frame as audio, Mixxx does not. In a
+file without a header Mixxx leaves out the first audio frame instead. The
+beat grids of both apps show the same offset, and so do the grids and cues Mixxx itself imports
+from a rekordbox USB drive (24 tracks compared). Not measured: LAME files with a `Xing` (VBR)
 header or at 48 kHz (assumed to behave the same), and AAC.
 
 This is the difference between two apps, not the distance of either from the gapless timeline.

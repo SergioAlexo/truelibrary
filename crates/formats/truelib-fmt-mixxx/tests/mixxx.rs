@@ -795,6 +795,49 @@ fn writer_reports_losses_for_unstorable_data() {
 }
 
 #[test]
+fn tempo_changes_are_written_beat_by_beat() {
+    use truelib_model::GridMarker;
+    let mut lib = Library::default();
+    let mut t = track("x");
+    t.file.duration_ms = Some(Ms(60_000.0));
+    let grid = BeatGrid {
+        markers: vec![
+            GridMarker::new(Ms(30.0), 128.0, 1),
+            GridMarker::new(Ms(30_030.0), 97.0, 1),
+        ],
+    };
+    t.grid = Some(grid.clone());
+    lib.add_track(t);
+    let dir = tempfile::tempdir().expect("tmp");
+    let out = dir.path().join("m.sqlite");
+    let rep = write(&fitted(&lib), &out, WriteMode::Create);
+    assert!(
+        !rep.losses
+            .iter()
+            .any(|l| format!("{:?}", l.kind).contains("Grid")),
+        "{:?}",
+        rep.losses
+    );
+    let back = read(&out);
+    let got = back.tracks[0].grid.as_ref().expect("grid");
+    assert!(
+        grid.same_beats(got, Ms(60_000.0), 0.05),
+        "{:?}",
+        got.markers
+    );
+    // Writing the same again changes nothing.
+    let q = "SELECT hex(beats), beats_version FROM library";
+    let before = dump(&out, q);
+    write(&fitted(&lib), &out, WriteMode::Upsert);
+    assert_eq!(dump(&out, q), before);
+    // A constant grid replaces the beat list.
+    lib.tracks[0].grid = Some(BeatGrid::constant(Ms(30.0), 128.0, 1));
+    write(&fitted(&lib), &out, WriteMode::Upsert);
+    let got = read(&out).tracks[0].grid.clone().expect("grid");
+    assert_eq!(got.markers.len(), 1, "{got:?}");
+}
+
+#[test]
 fn format_surface() {
     let f = truelib_fmt_mixxx::formats();
     assert_eq!(f.len(), 1);

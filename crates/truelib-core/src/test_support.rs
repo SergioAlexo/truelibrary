@@ -196,7 +196,12 @@ fn compare_track(caps: &Capabilities, a: &Track, b: &Track, out: &mut Vec<String
         }
     }
 
-    if let Some(msg) = grid_diff(caps.grid, a.grid.as_ref(), b.grid.as_ref()) {
+    if let Some(msg) = grid_diff(
+        caps.grid,
+        a.file.duration_ms,
+        a.grid.as_ref(),
+        b.grid.as_ref(),
+    ) {
         out.push(format!("{p}: grid: {msg}"));
     }
 
@@ -219,7 +224,12 @@ fn compare_track(caps: &Capabilities, a: &Track, b: &Track, out: &mut Vec<String
     }
 }
 
-fn grid_diff(support: GridSupport, a: Option<&BeatGrid>, b: Option<&BeatGrid>) -> Option<String> {
+fn grid_diff(
+    support: GridSupport,
+    duration: Option<truelib_model::Ms>,
+    a: Option<&BeatGrid>,
+    b: Option<&BeatGrid>,
+) -> Option<String> {
     let (ga, gb) = match (support, a, b) {
         (GridSupport::None, _, _) | (_, None, None) => return None,
         (_, Some(ga), Some(gb)) => (ga, gb),
@@ -249,18 +259,36 @@ fn grid_diff(support: GridSupport, a: Option<&BeatGrid>, b: Option<&BeatGrid>) -
         })
     };
     match support {
-        GridSupport::Constant => match (ga.markers.first(), gb.markers.first()) {
-            (Some(x), Some(y)) if constant_eq(x, y) => None,
-            (x, y) => Some(format!("first marker: expected {x:?}, got {y:?}")),
-        },
+        // Beats are what such a format stores; the markers read back may be cut differently.
+        GridSupport::VariableNoBars if ga.markers.len() > 1 || gb.markers.len() > 1 => {
+            let last = ga.markers.last().map_or(0.0, |m| m.pos.0 + m.beat_len());
+            let end = duration.unwrap_or(truelib_model::Ms(last));
+            (!ga.same_beats(gb, end, TIMING_TOLERANCE_MS))
+                .then(|| format!("beats: expected {:?}, got {:?}", ga.markers, gb.markers))
+        }
+        GridSupport::Constant | GridSupport::VariableNoBars => {
+            match (ga.markers.first(), gb.markers.first()) {
+                (Some(x), Some(y)) if constant_eq(x, y) => None,
+                (x, y) => Some(format!("first marker: expected {x:?}, got {y:?}")),
+            }
+        }
         _ => {
-            if ga.markers.len() == gb.markers.len()
-                && ga
-                    .markers
-                    .iter()
-                    .zip(&gb.markers)
-                    .all(|(x, y)| markers_eq(x, y))
-            {
+            // Formats that store every beat to 1 ms give the tempo back only as exactly as the
+            // length of the segment allows.
+            let seg_eq = |i: usize| {
+                let (x, y) = (&ga.markers[i], &gb.markers[i]);
+                let end = ga.markers.get(i + 1).map(|m| m.pos).or(duration);
+                let len = end.map_or(0.0, |e| e.0 - x.pos.0);
+                let tol = if len > 0.0 {
+                    BPM_TOLERANCE.max(x.bpm * TIMING_TOLERANCE_MS / len)
+                } else {
+                    BPM_TOLERANCE
+                };
+                x.pos.approx_eq(y.pos, TIMING_TOLERANCE_MS)
+                    && approx_eq(x.bpm, y.bpm, tol)
+                    && x.beat_in_bar == y.beat_in_bar
+            };
+            if ga.markers.len() == gb.markers.len() && (0..ga.markers.len()).all(seg_eq) {
                 None
             } else {
                 Some(format!(

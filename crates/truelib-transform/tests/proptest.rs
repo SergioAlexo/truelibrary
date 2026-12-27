@@ -45,6 +45,7 @@ fn arb_grid_support() -> impl Strategy<Value = GridSupport> {
     prop_oneof![
         Just(GridSupport::None),
         Just(GridSupport::Constant),
+        Just(GridSupport::VariableNoBars),
         Just(GridSupport::Variable),
     ]
 }

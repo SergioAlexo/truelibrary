@@ -9,8 +9,7 @@ use rusqlite::types::Value;
 use rusqlite::{Connection, OpenFlags};
 use serde_json::{json, Map, Value as Json};
 use truelib_core::model::{
-    BeatGrid, Cue, CueKind, DateTimeUtc, FormatId, GridMarker, Library, Ms, Node, SmartRules,
-    Track, TrackColor, TrackId,
+    Cue, CueKind, DateTimeUtc, FormatId, Library, Ms, Node, SmartRules, Track, TrackColor, TrackId,
 };
 use truelib_core::{ReadOptions, TimingFrame, TruelibError};
 use truelib_paths::{file_url, CanonicalPath};
@@ -495,7 +494,7 @@ fn read_track(
         })
         .and_then(|bytes| anlz::parse(&bytes).ok());
     match &anlz {
-        Some(a) => t.grid = grid_from(a, &timing),
+        Some(a) => t.grid = anlz::grid_from(&a.beats, |ms| timing.to_canonical(ms)),
         None => ctx.missing_anlz += 1,
     }
 
@@ -505,37 +504,6 @@ fn read_track(
         t.extras.insert(keys::COLUMNS.into(), extra);
     }
     Ok(t)
-}
-
-/// Markers from the per-beat `PQTZ` entries: a new marker wherever the tempo changes or the
-/// beat-in-bar sequence breaks.
-fn grid_from(a: &Anlz, timing: &Timing) -> Option<BeatGrid> {
-    let mut markers: Vec<GridMarker> = Vec::new();
-    let mut last: Option<(u16, u16, u32)> = None; // beat, tempo, time of the previous entry
-    for b in &a.beats {
-        if b.tempo == 0 || !(1..=4).contains(&b.beat) {
-            continue;
-        }
-        let continues = match (last, markers.last()) {
-            (Some((pb, pt, ptime)), Some(_)) => {
-                pt == b.tempo && b.beat == pb % 4 + 1 && b.time_ms > ptime
-            }
-            _ => false,
-        };
-        if !continues {
-            let pos = timing.to_canonical(f64::from(b.time_ms));
-            if markers.last().is_some_and(|m| pos.0 <= m.pos.0) {
-                continue;
-            }
-            markers.push(GridMarker::new(
-                pos,
-                f64::from(b.tempo) / 100.0,
-                b.beat as u8,
-            ));
-        }
-        last = Some((b.beat, b.tempo, b.time_ms));
-    }
-    (!markers.is_empty()).then_some(BeatGrid { markers })
 }
 
 fn read_cues(

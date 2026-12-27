@@ -5,6 +5,8 @@
 //! knowledge from the community write-ups listed in `docs/formats/rekordbox.md`; this is
 //! an independent implementation.
 
+use truelib_core::model::{BeatGrid, GridMarker, Ms};
+
 /// One `PQTZ` entry: a beat.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct BeatEntry {
@@ -120,6 +122,76 @@ fn parse_pcob(sec: &[u8], header: usize, out: &mut Vec<CueEntry>) {
     }
 }
 
+/// Beats further than this (ms) from where the marker before them puts them start a new marker.
+/// The file rounds every position to 1 ms, so two beats may disagree by that much anyway.
+const BEAT_TOLERANCE_MS: f64 = 2.0;
+
+/// Markers from the per-beat entries: a new marker wherever the tempo changes, the beat-in-bar
+/// sequence breaks, or a beat is not where the tempo so far puts it.
+///
+/// The stored tempo is rounded to 0.01 BPM, which can be off by over 100 ms at the end of a
+/// track. It is kept if it puts every beat of the segment within 1 ms; otherwise the tempo is
+/// taken from the beats.
+pub(crate) fn grid_from(beats: &[BeatEntry], to_canonical: impl Fn(f64) -> Ms) -> Option<BeatGrid> {
+    struct Segment {
+        first: BeatEntry,
+        last: BeatEntry,
+        /// Beats after the first.
+        n: u32,
+        /// Beat lengths that put every beat so far within the tolerance.
+        len: (f64, f64),
+        /// The stored tempo puts every beat so far within 1 ms.
+        stored_ok: bool,
+    }
+    let stored_len = |b: &BeatEntry| 6_000_000.0 / f64::from(b.tempo);
+    let mut segments: Vec<Segment> = Vec::new();
+    for b in beats {
+        if b.tempo == 0 || !(1..=4).contains(&b.beat) {
+            continue;
+        }
+        if let Some(s) = segments.last_mut() {
+            if b.time_ms <= s.last.time_ms {
+                continue;
+            }
+            let n = s.n + 1;
+            let span = f64::from(b.time_ms - s.first.time_ms);
+            let len = (
+                s.len.0.max((span - BEAT_TOLERANCE_MS) / f64::from(n)),
+                s.len.1.min((span + BEAT_TOLERANCE_MS) / f64::from(n)),
+            );
+            // The tempo itself must stay close to the stored one: a first beat that is off is
+            // a new marker, not a new tempo.
+            let near = (span / f64::from(n) - stored_len(b)).abs() <= BEAT_TOLERANCE_MS;
+            if b.tempo == s.last.tempo && b.beat == s.last.beat % 4 + 1 && len.0 <= len.1 && near {
+                s.stored_ok &= (span - f64::from(n) * stored_len(b)).abs() <= 1.0;
+                (s.n, s.len, s.last) = (n, len, *b);
+                continue;
+            }
+        }
+        segments.push(Segment {
+            first: *b,
+            last: *b,
+            n: 0,
+            len: (0.0, f64::INFINITY),
+            stored_ok: true,
+        });
+    }
+    let markers: Vec<GridMarker> = segments
+        .iter()
+        .map(|s| {
+            let bpm = if s.stored_ok {
+                f64::from(s.first.tempo) / 100.0
+            } else {
+                let mean = f64::from(s.last.time_ms - s.first.time_ms) / f64::from(s.n);
+                60_000.0 / mean.clamp(s.len.0, s.len.1)
+            };
+            let pos = to_canonical(f64::from(s.first.time_ms));
+            GridMarker::new(pos, bpm, s.first.beat as u8)
+        })
+        .collect();
+    (!markers.is_empty()).then_some(BeatGrid { markers })
+}
+
 /// Builds a synthetic `.DAT` file (a `PQTZ` and a `PCOB` section), for tests and fixtures.
 pub fn build(beats: &[BeatEntry], cues: &[CueEntry]) -> Vec<u8> {
     fn put32(v: &mut Vec<u8>, x: u32) {
@@ -180,6 +252,51 @@ pub fn build(beats: &[BeatEntry], cues: &[CueEntry]) -> Vec<u8> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Beats `len` ms apart from `start`, rounded to 1 ms like the file does.
+    fn beats(start: f64, len: f64, n: usize, tempo: u16, first_beat: usize) -> Vec<BeatEntry> {
+        (0..n)
+            .map(|i| BeatEntry {
+                beat: ((first_beat + i) % 4 + 1) as u16,
+                tempo,
+                time_ms: (start + i as f64 * len).round() as u32,
+            })
+            .collect()
+    }
+
+    #[test]
+    fn grid_keeps_the_stored_tempo_when_the_beats_agree() {
+        let g = grid_from(&beats(100.0, 468.75, 400, 12_800, 0), Ms).unwrap();
+        assert_eq!(g.markers, [GridMarker::new(Ms(100.0), 128.0, 1)]);
+    }
+
+    #[test]
+    fn grid_tempo_follows_the_beats_not_the_rounded_tempo() {
+        // Seen in a real library: stored as 79.87 BPM, beats at 79.949 BPM.
+        let len = 60_000.0 / 79.949;
+        let b = beats(2974.0, len, 471, 7987, 2);
+        let g = grid_from(&b, Ms).unwrap();
+        assert_eq!(g.markers.len(), 1, "{:?}", g.markers);
+        assert_eq!(g.markers[0].beat_in_bar, 3);
+        for (p, b) in g.beat_positions(Ms(400_000.0)).iter().zip(&b) {
+            assert!((p.0 - f64::from(b.time_ms)).abs() <= BEAT_TOLERANCE_MS);
+        }
+    }
+
+    #[test]
+    fn grid_restarted_at_the_same_tempo_gets_a_marker() {
+        // Same tempo and unbroken bar count, but the beats jump by 262 ms.
+        let mut b = beats(1000.0, 625.0, 16, 9600, 0);
+        b.extend(beats(11_262.0, 625.0, 50, 9600, 16));
+        let g = grid_from(&b, Ms).unwrap();
+        assert_eq!(
+            g.markers,
+            [
+                GridMarker::new(Ms(1000.0), 96.0, 1),
+                GridMarker::new(Ms(11_262.0), 96.0, 1)
+            ]
+        );
+    }
 
     #[test]
     fn round_trip_build_parse() {

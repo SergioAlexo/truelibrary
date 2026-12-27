@@ -14,8 +14,11 @@ pub fn pair_losses(src: &Capabilities, dst: &Capabilities) -> Vec<String> {
     if src.grid != GridSupport::None {
         match (src.grid, dst.grid) {
             (_, GridSupport::None) => out.push("beat grid: dropped (BPM kept)".into()),
-            (GridSupport::Variable, GridSupport::Constant) => {
+            (GridSupport::Variable | GridSupport::VariableNoBars, GridSupport::Constant) => {
                 out.push("beat grid: variable tempo reduced to one anchor + BPM".into())
+            }
+            (GridSupport::Variable, GridSupport::VariableNoBars) => {
+                out.push("beat grid: positions in the bar dropped".into())
             }
             _ => {}
         }

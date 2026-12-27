@@ -120,6 +120,7 @@ fn grid(g: GridSupport) -> &'static str {
     match g {
         GridSupport::None => "none",
         GridSupport::Constant => "constant",
+        GridSupport::VariableNoBars => "variable (no bars)",
         GridSupport::Variable => "variable",
     }
 }

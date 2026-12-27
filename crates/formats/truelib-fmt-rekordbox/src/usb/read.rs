@@ -6,9 +6,7 @@ use std::sync::Arc;
 
 use chrono::{NaiveDate, Utc};
 use serde_json::{json, Value as Json};
-use truelib_core::model::{
-    BeatGrid, Cue, CueKind, FormatId, GridMarker, Library, Ms, Node, Track, TrackColor, TrackId,
-};
+use truelib_core::model::{Cue, CueKind, FormatId, Library, Ms, Node, Track, TrackColor, TrackId};
 use truelib_core::{ReadOptions, TimingFrame, TruelibError};
 use truelib_paths::CanonicalPath;
 use truelib_timing::{to_canonical, AudioProbe, ProbeCache};
@@ -251,7 +249,7 @@ fn read_track(
         .and_then(|p| std::fs::read(p.with_extension("EXT")).ok());
     let parsed = dat_bytes.as_deref().and_then(|b| dat::parse(b).ok());
     match &parsed {
-        Some(a) => t.grid = grid_from(a, &timing),
+        Some(a) => t.grid = dat::grid_from(&a.beats, |ms| timing.to_canonical(ms)),
         None => ctx.missing_anlz += 1,
     }
     read_cues(
@@ -275,35 +273,6 @@ fn read_track(
     }
     t.extras.insert(keys::NATIVE.into(), Json::Object(native));
     Ok(t)
-}
-
-fn grid_from(a: &dat::Anlz, timing: &Timing) -> Option<BeatGrid> {
-    let mut markers: Vec<GridMarker> = Vec::new();
-    let mut last: Option<(u16, u16, u32)> = None;
-    for b in &a.beats {
-        if b.tempo == 0 || !(1..=4).contains(&b.beat) {
-            continue;
-        }
-        let continues = match (last, markers.last()) {
-            (Some((pb, pt, ptime)), Some(_)) => {
-                pt == b.tempo && b.beat == pb % 4 + 1 && b.time_ms > ptime
-            }
-            _ => false,
-        };
-        if !continues {
-            let pos = timing.to_canonical(f64::from(b.time_ms));
-            if markers.last().is_some_and(|m| pos.0 <= m.pos.0) {
-                continue;
-            }
-            markers.push(GridMarker::new(
-                pos,
-                f64::from(b.tempo) / 100.0,
-                b.beat as u8,
-            ));
-        }
-        last = Some((b.beat, b.tempo, b.time_ms));
-    }
-    (!markers.is_empty()).then_some(BeatGrid { markers })
 }
 
 fn read_cues(

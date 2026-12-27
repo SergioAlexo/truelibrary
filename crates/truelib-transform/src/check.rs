@@ -54,11 +54,18 @@ fn track_violations(t: &Track, caps: &Capabilities, out: &mut Vec<String>) {
     if let Some(g) = &t.grid {
         match caps.grid {
             GridSupport::None => out.push(format!("{tr}: beat grid not supported")),
-            GridSupport::Constant if g.markers.len() > 1 => out.push(format!(
-                "{tr}: {} grid markers, format stores one",
-                g.markers.len()
-            )),
-            GridSupport::Constant if !g.markers.is_empty() => {
+            GridSupport::VariableNoBars if crate::fit::needs_beat_map(t, g) => {
+                if g.with_bars_from_first_beat() != *g {
+                    out.push(format!("{tr}: grid bars do not start at its first beat"));
+                }
+                if t.bpm.is_none() {
+                    out.push(format!("{tr}: track BPM missing"));
+                }
+            }
+            GridSupport::Constant | GridSupport::VariableNoBars if g.markers.len() > 1 => out.push(
+                format!("{tr}: {} grid markers, format stores one", g.markers.len()),
+            ),
+            GridSupport::Constant | GridSupport::VariableNoBars if !g.markers.is_empty() => {
                 // `fit` normalises a lone marker: onto a downbeat, and the track BPM
                 // follows the grid it stores.
                 let m = &g.markers[0];

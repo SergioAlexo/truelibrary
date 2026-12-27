@@ -109,7 +109,8 @@ slots with losses. Positions of kinds Mixxx cannot store (Load, Fade, Jump) are 
 ### Beat grid
 
 `library.beats` is a protobuf blob, `beats_version` says which message. `BeatGrid-2.0` is [R]
-(all 120 grids seen decode, and their BPM equals `library.bpm`), `BeatMap-1.0` is [L] (none seen):
+(all 120 grids seen decode, and their BPM equals `library.bpm`), and so is `BeatMap-1.0` (what
+Mixxx stores for most tracks imported from a rekordbox USB drive):
 
 * `BeatGrid-2.0`: BPM + first beat. Mapped to a constant grid, `beat_in_bar = 1`.
 * `BeatMap-1.0`: list of beat positions. Mapped with `BeatGrid::from_beats` (variable grid).
@@ -119,11 +120,12 @@ The decoder (`src/proto.rs`) is a generic hand-written protobuf wire reader. Lay
 accepted), `BeatMap { 1 (repeated): Beat { 1: uint32 frame } }`. Positions are in **frames**.
 Garbage or unknown versions never fail a read; the blob goes to extras.
 
-The writer always emits `BeatGrid-2.0` (grid support is `Constant`; a variable grid is
-reduced to its first marker by truelib-transform, or by the writer with a `GridSimplified`
-loss). Mixxx knows no bars: `beat_in_bar != 1` is lost (reported). A BeatMap track whose grid
-is rewritten becomes BeatGrid-2.0. A stored grid that already says the same (to one frame) is
-left alone, including its `beats_sub_version`.
+The writer emits `BeatGrid-2.0` for a constant tempo and `BeatMap-1.0`, every beat up to the
+track length, when the tempo changes (grid support is `VariableNoBars`). Without a known track
+length a variable grid is reduced to one average tempo by truelib-transform (`GridSimplified`
+loss). Mixxx knows no bars: positions in the bar are lost (reported). A BeatMap track that gets
+a constant grid becomes BeatGrid-2.0. A stored grid that already says the same (to one frame,
+or to 1 ms for each beat) is left alone, including its `beats_sub_version`.
 
 ### Key blob
 
@@ -180,7 +182,7 @@ set"; a grid anchor moves on by whole bars instead.
 
 ## Unknowns
 
-1. The `BeatMap-1.0` layout.
+1. ~~The `BeatMap-1.0` layout.~~ Confirmed 2026-12-27.
 2. What Mixxx does when `library.bpm` changes but the stored grid does not (source without grid).
 3. Schema version range and whether Mixxx accepts a database created from our minimal DDL (and
    whether it adds the columns we omit on migration; not verifiable from the docs).
