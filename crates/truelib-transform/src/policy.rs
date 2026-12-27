@@ -16,6 +16,10 @@ pub struct FitPolicy {
     /// Hot cues that do not fit become memory cues (when the target has memory cues)
     /// instead of being dropped. Default `true`.
     pub demote_hot_cues: bool,
+    /// On a target that keeps a limited number of memory cues (Mixxx: one), the other memory
+    /// cues and all memory loops take free hot cue slots instead of being dropped or hidden.
+    /// Hot cues keep their slots. Default `true`.
+    pub promote_memory_cues: bool,
     /// Loops on a target without loops become a memory cue at the loop start instead of
     /// being dropped. Default `true`.
     pub loops_to_cues: bool,
@@ -52,6 +56,7 @@ impl Default for FitPolicy {
         FitPolicy {
             compact_slots: false,
             demote_hot_cues: true,
+            promote_memory_cues: true,
             loops_to_cues: true,
             unsupported_cue_kinds: KindFallback::MemoryCue,
             clamp_positions: true,
@@ -99,6 +104,7 @@ impl FitPolicy {
     pub const KEYS: &'static [&'static str] = &[
         "compact-slots",
         "demote-hot-cues",
+        "promote-memory-cues",
         "loops-to-cues",
         "unsupported-cue-kinds",
         "clamp-positions",
@@ -126,6 +132,7 @@ impl FitPolicy {
         match key {
             "compact-slots" => self.compact_slots = boolean()?,
             "demote-hot-cues" => self.demote_hot_cues = boolean()?,
+            "promote-memory-cues" => self.promote_memory_cues = boolean()?,
             "loops-to-cues" => self.loops_to_cues = boolean()?,
             "clamp-positions" => self.clamp_positions = boolean()?,
             "evaluate-smart-rules" => self.evaluate_smart_rules = boolean()?,

@@ -148,7 +148,7 @@ pub(crate) fn build_track(r: &Row, perf: Option<&Perf>, ctx: &mut Ctx) -> Option
             return None;
         }
     };
-    let path = cp.to_path_buf();
+    let path = cp.to_disk_path();
     let timing = Timing::resolve(&ctx.cache, &path);
     if timing.missing() {
         ctx.missing_audio += 1;

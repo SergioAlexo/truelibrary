@@ -118,7 +118,7 @@ impl PathMap {
             };
             match self.apply(&p) {
                 Some(m) => {
-                    t.location.path = m.to_path_buf();
+                    t.location.path = m.to_disk_path();
                     report.mapped.push(t.id);
                     if !fs.exists(&t.location.path) {
                         report.mapped_missing.push(MissingPath {
@@ -128,7 +128,7 @@ impl PathMap {
                     }
                 }
                 None => {
-                    if !fs.exists(&p.to_path_buf()) {
+                    if !fs.exists(&p.to_disk_path()) {
                         report.unmapped_missing.push(MissingPath {
                             track: t.id,
                             path: p,

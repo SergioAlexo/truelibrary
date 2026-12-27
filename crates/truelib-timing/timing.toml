@@ -6,10 +6,11 @@
 # "Gapless".
 #
 # frame values: "Gapless", "Mp3EncoderDelayIncluded", "Mp3EncoderAndDecoderDelayIncluded",
-# or { OffsetMs = 12.5 } (native = canonical + 12.5 ms).
+# "Mp3FirstFrameExcluded" (one MP3 frame before canonical, only in files tagged by LAME itself
+# or without a header), or { OffsetMs = 12.5 } (native = canonical + 12.5 ms).
 #
-# ALL VALUES BELOW ARE PLACEHOLDERS (Gapless): calibrated by T26 from real-app click-track
-# fixtures. Do not guess values here; measure them.
+# All rows except mixxx/mp3 are PLACEHOLDERS (Gapless), to be calibrated by T26 from real-app
+# click-track fixtures. Do not guess values here; measure them.
 
 # Fallback for everything not listed.
 [[entry]]
@@ -143,18 +144,20 @@ format = "engine"
 codec = "aac"
 frame = "Gapless"
 
-# mixxx: calibrated by T26
+# mixxx: MP3 measured 2026-12-27 against rekordbox on a real library, by aligning the waveforms
+# both apps cached with the decoded audio (docs/TIMING.md). rekordbox is the reference: its
+# rows stay Gapless. AAC is still a placeholder.
 [[entry]]
 format = "mixxx"
 codec = "mp3"
 has_lame = true
-frame = "Gapless"
+frame = "Mp3FirstFrameExcluded"
 
 [[entry]]
 format = "mixxx"
 codec = "mp3"
 has_lame = false
-frame = "Gapless"
+frame = "Mp3FirstFrameExcluded"
 
 [[entry]]
 format = "mixxx"

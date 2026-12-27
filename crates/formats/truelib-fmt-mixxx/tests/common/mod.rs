@@ -57,6 +57,7 @@ INSERT INTO library (id, artist, title, album, year, genre, tracknumber, locatio
  (3, 'Other', 'Unrelated', NULL, NULL, NULL, NULL, 3, NULL, 10.0, 0, 44100, 100.0, 2, '2020-01-01 00:00:00',
     'wav', 0, 1, 1, '', NULL, NULL, NULL, NULL, NULL, 0, '', NULL, NULL, 'custom-3', 1);
 INSERT INTO library (id, title, location, mixxx_deleted) VALUES (4, 'Gone', 4, 1);
+UPDATE library SET cuepoint = 88200 WHERE id = 1;
 INSERT INTO cues (track_id, type, position, length, hotcue, label, color) VALUES
  (1, 2, 88200, 0, -1, '', 16744448),
  (1, 1, 441000, 0, 0, 'Drop', 16711680),

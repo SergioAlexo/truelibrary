@@ -143,7 +143,7 @@ pub fn read_song(
             return None;
         }
     };
-    let path = cp.to_path_buf();
+    let path = cp.to_disk_path();
     let tm = TimeMap::new(cache, &path);
     if tm.warning.is_some() {
         // Normal for a library read on another machine: positions are kept as stored.

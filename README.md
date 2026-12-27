@@ -190,8 +190,8 @@ See `truelib convert --help`.
 
 Different DJ programs place cue points relative to slightly different time origins for
 MP3 and AAC files (encoder delay, decoder delay, priming), which can shift a cue by tens of
-milliseconds. TrueLibrary has a model for this, but **the per-app offsets are not calibrated
-yet: every app is currently treated as "gapless" (no shift).** Cues on MP3/AAC files may be
+milliseconds. TrueLibrary has a model for this, but **only the offset between Mixxx and
+rekordbox (MP3) is measured so far: every other app is treated as "gapless" (no shift).** Cues on MP3/AAC files may be
 off by an encoder delay (roughly 20-50 ms) in some apps; WAV, AIFF and FLAC are not
 affected by this. See [docs/TIMING.md](docs/TIMING.md) for the model, the calibration
 procedure and the current status.

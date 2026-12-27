@@ -11,6 +11,9 @@ pub const FROM_BEATS_TOLERANCE_MS: f64 = 0.5;
 /// A beat closer than this (ms) to the next marker is treated as that marker's beat.
 const SEGMENT_EPS_MS: f64 = 0.5;
 
+/// See [`BeatGrid::same_beats`]: a little more than one MP3 frame.
+pub const START_BEATS_MS: f64 = 30.0;
+
 /// Smallest beat length (ms) the helpers iterate over; guards against absurd BPM values.
 const MIN_BEAT_LEN_MS: f64 = 1.0;
 
@@ -149,6 +152,43 @@ impl BeatGrid {
         out
     }
 
+    /// The same grid with the first marker as a downbeat and the bar positions of the later
+    /// markers counted from it, which is all a format without bar positions gives back.
+    pub fn with_bars_from_first_beat(&self) -> BeatGrid {
+        let mut g = self.clone();
+        let mut phase = 0i64;
+        for i in 0..g.markers.len() {
+            g.markers[i].beat_in_bar = phase as u8 + 1; // 0..=3
+            if let (Some(next), Some(len)) =
+                (self.markers.get(i + 1), self.markers[i].usable_beat_len())
+            {
+                let beats = ((next.pos.0 - SEGMENT_EPS_MS - g.markers[i].pos.0) / len).ceil();
+                phase = (phase + beats.max(0.0) as i64) % 4;
+            }
+        }
+        g
+    }
+
+    /// `true` if `other` has a beat within `tol` ms of every beat of this grid up to `duration`,
+    /// and no others in between. Markers and bar positions are not compared. Beats in the first
+    /// [`START_BEATS_MS`] may be missing from `other`: a format may not store positions before
+    /// its own start of the file.
+    pub fn same_beats(&self, other: &BeatGrid, duration: Ms, tol: f64) -> bool {
+        let a = self.beat_positions(duration);
+        let Some(last) = a.last() else {
+            return self.markers.is_empty() == other.markers.is_empty();
+        };
+        let b = other.beat_positions(Ms(last.0 + tol));
+        let Some(first) = b.first() else {
+            return false;
+        };
+        let skip = a
+            .iter()
+            .take_while(|p| p.0 < START_BEATS_MS && p.0 < first.0 - tol)
+            .count();
+        a.len() - skip == b.len() && a[skip..].iter().zip(&b).all(|(x, y)| x.approx_eq(*y, tol))
+    }
+
     /// Builds a grid from a list of beat positions, assuming the first beat is a downbeat.
     /// See [`BeatGrid::from_beats_with_phase`].
     pub fn from_beats(beats: &[Ms]) -> Option<BeatGrid> {
@@ -172,12 +212,24 @@ impl BeatGrid {
         while s + 1 < beats.len() {
             let mut e = s + 1;
             let mut mean = beats[e].0 - beats[s].0;
+            // Beat lengths that keep every beat of the run within the tolerance. Without this a
+            // small tempo change would be averaged away and the beats in between would drift.
+            let mut lo = mean - FROM_BEATS_TOLERANCE_MS;
+            let mut hi = mean + FROM_BEATS_TOLERANCE_MS;
             while e + 1 < beats.len()
                 && approx_eq(beats[e + 1].0 - beats[e].0, mean, FROM_BEATS_TOLERANCE_MS)
             {
+                let (n, span) = ((e + 1 - s) as f64, beats[e + 1].0 - beats[s].0);
+                let new_lo = lo.max((span - FROM_BEATS_TOLERANCE_MS) / n);
+                let new_hi = hi.min((span + FROM_BEATS_TOLERANCE_MS) / n);
+                if new_lo > new_hi {
+                    break;
+                }
+                (lo, hi) = (new_lo, new_hi);
                 e += 1;
-                mean = (beats[e].0 - beats[s].0) / (e - s) as f64;
+                mean = span / n;
             }
+            let mean = mean.clamp(lo, hi);
             // phase is 0..=3, so the cast cannot truncate.
             markers.push(GridMarker::new(beats[s], 60_000.0 / mean, phase as u8 + 1));
             phase = (phase + (e - s) as i64) % 4;
@@ -323,6 +375,47 @@ mod tests {
         let g = BeatGrid::from_beats(&beats).unwrap();
         assert_eq!(g.markers.len(), 1);
         assert!(approx_eq(g.markers[0].bpm, 120.0, 0.01));
+    }
+
+    #[test]
+    fn from_beats_keeps_small_tempo_changes() {
+        // 0.05 BPM apart: one averaged marker would be off by several ms in the middle.
+        let g = BeatGrid {
+            markers: vec![
+                GridMarker::new(Ms(0.0), 120.0, 1),
+                GridMarker::new(Ms(100_000.0), 120.05, 1),
+            ],
+        };
+        let end = Ms(200_000.0);
+        let back = BeatGrid::from_beats(&g.beat_positions(end)).unwrap();
+        assert!(g.same_beats(&back, end, TIMING_TOLERANCE_MS), "{back:?}");
+    }
+
+    #[test]
+    fn bars_and_beats() {
+        let g = BeatGrid {
+            markers: vec![
+                GridMarker::new(Ms(10.0), 120.0, 3),
+                GridMarker::new(Ms(1510.0), 100.0, 2),
+            ],
+        };
+        let n = g.with_bars_from_first_beat();
+        assert_eq!(
+            n.markers.iter().map(|m| m.beat_in_bar).collect::<Vec<_>>(),
+            [1, 4]
+        );
+        assert_eq!(n.with_bars_from_first_beat(), n);
+        let end = Ms(10_000.0);
+        assert!(g.same_beats(&n, end, 0.01));
+        // The beat at 10 ms may be missing, a later one may not.
+        let mut beats = g.beat_positions(end);
+        beats.remove(0);
+        assert!(g.same_beats(&BeatGrid::from_beats(&beats).unwrap(), end, 0.01));
+        beats.remove(0);
+        assert!(!g.same_beats(&BeatGrid::from_beats(&beats).unwrap(), end, 0.01));
+        let mut off = g.clone();
+        off.markers[1].bpm = 101.0;
+        assert!(!g.same_beats(&off, end, 1.0));
     }
 
     #[test]

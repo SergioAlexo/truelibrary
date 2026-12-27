@@ -166,7 +166,7 @@ pub(crate) fn parse_entry(entry: &Element, ctx: &mut ReadCtx) -> Result<Track, S
     let cp = location_of(entry)?;
     let loc = entry.child("LOCATION").ok_or("ENTRY without LOCATION")?;
     let mut t = Track::default();
-    t.location.path = cp.to_path_buf();
+    t.location.path = cp.to_disk_path();
     t.location.original = format!(
         "{}{}{}",
         loc.attr("VOLUME").unwrap_or(""),

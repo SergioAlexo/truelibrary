@@ -98,15 +98,19 @@ has 36 hot cue slots [M]. Hot loops use the same index space as hot cues (`share
 Capabilities: 36 hot cues, memory cues `Max(1)` (the main cue; saved loops do not
 count), cue kinds Cue and Loop, names, RGB colours. Intro/Outro are read and
 written when present (no hot slot) but are not claimed in the capabilities, so the fitter
-turns them into memory cues for other targets. The writer keeps one main cue (extras are
-reported as `MemoryCueDropped`), one intro, one outro, and rejects slots >= 36 or duplicate
+turns them into memory cues for other targets. The fitter moves memory cues after the earliest,
+and all memory loops, to free hot cue slots (fit policy `promote-memory-cues`): Mixxx has one
+main cue, and real databases never hold more than one loop without a slot per track [R]. The
+main cue is also written to `library.cuepoint`, which always agrees with it [R]. The writer
+keeps one main cue (extras are reported as `MemoryCueDropped`), one intro, one outro, and rejects slots >= 36 or duplicate
 slots with losses. Positions of kinds Mixxx cannot store (Load, Fade, Jump) are dropped with
 `CueKindConverted`.
 
 ### Beat grid
 
 `library.beats` is a protobuf blob, `beats_version` says which message. `BeatGrid-2.0` is [R]
-(all 120 grids seen decode, and their BPM equals `library.bpm`), `BeatMap-1.0` is [L] (none seen):
+(all 120 grids seen decode, and their BPM equals `library.bpm`), and so is `BeatMap-1.0` (what
+Mixxx stores for most tracks imported from a rekordbox USB drive):
 
 * `BeatGrid-2.0`: BPM + first beat. Mapped to a constant grid, `beat_in_bar = 1`.
 * `BeatMap-1.0`: list of beat positions. Mapped with `BeatGrid::from_beats` (variable grid).
@@ -116,11 +120,12 @@ The decoder (`src/proto.rs`) is a generic hand-written protobuf wire reader. Lay
 accepted), `BeatMap { 1 (repeated): Beat { 1: uint32 frame } }`. Positions are in **frames**.
 Garbage or unknown versions never fail a read; the blob goes to extras.
 
-The writer always emits `BeatGrid-2.0` (grid support is `Constant`; a variable grid is
-reduced to its first marker by truelib-transform, or by the writer with a `GridSimplified`
-loss). Mixxx knows no bars: `beat_in_bar != 1` is lost (reported). A BeatMap track whose grid
-is rewritten becomes BeatGrid-2.0. A stored grid that already says the same (to one frame) is
-left alone, including its `beats_sub_version`.
+The writer emits `BeatGrid-2.0` for a constant tempo and `BeatMap-1.0`, every beat up to the
+track length, when the tempo changes (grid support is `VariableNoBars`). Without a known track
+length a variable grid is reduced to one average tempo by truelib-transform (`GridSimplified`
+loss). Mixxx knows no bars: positions in the bar are lost (reported). A BeatMap track that gets
+a constant grid becomes BeatGrid-2.0. A stored grid that already says the same (to one frame,
+or to 1 ms for each beat) is left alone, including its `beats_sub_version`.
 
 ### Key blob
 
@@ -137,8 +142,11 @@ loss on write).
 
 Mixxx plays the decoded stream, so positions may be shifted for MP3 (encoder delay). The
 conversion goes through `truelib_timing::frame_for("mixxx", probe)` +
-`to_canonical`/`from_canonical`; the built-in table is currently all `Gapless` ("calibrated
-by T26"). If the audio file does not exist, positions are used as stored.
+`to_canonical`/`from_canonical`. In MP3 files tagged by LAME, Mixxx positions are one MP3 frame
+(26.12 ms) before rekordbox's [R]; see `docs/TIMING.md`. AAC is not calibrated. If the audio
+file does not exist, positions are used as stored. A cue that the correction would move before
+the start of the file is written at 0 (`PositionClamped`), because negative positions mean "not
+set"; a grid anchor moves on by whole bars instead.
 
 ## Writing
 
@@ -174,13 +182,13 @@ by T26"). If the audio file does not exist, positions are used as stored.
 
 ## Unknowns
 
-1. The `BeatMap-1.0` layout.
+1. ~~The `BeatMap-1.0` layout.~~ Confirmed 2026-12-27.
 2. What Mixxx does when `library.bpm` changes but the stored grid does not (source without grid).
 3. Schema version range and whether Mixxx accepts a database created from our minimal DDL (and
    whether it adds the columns we omit on migration; not verifiable from the docs).
 4. `key` text notation per user setting.
 5. Whether Mixxx accepts the written files at all (none opened in the app yet).
-6. Whether the MP3 timing frame needs an offset (T26).
+6. The AAC timing frame, and MP3 files with a LAME `Xing` header or at 48 kHz (T26).
 
 ## Sources consulted
 

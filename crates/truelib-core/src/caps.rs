@@ -133,6 +133,9 @@ impl Capabilities {
         let grid = match (self.grid, other.grid) {
             (GridSupport::None, _) | (_, GridSupport::None) => GridSupport::None,
             (GridSupport::Constant, _) | (_, GridSupport::Constant) => GridSupport::Constant,
+            (GridSupport::VariableNoBars, _) | (_, GridSupport::VariableNoBars) => {
+                GridSupport::VariableNoBars
+            }
             _ => GridSupport::Variable,
         };
         Capabilities {
@@ -230,6 +233,8 @@ pub enum GridSupport {
     None,
     /// One anchor + one BPM.
     Constant,
+    /// Every beat, so any tempo changes, but no bar positions.
+    VariableNoBars,
     /// Several markers with their own BPM (variable tempo).
     Variable,
 }

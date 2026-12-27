@@ -50,5 +50,5 @@ pub(crate) fn match_tracks(source: &Library, target: &Library) -> Matches {
     }
 }
 
-pub(crate) use truelib_transform::fit;
+pub(crate) use truelib_transform::{fit, fit_cues_only};
 pub use truelib_transform::{FitPolicy, LossSummary};

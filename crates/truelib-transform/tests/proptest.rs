@@ -45,6 +45,7 @@ fn arb_grid_support() -> impl Strategy<Value = GridSupport> {
     prop_oneof![
         Just(GridSupport::None),
         Just(GridSupport::Constant),
+        Just(GridSupport::VariableNoBars),
         Just(GridSupport::Variable),
     ]
 }
@@ -96,10 +97,11 @@ fn arb_caps() -> impl Strategy<Value = Capabilities> {
 }
 
 fn arb_policy() -> impl Strategy<Value = FitPolicy> {
-    (any::<[bool; 4]>(), any::<bool>()).prop_map(|([compact, demote, loops, eval], drop)| {
-        FitPolicy {
+    (any::<[bool; 5]>(), any::<bool>()).prop_map(
+        |([compact, demote, promote, loops, eval], drop)| FitPolicy {
             compact_slots: compact,
             demote_hot_cues: demote,
+            promote_memory_cues: promote,
             loops_to_cues: loops,
             evaluate_smart_rules: eval,
             unsupported_cue_kinds: if drop {
@@ -108,8 +110,8 @@ fn arb_policy() -> impl Strategy<Value = FitPolicy> {
                 KindFallback::MemoryCue
             },
             ..FitPolicy::default()
-        }
-    })
+        },
+    )
 }
 
 proptest! {

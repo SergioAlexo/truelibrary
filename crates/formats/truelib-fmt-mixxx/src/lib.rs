@@ -47,9 +47,10 @@ static CAPS: Capabilities = Capabilities {
     cue_kinds: &[CueKindTag::Cue, CueKindTag::Loop],
     max_cue_name_len: None,
     process_names: &["mixxx.exe", "Mixxx", "mixxx"],
-    grid: GridSupport::Constant,
+    grid: GridSupport::VariableNoBars,
     cue_colors: ColorSupport::Rgb,
-    default_cue_colors: None,
+    // `cues.color` is NOT NULL in real databases.
+    default_cue_colors: Some((common::DEFAULT_CUE_COLOR, common::DEFAULT_CUE_COLOR)),
     track_colors: ColorSupport::Rgb,
     cue_names: true,
     rating: true,

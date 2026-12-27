@@ -49,6 +49,16 @@ static NO_RATING: Capabilities = Capabilities {
     ..RICH
 };
 
+/// One memory cue, like Mixxx's main cue.
+static ONE_MEMORY: Capabilities = Capabilities {
+    memory_cues: Limit::Max(1),
+    loops: LoopSupport::HotAndMemory {
+        max_hot: 8,
+        shares_slots: true,
+    },
+    ..RICH
+};
+
 static AUDIO: Capabilities = Capabilities {
     writes_audio_files: true,
     process_names: &[],
@@ -193,6 +203,7 @@ impl Env {
             registry: Registry::new(vec![
                 JsonFormat::boxed("fake-a", &RICH, false),
                 JsonFormat::boxed("fake-b", &RICH, false),
+                JsonFormat::boxed("fake-one-memory", &ONE_MEMORY, false),
                 JsonFormat::boxed("fake-lossy", &RICH, true),
                 JsonFormat::boxed("fake-audio", &AUDIO, false),
                 Box::new(JsonFormat {
@@ -403,6 +414,51 @@ fn upsert_cue_policy_fill_empty() {
     let (_env, lib) = upsert(CuePolicy::FillEmpty);
     // Slot A is taken in the target, slot B is free.
     assert_eq!(starts(by_path(&lib, "/m/a.mp3")), vec![2000.0, 9000.0]);
+}
+
+/// Memory cues of the source move to free hot slots before the merge, so they are not lost on a
+/// track that has cues, and the target's own memory loop is neither moved nor copied.
+#[test]
+fn memory_cues_are_promoted_before_the_merge() {
+    let memory_loop = |ms: f64| Cue {
+        end: Some(Ms(ms + 500.0)),
+        ..Cue::new(CueKind::Loop, Ms(ms))
+    };
+    let env = Env::new();
+    let mut src = source_lib();
+    src.tracks[0].cues.extend([
+        Cue::new(CueKind::Cue, Ms(100.0)),
+        Cue::new(CueKind::Cue, Ms(3000.0)),
+        memory_loop(4000.0),
+    ]);
+    let mut dst = target_lib();
+    dst.tracks[1].cues.push(memory_loop(7000.0));
+    env.put("src.json", &src);
+    env.put("dst.json", &dst);
+    let mut req = env.request("src.json", "fake-one-memory", "dst.json", WriteMode::Upsert);
+    req.write.cue_policy = CuePolicy::FillEmpty;
+    let out = env
+        .pipeline(vec![])
+        .convert(&req, &env.registry, &NoProgress)
+        .expect("convert");
+    assert!(out.targets[0].mismatches.is_empty());
+    let lib = env.get("dst.json");
+    let mut got: Vec<(f64, Option<u8>)> = by_path(&lib, "/m/a.mp3")
+        .cues
+        .iter()
+        .map(|c| (c.start.0, c.slot))
+        .collect();
+    got.sort_by(|a, b| a.0.total_cmp(&b.0));
+    assert_eq!(
+        got,
+        [
+            (2000.0, Some(1)),
+            (3000.0, Some(2)),
+            (4000.0, Some(3)),
+            (7000.0, None),
+            (9000.0, Some(0)),
+        ]
+    );
 }
 
 #[test]

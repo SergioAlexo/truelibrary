@@ -123,6 +123,21 @@ pub fn shift_ms(frame: &TimingFrame, probe: &AudioProbe) -> (f64, Option<TimingW
                 }
             }
         }
+        TimingFrame::Mp3FirstFrameExcluded => {
+            if probe.codec != Codec::Mp3 {
+                return (0.0, Some(TimingWarning::NotMp3(probe.codec.clone())));
+            }
+            // LAME's own header frame, or the first audio frame if there is no header. Files
+            // tagged by FFmpeg (`Lavc`) show no offset.
+            let first = probe.mp3.as_ref().filter(|m| {
+                let lame = m.lame_version.as_deref();
+                lame.is_some_and(|v| v.starts_with("LAME")) || !(m.has_xing || m.has_vbri)
+            });
+            match (first, probe.sample_rate.filter(|&r| r > 0)) {
+                (Some(m), Some(sr)) => (-samples_to_ms(m.samples_per_frame, sr), None),
+                _ => (0.0, None),
+            }
+        }
     }
 }
 
@@ -166,6 +181,8 @@ pub fn from_canonical_detailed(pos: Ms, frame: &TimingFrame, probe: &AudioProbe)
 ///   header; identity otherwise (see [`to_canonical_detailed`] for the warning).
 /// * `Mp3EncoderAndDecoderDelayIncluded`: `native - (encoder_delay + 529) / sample_rate`;
 ///   576 samples (and 44.1 kHz) are assumed when unknown.
+/// * `Mp3FirstFrameExcluded`: `native + samples_per_frame / sample_rate` for an MP3 tagged by
+///   LAME itself or without any Xing/Info/VBRI header; identity otherwise.
 pub fn to_canonical(native_ms: f64, frame: &TimingFrame, probe: &AudioProbe) -> Ms {
     Ms(to_canonical_detailed(native_ms, frame, probe).ms)
 }

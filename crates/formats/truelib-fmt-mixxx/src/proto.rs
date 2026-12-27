@@ -2,9 +2,8 @@
 //!
 //! Clean-room: this is a generic protobuf wire-format decoder (public protobuf encoding
 //! documentation) plus the message layouts described in `docs/formats/mixxx.md`. No `.proto`
-//! files or Mixxx code were used. BeatGrid and KeyMap were checked against a real version 40
-//! database; BeatMap is still a hypothesis (none was present). The decoder is deliberately
-//! tolerant about number encodings.
+//! files or Mixxx code were used. All were checked against blobs in real databases. The decoder
+//! is deliberately tolerant about number encodings.
 //!
 //! Layouts (all fields optional):
 //!
@@ -160,6 +159,19 @@ pub(crate) fn decode_keymap_id(blob: &[u8]) -> Option<i64> {
     }
 }
 
+/// `BeatMap-1.0` blob listing every beat (frames).
+pub(crate) fn encode_beatmap(frames: &[u32]) -> Vec<u8> {
+    let mut out = Vec::with_capacity(frames.len() * 7);
+    for f in frames {
+        let mut beat = vec![0x08]; // field 1, varint
+        put_varint(&mut beat, u64::from(*f));
+        out.push(0x0a); // field 1, bytes
+        put_varint(&mut out, beat.len() as u64);
+        out.extend(beat);
+    }
+    out
+}
+
 /// Beat positions (frames) of a `BeatMap-1.0` blob.
 pub(crate) fn decode_beatmap(blob: &[u8]) -> Option<Vec<f64>> {
     let top = parse(blob)?;
@@ -210,15 +222,14 @@ mod tests {
 
     #[test]
     fn beatmap_decodes_positions() {
-        let mut blob = Vec::new();
-        for f in [100u64, 22_150, 44_200] {
-            let mut inner = vec![0x08];
-            put_varint(&mut inner, f);
-            blob.push(0x0a);
-            put_varint(&mut blob, inner.len() as u64);
-            blob.extend(inner);
-        }
+        let blob = encode_beatmap(&[100, 22_150, 44_200]);
         assert_eq!(decode_beatmap(&blob), Some(vec![100.0, 22_150.0, 44_200.0]));
+        // Start of a blob Mixxx itself wrote.
+        let real = [
+            0x0a, 0x03, 0x08, 0xb0, 0x01, 0x0a, 0x04, 0x08, 0xfb, 0xa2, 0x01, 0x0a, 0x04, 0x08,
+            0xc6, 0xc4, 0x02,
+        ];
+        assert_eq!(encode_beatmap(&[176, 20_859, 41_542]), real);
     }
 
     #[test]

@@ -103,7 +103,7 @@ pub(crate) fn read(loc: &Location, opts: &ReadOptions) -> Result<Library, Trueli
                 continue;
             }
         };
-        let mut t = build_track(row, loc_row, &loc_str, &cp.to_path_buf());
+        let mut t = build_track(row, loc_row, &loc_str, &cp.to_disk_path());
         let timing = Timing::resolve(&cache, &t.location.path);
         if let Some(w) = &timing.warning {
             warnings.push(w.to_loss(None).detail);

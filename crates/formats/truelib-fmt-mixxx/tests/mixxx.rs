@@ -365,7 +365,13 @@ fn writing_back_what_was_read_changes_nothing() {
 fn fitting_keeps_main_cue_and_saved_loops() {
     let (_d, path) = fixture();
     let before = dump(&path, "SELECT * FROM cues WHERE track_id = 1 ORDER BY id");
-    write(&fitted(&read(&path)), &path, WriteMode::Upsert);
+    // As the pipeline does for cues that are already in the target.
+    let policy = FitPolicy {
+        promote_memory_cues: false,
+        ..FitPolicy::default()
+    };
+    let lib = fit(&read(&path), caps(), &policy).0;
+    write(&lib, &path, WriteMode::Upsert);
     assert_eq!(
         before,
         dump(&path, "SELECT * FROM cues WHERE track_id = 1 ORDER BY id")
@@ -545,6 +551,183 @@ fn cue_policies() {
 }
 
 #[test]
+fn fill_empty_keeps_hot_cues_and_hot_loops_apart() {
+    let (_d, path) = fixture();
+    let mut lib = read(&path);
+    // Slot 0 holds a hot cue and slot 5 a loop: neither may get a second entry.
+    lib.tracks[0].cues = vec![
+        Cue {
+            slot: Some(0),
+            end: Some(Ms(3000.0)),
+            ..Cue::new(CueKind::Loop, Ms(1000.0))
+        },
+        Cue {
+            slot: Some(5),
+            ..Cue::new(CueKind::Cue, Ms(2000.0))
+        },
+    ];
+    let before = dump(&path, "SELECT * FROM cues ORDER BY id");
+    Mixxx
+        .write(
+            &lib,
+            &Location::file(&path),
+            &WriteOptions {
+                mode: WriteMode::Upsert,
+                cue_policy: CuePolicy::FillEmpty,
+                ..WriteOptions::default()
+            },
+        )
+        .expect("write");
+    assert_eq!(before, dump(&path, "SELECT * FROM cues ORDER BY id"));
+}
+
+#[test]
+fn memory_cues_and_loops_survive_as_hot_cues() {
+    let mut t = track("brand-new");
+    t.cues = vec![
+        Cue {
+            slot: Some(0),
+            ..Cue::new(CueKind::Cue, Ms(500.0))
+        },
+        Cue::new(CueKind::Cue, Ms(1000.0)),
+        Cue::new(CueKind::Cue, Ms(2000.0)),
+        Cue {
+            end: Some(Ms(4000.0)),
+            ..Cue::new(CueKind::Loop, Ms(3000.0))
+        },
+    ];
+    let mut lib = Library::default();
+    lib.add_track(t);
+    let (_d, path) = fixture();
+    write(&fitted(&lib), &path, WriteMode::Upsert);
+    let rows = |sql: &str| dump(&path, sql);
+    let of_new = "(SELECT MAX(id) FROM library)";
+    // Type, slot, position, length: hot cue A, main cue, then B and C.
+    assert_eq!(
+        rows(&format!(
+            "SELECT type, hotcue, position, length, color FROM cues WHERE track_id = {of_new} \
+             ORDER BY position"
+        )),
+        [
+            "Integer(1)|Integer(0)|Integer(44100)|Integer(0)|Integer(16744448)|",
+            "Integer(2)|Integer(-1)|Integer(88200)|Integer(0)|Integer(16744448)|",
+            "Integer(1)|Integer(1)|Integer(176400)|Integer(0)|Integer(16744448)|",
+            "Integer(4)|Integer(2)|Integer(264600)|Integer(88200)|Integer(16744448)|",
+        ]
+    );
+    // Mixxx keeps the main cue in the library row too.
+    assert_eq!(
+        rows(&format!("SELECT cuepoint FROM library WHERE id = {of_new}")),
+        ["Integer(88200)|"]
+    );
+}
+
+/// In a file tagged by LAME, Mixxx counts from one MP3 frame later than rekordbox does.
+#[test]
+fn positions_in_lame_files_are_one_frame_earlier() {
+    let audio = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../../tests/fixtures/audio/click_lame_cbr.mp3");
+    let dir = tempfile::tempdir().expect("tmp");
+    let file = dir.path().join("click.mp3");
+    // The fixture was tagged by FFmpeg, which gives no offset: turn it into LAME's own tag.
+    let mut bytes = std::fs::read(audio).expect("audio");
+    let tag = bytes
+        .windows(4)
+        .position(|w| w == b"Lavf")
+        .expect("encoder tag");
+    bytes[tag..tag + 4].copy_from_slice(b"LAME");
+    std::fs::write(&file, bytes).expect("copy");
+    let mut t = Track::default();
+    t.location.path = file;
+    t.file.sample_rate = Some(44_100);
+    // The anchor falls before the start of the file for Mixxx: it moves on by one bar.
+    t.grid = Some(BeatGrid::constant(Ms(10.0), 120.0, 1));
+    t.cues = vec![
+        Cue {
+            slot: Some(0),
+            ..Cue::new(CueKind::Cue, Ms(1000.0))
+        },
+        Cue {
+            slot: Some(1),
+            ..Cue::new(CueKind::Cue, Ms(5.0))
+        },
+    ];
+    let mut lib = Library::default();
+    lib.add_track(t);
+    let (_d, path) = fixture();
+    write(&lib, &path, WriteMode::Upsert);
+    assert_eq!(
+        dump(
+            &path,
+            "SELECT position FROM cues WHERE track_id = (SELECT MAX(id) FROM library) \
+             ORDER BY hotcue"
+        ),
+        [
+            format!("Integer({})|", (44_100 - 1152) * 2),
+            "Integer(0)|".to_string()
+        ]
+    );
+    let back = read(&path);
+    let back = back.tracks.last().expect("track");
+    assert!((back.cues[0].start.0 - 1000.0).abs() < 0.05);
+    let grid = back.grid.as_ref().expect("grid").markers[0];
+    assert!((grid.pos.0 - 2010.0).abs() < 0.05, "{grid:?}");
+}
+
+/// The canonical path is composed (NFC), but the file's name on disk may not be.
+#[test]
+fn files_with_decomposed_names_are_found() {
+    let audio = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../../tests/fixtures/audio/click_lame_cbr.mp3");
+    let dir = tempfile::tempdir().expect("tmp");
+    let name = "Майлав.mp3".replace('й', "и\u{306}");
+    let mut bytes = std::fs::read(audio).expect("audio");
+    let tag = bytes
+        .windows(4)
+        .position(|w| w == b"Lavf")
+        .expect("encoder tag");
+    bytes[tag..tag + 4].copy_from_slice(b"LAME");
+    std::fs::write(dir.path().join(&name), bytes).expect("copy");
+    let composed = truelib_paths::CanonicalPath::from_path(&dir.path().join(&name)).expect("path");
+
+    let mut t = Track::default();
+    // What readers do with a stored path.
+    t.location.path = composed.to_disk_path();
+    t.file.sample_rate = Some(44_100);
+    t.cues = vec![Cue {
+        slot: Some(0),
+        ..Cue::new(CueKind::Cue, Ms(1000.0))
+    }];
+    let mut lib = Library::default();
+    lib.add_track(t);
+    let (_d, path) = fixture();
+    write(&lib, &path, WriteMode::Upsert);
+    // One frame earlier: the file was found and probed.
+    assert_eq!(
+        dump(
+            &path,
+            "SELECT position FROM cues WHERE track_id = (SELECT MAX(id) FROM library)"
+        ),
+        [format!("Integer({})|", (44_100 - 1152) * 2)]
+    );
+    let back = read(&path);
+    let back = back.tracks.last().expect("track");
+    assert!(back.location.path.is_file(), "{:?}", back.location.path);
+    assert!((back.cues[0].start.0 - 1000.0).abs() < 0.05);
+    // Mixxx opens the file by the stored string.
+    let stored: (String, String, String) = rusqlite::Connection::open(&path)
+        .expect("open")
+        .query_row(
+            "SELECT location, filename, directory FROM track_locations ORDER BY id DESC LIMIT 1",
+            [],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+        )
+        .expect("row");
+    assert!(std::path::Path::new(&stored.0).is_file(), "{stored:?}");
+    assert_eq!(stored.0, format!("{}/{}", stored.2, stored.1));
+}
+
+#[test]
 fn unsupported_versions_are_refused() {
     for v in ["12", "99", "bogus"] {
         let (_d, path) = fixture();
@@ -662,6 +845,49 @@ fn writer_reports_losses_for_unstorable_data() {
         );
     }
     assert!(!rep.notes.is_empty());
+}
+
+#[test]
+fn tempo_changes_are_written_beat_by_beat() {
+    use truelib_model::GridMarker;
+    let mut lib = Library::default();
+    let mut t = track("x");
+    t.file.duration_ms = Some(Ms(60_000.0));
+    let grid = BeatGrid {
+        markers: vec![
+            GridMarker::new(Ms(30.0), 128.0, 1),
+            GridMarker::new(Ms(30_030.0), 97.0, 1),
+        ],
+    };
+    t.grid = Some(grid.clone());
+    lib.add_track(t);
+    let dir = tempfile::tempdir().expect("tmp");
+    let out = dir.path().join("m.sqlite");
+    let rep = write(&fitted(&lib), &out, WriteMode::Create);
+    assert!(
+        !rep.losses
+            .iter()
+            .any(|l| format!("{:?}", l.kind).contains("Grid")),
+        "{:?}",
+        rep.losses
+    );
+    let back = read(&out);
+    let got = back.tracks[0].grid.as_ref().expect("grid");
+    assert!(
+        grid.same_beats(got, Ms(60_000.0), 0.05),
+        "{:?}",
+        got.markers
+    );
+    // Writing the same again changes nothing.
+    let q = "SELECT hex(beats), beats_version FROM library";
+    let before = dump(&out, q);
+    write(&fitted(&lib), &out, WriteMode::Upsert);
+    assert_eq!(dump(&out, q), before);
+    // A constant grid replaces the beat list.
+    lib.tracks[0].grid = Some(BeatGrid::constant(Ms(30.0), 128.0, 1));
+    write(&fitted(&lib), &out, WriteMode::Upsert);
+    let got = read(&out).tracks[0].grid.clone().expect("grid");
+    assert_eq!(got.markers.len(), 1, "{got:?}");
 }
 
 #[test]

@@ -228,7 +228,14 @@ pub(crate) fn fit_cues(t: &mut Track, caps: &Capabilities, policy: &FitPolicy, s
         }
     }
 
-    // 5. Memory limit: keep the earliest N memory cues. Loops do not count against a number,
+    // 5. Memory cues over a numeric limit, and memory loops, move to free hot cue slots.
+    if policy.promote_memory_cues {
+        if let Limit::Max(n) = caps.memory_cues {
+            promote_memory(&mut cues, &drop, caps, n as usize, id, sink);
+        }
+    }
+
+    // 6. Memory limit: keep the earliest N memory cues. Loops do not count against a number,
     // but a format without any memory entries has no place for them either.
     let mut memory: Vec<usize> = (0..cues.len())
         .filter(|&i| !drop[i] && cues[i].slot.is_none())
@@ -265,7 +272,7 @@ pub(crate) fn fit_cues(t: &mut Track, caps: &Capabilities, policy: &FitPolicy, s
         .filter_map(|(c, d)| (!d).then_some(c))
         .collect();
 
-    // 6. Names.
+    // 7. Names.
     if !caps.cue_names {
         let n = cues.iter_mut().filter_map(|c| c.name.take()).count();
         sink.field("cue name", n, "format stores no cue names");
@@ -285,7 +292,7 @@ pub(crate) fn fit_cues(t: &mut Track, caps: &Capabilities, policy: &FitPolicy, s
         }
     }
 
-    // 7. Colours.
+    // 8. Colours.
     if let (Some((cue_default, loop_default)), false) = (
         caps.default_cue_colors,
         caps.cue_colors == ColorSupport::None,
@@ -325,6 +332,59 @@ pub(crate) fn fit_cues(t: &mut Track, caps: &Capabilities, policy: &FitPolicy, s
     }
 
     t.cues = cues;
+}
+
+/// Gives memory loops, and memory cues after the earliest `keep`, a free hot cue slot in order
+/// of position: first the slots after the last used one, then the gaps between hot cues.
+/// Entries that find no slot are left as they are.
+fn promote_memory(
+    cues: &mut [Cue],
+    drop: &[bool],
+    caps: &Capabilities,
+    keep: usize,
+    id: truelib_model::TrackId,
+    sink: &mut Sink,
+) {
+    let mut used = [BTreeSet::new(), BTreeSet::new()];
+    let mut memory = Vec::new();
+    for (i, c) in cues.iter().enumerate().filter(|(i, _)| !drop[*i]) {
+        match c.slot {
+            Some(s) => {
+                used[slot_space(caps, c.is_loop())].insert(u16::from(s));
+            }
+            None => memory.push(i),
+        }
+    }
+    memory.sort_by(|&a, &b| cues[a].start.0.total_cmp(&cues[b].start.0));
+    let mut kept = 0;
+    for i in memory {
+        let is_loop = cues[i].is_loop();
+        if !is_loop && kept < keep {
+            kept += 1;
+            continue;
+        }
+        let used = &mut used[slot_space(caps, is_loop)];
+        let after = used.last().map_or(0, |s| s + 1);
+        let cap = slot_cap(caps, is_loop);
+        let Some(slot) = (after..cap).chain(0..cap).find(|s| !used.contains(s)) else {
+            continue;
+        };
+        let Ok(new) = u8::try_from(slot) else {
+            continue;
+        };
+        used.insert(slot);
+        cues[i].slot = Some(new);
+        let what = if is_loop { "loop" } else { "cue" };
+        sink.track(
+            id,
+            LossKind::CueKindConverted(format!("memory {what}")),
+            format!(
+                "memory {what} at {} stored as hot {what} {}",
+                fmt_pos(cues[i].start),
+                slot_label(new)
+            ),
+        );
+    }
 }
 
 /// Clamps one position into `0..=dur`; returns whether it changed.

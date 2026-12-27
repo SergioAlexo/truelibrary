@@ -64,7 +64,7 @@ pub fn file_uri_to_path(uri: &str) -> Option<PathBuf> {
     };
     truelib_paths::file_url::decode(uri)
         .ok()
-        .map(|p| p.to_path_buf())
+        .map(|p| p.to_disk_path())
 }
 
 /// Frame and probe used to convert one track's stored seconds to the canonical timeline.

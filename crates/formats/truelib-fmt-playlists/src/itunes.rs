@@ -268,7 +268,7 @@ fn track_from_dict(d: &[(String, Value)]) -> Result<(Track, CanonicalPath), Stri
     let loc = nz(d, "Location").ok_or("no Location (not a local file)")?;
     let cp = itunes::decode(&loc).map_err(|e| format!("{loc:?}: {e}"))?;
     let mut t = Track::default();
-    t.location.path = cp.to_path_buf();
+    t.location.path = cp.to_disk_path();
     t.location.original = loc;
     let tags = &mut t.tags;
     tags.title = nz(d, "Name");

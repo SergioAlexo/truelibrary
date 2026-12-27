@@ -185,7 +185,7 @@ fn group_tracks(
                 id: t.id,
                 stored,
                 key,
-                file: cp.to_path_buf(),
+                file: cp.to_disk_path(),
             }),
             Err(e) => skipped.push((t.id, format!("path not representable: {e}"))),
         }
