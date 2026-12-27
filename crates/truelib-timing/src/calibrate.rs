@@ -160,6 +160,7 @@ pub fn frame_toml(frame: &TimingFrame) -> String {
         TimingFrame::Mp3EncoderAndDecoderDelayIncluded => {
             "\"Mp3EncoderAndDecoderDelayIncluded\"".into()
         }
+        TimingFrame::Mp3LameTagFrameExcluded => "\"Mp3LameTagFrameExcluded\"".into(),
         TimingFrame::OffsetMs(x) => format!("{{ OffsetMs = {x:?} }}"),
     }
 }

@@ -15,7 +15,7 @@ use truelib_timing::ProbeCache;
 
 use crate::common::{
     cue_type, format_datetime, format_datetime_added, key_id, key_text, leading_number,
-    ms_to_samples, parse_datetime, Timing, HOT_CUES,
+    ms_to_samples, parse_datetime, Timing, DEFAULT_CUE_COLOR, HOT_CUES,
 };
 use crate::proto;
 use crate::reader::{row_grid, row_key};
@@ -25,9 +25,6 @@ use crate::schema::{
 };
 
 const FALLBACK_SAMPLE_RATE: f64 = 44_100.0;
-/// Colour written for a cue without one when the column is `NOT NULL` (what Mixxx gives its
-/// own main, intro and outro cues).
-const DEFAULT_CUE_COLOR: i64 = 0xFF_8000;
 /// How long to wait for a database another process has locked.
 const BUSY_TIMEOUT: Duration = Duration::from_secs(5);
 const FOLDER_SEPARATOR: &str = " / ";
@@ -602,7 +599,12 @@ fn write_track(
                     "Mixxx beat grids have no bar phase; first beat is stored as is",
                 );
             }
-            let native = timing.to_native(m.pos);
+            // An anchor before the start of the file moves on by whole bars.
+            let bar = 4.0 * m.beat_len();
+            let mut native = timing.to_native(m.pos);
+            if native < 0.0 && bar.is_finite() && bar > 0.0 {
+                native += (-native / bar).ceil() * bar;
+            }
             let frame = (native * sr / 1000.0).round() as i64;
             v.put("beats_version", "BeatGrid-2.0".to_string());
             v.put("beats_sub_version", String::new());
@@ -695,8 +697,18 @@ fn cue_rows(track: &Track, timing: &Timing, sr: f64, report: &mut WriteReport) -
     let mut out = Vec::new();
     let mut slots = BTreeSet::new();
     let (mut main, mut intro, mut outro) = (false, false, false);
-    let pos = |ms: f64| ms_to_samples(timing.to_native(truelib_model::Ms(ms)), sr);
+    // Negative positions mean "not set" in Mixxx, so a cue in the first milliseconds of a file
+    // that the timing correction moves before the start goes to the start.
+    let pos = |ms: f64| ms_to_samples(timing.to_native(truelib_model::Ms(ms)).max(0.0), sr);
     for c in cues {
+        if c.start.0 >= 0.0 && timing.to_native(c.start) < -truelib_model::TIMING_TOLERANCE_MS {
+            report.push_loss(
+                tid,
+                None,
+                LossKind::PositionClamped,
+                format!("cue at {:.0} ms moved to the start of the file", c.start.0),
+            );
+        }
         let mut row = CueRow {
             ty: 0,
             pos: pos(c.start.0),
@@ -884,7 +896,7 @@ fn write_cues(
                 let fallback = tables
                     .cues_notnull
                     .contains("color")
-                    .then_some(DEFAULT_CUE_COLOR);
+                    .then_some(i64::from(DEFAULT_CUE_COLOR.to_u32()));
                 for old in replaceable_cues(tx, lib_id, &rows)? {
                     match rows.iter().position(|r| old.matches(r, fallback)) {
                         Some(i) => {
@@ -902,17 +914,16 @@ fn write_cues(
                     "SELECT type, hotcue FROM cues WHERE track_id = ?1",
                     [lib_id],
                 )?;
-                let has = |ty: i64, hot: Option<i64>| {
-                    have.iter().any(|r| {
-                        int(r, "type") == Some(ty)
-                            && hot.is_none_or(|h| int(r, "hotcue") == Some(h))
+                // Hot cues and hot loops share the slots.
+                rows.retain(|new| {
+                    !have.iter().any(|old| {
+                        let hot = int(old, "hotcue").unwrap_or(-1);
+                        if new.hot >= 0 {
+                            hot == new.hot
+                        } else {
+                            hot < 0 && int(old, "type") == Some(new.ty)
+                        }
                     })
-                };
-                rows.retain(|r| match r.ty {
-                    cue_type::HOT_CUE => !has(r.ty, Some(r.hot)),
-                    cue_type::LOOP if r.hot >= 0 => !has(r.ty, Some(r.hot)),
-                    cue_type::LOOP => !has(r.ty, Some(-1)),
-                    ty => !has(ty, None),
                 });
             }
         }
@@ -961,11 +972,23 @@ fn write_cues(
         v.put("label", r.4);
         match r.5 {
             Some(c) => v.put("color", c),
-            None if tables.cues_notnull.contains("color") => v.put("color", DEFAULT_CUE_COLOR),
+            None if tables.cues_notnull.contains("color") => {
+                v.put("color", i64::from(DEFAULT_CUE_COLOR.to_u32()));
+            }
             None => v.put("color", Value::Null),
         }
         v.put("source", 2i64);
         insert(tx, "cues", &v)?;
+    }
+    if tables.library.contains("cuepoint") {
+        // Mixxx stores the main cue here as well; in real databases the two always agree.
+        tx.execute(
+            "UPDATE library SET cuepoint = m.position FROM \
+             (SELECT position FROM cues WHERE track_id = ?1 AND type = ?2 AND position >= 0 \
+              ORDER BY id LIMIT 1) AS m \
+             WHERE library.id = ?1 AND cuepoint IS NOT m.position",
+            [lib_id, cue_type::MAIN_CUE],
+        )?;
     }
     Ok(())
 }

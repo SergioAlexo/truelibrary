@@ -1,8 +1,8 @@
 # Timing: where a cue really is
 
-**Status: not calibrated.** Every app is currently modelled as "gapless" (stored positions
-are used as they are). No measurement against a real DJ app has been made. Everything below
-the status line explains the model and what the owner must run to finish the calibration
+**Status: Mixxx against rekordbox is measured for MP3; everything else is not calibrated.**
+All other apps are modelled as "gapless" (stored positions are used as they are). Everything
+below the status line explains the model and what the owner must run to finish the calibration
 (task T26).
 
 ## Why timing matters
@@ -26,6 +26,7 @@ numbers relate to that timeline, per codec, as a *timing frame*:
 | `Gapless` | stored position = canonical position (default) |
 | `OffsetMs(x)` | stored = canonical + x ms (a constant measured offset) |
 | `Mp3EncoderDelayIncluded` | stored position counts the file's encoder delay (read from the LAME/Xing header) |
+| `Mp3LameTagFrameExcluded` | stored position is one MP3 frame (1152 samples) before canonical, only in files whose Xing/Info header was written by LAME itself |
 | `Mp3EncoderAndDecoderDelayIncluded` | also includes the decoder's own delay (assumes 576 + 529 samples when unknown) |
 
 `crates/truelib-timing/timing.toml` is the table that picks a frame from
@@ -36,7 +37,29 @@ actual audio file (`truelib-timing`), so all the logic and the table are in one 
 
 ## Current status
 
-All rows in `timing.toml` are placeholders set to `Gapless`. Consequences:
+### Mixxx and rekordbox, MP3 (measured 2026-12-27)
+
+On a real library (Windows, Mixxx database version 43) the waveform each app had cached for a
+track was aligned with the decoded audio (every frame after the Xing/Info header frame, encoder
+delay included). Shift of the app's timeline against that audio:
+
+| Files | Mixxx | rekordbox |
+| --- | --- | --- |
+| `Info` header by LAME, 44.1 kHz | 0.0 ms (24 files) | +26.0 ms median (70 files) |
+| `Info` header by FFmpeg (`Lavc`), 44.1 and 48 kHz | 0.0 ms (16 files) | -0.1 ms median (70 files) |
+| no header | - | -0.1 ms (2 files) |
+
+One MP3 frame is 26.12 ms: rekordbox counts LAME's header frame as audio, Mixxx does not. The
+beat grids of both apps show the same offset. Not measured: LAME files with a `Xing` (VBR)
+header or at 48 kHz (assumed to behave the same), and AAC.
+
+This is the difference between two apps, not the distance of either from the gapless timeline.
+rekordbox is taken as the reference (its rows stay `Gapless`), so conversions between
+rekordbox and apps that are not calibrated yet are unchanged.
+
+### Everything else
+
+All other rows in `timing.toml` are placeholders set to `Gapless`. Consequences:
 
 - WAV/AIFF/FLAC cues: no known issue from this cause.
 - MP3/AAC cues moved between apps that disagree about encoder delay may be shifted by up to

@@ -55,7 +55,7 @@ mod sink;
 mod summary;
 
 pub use check::{satisfies, violations};
-pub use fit::fit;
+pub use fit::{fit, fit_cues_only};
 pub use pair::pair_losses;
 pub use policy::{FitPolicy, KindFallback, PolicyError};
 pub use rules::{rule_matches, rules_match};

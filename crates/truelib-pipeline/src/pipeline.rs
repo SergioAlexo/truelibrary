@@ -4,8 +4,8 @@ use std::path::PathBuf;
 use std::time::Instant;
 
 use truelib_core::{
-    library_diffs_under, Format, Location, ReadOptions, Registry, TruelibError, WriteMode,
-    WriteReport,
+    library_diffs_under, CuePolicy, Format, Limit, Location, ReadOptions, Registry, TruelibError,
+    WriteMode, WriteReport,
 };
 use truelib_model::{FormatId, Library, Node};
 
@@ -318,9 +318,25 @@ impl Pipeline {
             }
             None
         };
+        let mut fit_policy = req.fit.clone();
+        fit_policy.target = Some(f.id());
+        let mut losses = Vec::new();
         let merged = match &existing {
             Some(target) => {
                 let mut t = begin(progress, Stage::Merge, source.tracks.len());
+                // Memory cues of the source take free hot cue slots before the merge: cues the
+                // target already has are its own and stay as they are.
+                let promoted;
+                let source = if fit_policy.promote_memory_cues
+                    && matches!(caps.memory_cues, Limit::Max(_))
+                    && req.write.cue_policy != CuePolicy::Skip
+                {
+                    (promoted, losses) = seams::fit_cues_only(source, caps, &fit_policy);
+                    &promoted
+                } else {
+                    source
+                };
+                fit_policy.promote_memory_cues = false;
                 let matches = seams::match_tracks(source, target);
                 let (lib, notes) = merge(
                     source,
@@ -342,9 +358,8 @@ impl Pipeline {
 
         // 4. Fit.
         let mut t = begin(progress, Stage::Fit, 0);
-        let mut fit_policy = req.fit.clone();
-        fit_policy.target = Some(f.id());
-        let (fitted, mut losses) = seams::fit(&merged, caps, &fit_policy);
+        let (fitted, fit_losses) = seams::fit(&merged, caps, &fit_policy);
+        losses.extend(fit_losses);
         end(&mut timings, Stage::Fit, &mut t);
 
         // 5. Plan.

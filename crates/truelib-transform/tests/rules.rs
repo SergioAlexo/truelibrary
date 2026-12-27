@@ -143,6 +143,71 @@ fn compact_slots_moves_ace_to_abc() {
 }
 
 // Rule 2: memory cue limit.
+fn no_promotion() -> FitPolicy {
+    FitPolicy {
+        promote_memory_cues: false,
+        ..FitPolicy::default()
+    }
+}
+
+#[test]
+fn memory_entries_over_the_limit_take_free_hot_slots() {
+    let mut memory_loop = hot_loop(0, 2000.0);
+    memory_loop.slot = None;
+    let lib = lib_with(vec![
+        Cue::new(CueKind::Cue, Ms(4000.0)),
+        memory_loop,
+        Cue::new(CueKind::Cue, Ms(1000.0)),
+        hot(1, 500.0),
+        Cue::new(CueKind::Cue, Ms(3000.0)),
+    ]);
+    let slots = |lib: &Library| -> Vec<(f64, Option<u8>)> {
+        lib.tracks[0]
+            .cues
+            .iter()
+            .map(|c| (c.start.0, c.slot))
+            .collect()
+    };
+    let mut caps = Capabilities {
+        memory_cues: Limit::Max(1),
+        hot_cues: 8,
+        loops: LoopSupport::HotAndMemory {
+            max_hot: 8,
+            shares_slots: true,
+        },
+        ..rich()
+    };
+    let (out, losses) = run(&lib, &caps, &FitPolicy::default());
+    // The earliest stays a memory cue, B keeps its slot, the rest follow it in time order.
+    assert_eq!(
+        slots(&out),
+        [
+            (4000.0, Some(4)),
+            (2000.0, Some(2)),
+            (1000.0, None),
+            (500.0, Some(1)),
+            (3000.0, Some(3)),
+        ]
+    );
+    assert!(out.tracks[0].cues[1].is_loop());
+    assert_eq!(losses.len(), 3);
+    assert!(satisfies(&out, &caps));
+
+    // Three slots: the gap (A) is used too, and what does not fit is reported.
+    caps.hot_cues = 3;
+    let (out, losses) = run(&lib, &caps, &FitPolicy::default());
+    assert_eq!(
+        slots(&out),
+        [
+            (2000.0, Some(2)),
+            (1000.0, None),
+            (500.0, Some(1)),
+            (3000.0, Some(0)),
+        ]
+    );
+    assert!(kinds(&losses).contains(&LossKind::MemoryCueDropped));
+}
+
 #[test]
 fn memory_cue_limit_keeps_earliest() {
     let caps = Capabilities {
@@ -155,7 +220,7 @@ fn memory_cue_limit_keeps_earliest() {
         hot(0, 500.0),
         Cue::new(CueKind::Cue, Ms(2000.0)),
     ]);
-    let (out, losses) = run(&lib, &caps, &FitPolicy::default());
+    let (out, losses) = run(&lib, &caps, &no_promotion());
     let starts: Vec<_> = out.tracks[0].cues.iter().map(|c| c.start.0).collect();
     assert_eq!(starts, vec![1000.0, 500.0, 2000.0]);
     assert_eq!(losses.len(), 1);
@@ -181,7 +246,7 @@ fn memory_loops_do_not_count_as_memory_cues() {
         memory_cues: Limit::Max(1),
         ..rich()
     };
-    let (out, losses) = run(&lib, &caps, &FitPolicy::default());
+    let (out, losses) = run(&lib, &caps, &no_promotion());
     assert_eq!(starts(&out), [500.0, 1000.0, 2000.0]);
     assert_eq!(kinds(&losses), vec![LossKind::MemoryCueDropped]);
     assert!(satisfies(&out, &caps));

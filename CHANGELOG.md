@@ -21,13 +21,19 @@ fixtures only; nothing has been verified against a real DJ app.
   (`docs/CAPABILITIES.md`), path mapping, automatic backups with restore, running-app
   check, post-write verification.
 - Timing model (frame table, MP3/AAC header probing); per-app offsets are **not calibrated**
-  (all `Gapless`), see `docs/TIMING.md`.
+  (all `Gapless`) except Mixxx against rekordbox for MP3, see `docs/TIMING.md`.
 - User documentation: README, per-app pages in `docs/users/`, FAQ.
 - Library embedding examples in `truelib-core` and `truelib-pipeline`.
 - Release packaging configuration (`dist-workspace.toml`, `.github/workflows/release.yml`).
 
 ### Fixed
 
+- Mixxx: beat grids and cues of MP3 files tagged by LAME were 26 ms late when they came from
+  rekordbox. The offset was measured on a real library (`docs/TIMING.md`).
+- Mixxx: memory cues after the first were dropped, and memory loops could not be seen. They now
+  take free hot cue slots (`--fit promote-memory-cues=false` turns this off).
+- Mixxx: `--cues fill-empty` could put a loop and a hot cue in the same slot; the main cue is now
+  also written to `library.cuepoint`.
 - Mixxx: `upsert` and `replace` work on real libraries. They were refused (`unsupported version
   unknown`) because the schema version was looked up under the wrong settings key, and would then
   have failed on foreign keys real databases cannot satisfy.

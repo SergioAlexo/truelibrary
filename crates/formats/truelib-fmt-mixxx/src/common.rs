@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use chrono::{DateTime, NaiveDateTime, Utc};
 use truelib_core::TimingFrame;
-use truelib_model::{FormatId, Key, Ms};
+use truelib_model::{FormatId, Key, Ms, Rgb};
 use truelib_timing::{
     from_canonical, to_canonical, AudioProbe, ProbeCache, TimingTable, TimingWarning,
 };
@@ -23,6 +23,9 @@ pub(crate) mod cue_type {
 
 /// Number of hot cue slots.
 pub(crate) const HOT_CUES: u8 = 36;
+
+/// Colour of cues that have none (what Mixxx gives its own main, intro and outro cues).
+pub(crate) const DEFAULT_CUE_COLOR: Rgb = Rgb(0xFF, 0x80, 0x00);
 
 /// Timing frame + probe of one track's file.
 pub(crate) struct Timing {

@@ -74,6 +74,10 @@ fn cue_losses(src: &Capabilities, dst: &Capabilities, out: &mut Vec<String>) {
     };
     if more_memory {
         match dst.memory_cues {
+            Limit::Max(n) if dst.hot_cues > 0 => out.push(format!(
+                "memory cues: only the earliest {n} kept as such; the others and memory loops \
+                 become hot cues while slots are free"
+            )),
             Limit::Max(n) => out.push(format!("memory cues: only the earliest {n} kept")),
             _ => out.push("memory cues: dropped".into()),
         }

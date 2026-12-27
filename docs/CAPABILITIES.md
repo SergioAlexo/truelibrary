@@ -85,7 +85,7 @@ Rows are the source, columns the target. ✅ nothing lost by design, ⚠️ poss
   - track colours: dropped
   - play count: dropped
 - **→ `mixxx`**
-  - memory cues: only the earliest 1 kept
+  - memory cues: only the earliest 1 kept as such; the others and memory loops become hot cues while slots are free
   - Load cues: become memory cues named "Load"
   - Fade In cues: become memory cues named "Fade In"
   - Fade Out cues: become memory cues named "Fade Out"
@@ -169,7 +169,7 @@ Rows are the source, columns the target. ✅ nothing lost by design, ⚠️ poss
   - play count: dropped
   - smart playlists: written as plain playlists of their tracks
 - **→ `mixxx`**
-  - memory cues: only the earliest 1 kept
+  - memory cues: only the earliest 1 kept as such; the others and memory loops become hot cues while slots are free
   - folders: flattened into playlist names ("Folder / Playlist")
   - smart playlists: written as plain playlists of their tracks
 - **→ `djay`**
@@ -236,7 +236,7 @@ Rows are the source, columns the target. ✅ nothing lost by design, ⚠️ poss
   - track colours: dropped
   - play count: dropped
 - **→ `mixxx`**
-  - memory cues: only the earliest 1 kept
+  - memory cues: only the earliest 1 kept as such; the others and memory loops become hot cues while slots are free
   - beat grid: variable tempo reduced to one anchor + BPM
   - folders: flattened into playlist names ("Folder / Playlist")
 - **→ `djay`**
@@ -313,7 +313,7 @@ Rows are the source, columns the target. ✅ nothing lost by design, ⚠️ poss
   - track colours: dropped
   - play count: dropped
 - **→ `mixxx`**
-  - memory cues: only the earliest 1 kept
+  - memory cues: only the earliest 1 kept as such; the others and memory loops become hot cues while slots are free
   - Load cues: become memory cues named "Load"
   - Fade In cues: become memory cues named "Fade In"
   - Fade Out cues: become memory cues named "Fade Out"
@@ -474,7 +474,7 @@ Rows are the source, columns the target. ✅ nothing lost by design, ⚠️ poss
   - smart playlists: written as plain playlists of their tracks
 - **→ `mixxx`**
   - hot cues: 36 slots instead of 128; cues in higher slots become memory cues
-  - memory cues: only the earliest 1 kept
+  - memory cues: only the earliest 1 kept as such; the others and memory loops become hot cues while slots are free
   - hot loops: 36 slots instead of 128; loops in higher slots become memory loops
   - folders: flattened into playlist names ("Folder / Playlist")
   - smart playlists: written as plain playlists of their tracks

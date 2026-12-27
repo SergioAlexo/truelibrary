@@ -28,12 +28,13 @@ fn mp3_probe(lame: Option<u32>, sample_rate: Option<u32>) -> AudioProbe {
     p
 }
 
-const ALL_FRAMES: [TimingFrame; 5] = [
+const ALL_FRAMES: [TimingFrame; 6] = [
     TimingFrame::Gapless,
     TimingFrame::OffsetMs(12.5),
     TimingFrame::OffsetMs(-3.25),
     TimingFrame::Mp3EncoderDelayIncluded,
     TimingFrame::Mp3EncoderAndDecoderDelayIncluded,
+    TimingFrame::Mp3LameTagFrameExcluded,
 ];
 
 #[test]
@@ -174,10 +175,32 @@ proptest! {
 }
 
 #[test]
-fn builtin_table_is_all_gapless() {
+fn lame_tag_frame_only_for_files_tagged_by_lame() {
+    let f = TimingFrame::Mp3LameTagFrameExcluded;
+    let frame_ms = 1152.0 / 44.1;
+    let lame = mp3_probe(Some(576), Some(44100));
+    assert!((from_canonical(Ms(1000.0), &f, &lame) - (1000.0 - frame_ms)).abs() < 1e-9);
+    assert!((to_canonical(1000.0, &f, &lame).0 - (1000.0 + frame_ms)).abs() < 1e-9);
+
+    let mut lavc = lame.clone();
+    lavc.mp3.as_mut().unwrap().lame_version = Some("Lavc61.19".into());
+    for p in [&lavc, &mp3_probe(None, Some(44100))] {
+        let c = to_canonical_detailed(1000.0, &f, p);
+        assert_eq!((c.ms, c.warning), (1000.0, None));
+    }
+    // The built-in table uses it for Mixxx.
+    assert_eq!(frame_for(&FormatId::MIXXX, &lame), f);
+}
+
+#[test]
+fn builtin_table_is_gapless_except_mixxx_mp3() {
     let t = TimingTable::from_toml_str(DEFAULT_TIMING_TOML).unwrap();
     assert!(t.entries.len() > 10);
-    assert!(t.entries.iter().all(|e| e.frame == TimingFrame::Gapless));
+    assert!(t
+        .entries
+        .iter()
+        .filter(|e| e.format.as_deref() != Some("mixxx"))
+        .all(|e| e.frame == TimingFrame::Gapless));
     assert_eq!(&t, TimingTable::builtin());
     for id in [FormatId::REKORDBOX_XML, FormatId::TRAKTOR, FormatId::SERATO] {
         for lame in [None, Some(576)] {

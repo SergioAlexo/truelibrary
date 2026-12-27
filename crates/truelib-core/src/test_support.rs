@@ -236,9 +236,21 @@ fn grid_diff(support: GridSupport, a: Option<&BeatGrid>, b: Option<&BeatGrid>) -
             && approx_eq(x.bpm, y.bpm, BPM_TOLERANCE)
             && x.beat_in_bar == y.beat_in_bar
     };
+    // A constant grid is the same grid when it is anchored on the bar before or after (a
+    // format may not store an anchor before the start of the file).
+    let constant_eq = |x: &truelib_model::GridMarker, y: &truelib_model::GridMarker| {
+        let bar = 4.0 * x.beat_len();
+        [-bar, 0.0, bar].iter().any(|shift| {
+            let moved = truelib_model::GridMarker {
+                pos: truelib_model::Ms(x.pos.0 + shift),
+                ..*x
+            };
+            markers_eq(&moved, y)
+        })
+    };
     match support {
         GridSupport::Constant => match (ga.markers.first(), gb.markers.first()) {
-            (Some(x), Some(y)) if markers_eq(x, y) => None,
+            (Some(x), Some(y)) if constant_eq(x, y) => None,
             (x, y) => Some(format!("first marker: expected {x:?}, got {y:?}")),
         },
         _ => {

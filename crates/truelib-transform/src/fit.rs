@@ -33,6 +33,22 @@ pub fn fit(lib: &Library, caps: &Capabilities, policy: &FitPolicy) -> (Library, 
     (out, sink.finish())
 }
 
+/// Only the cue rules of [`fit`]. For a source that is about to be merged into an existing
+/// library, so that its memory cues get hot cue slots (`promote-memory-cues`) and the
+/// library's own cues do not.
+pub fn fit_cues_only(
+    lib: &Library,
+    caps: &Capabilities,
+    policy: &FitPolicy,
+) -> (Library, Vec<Loss>) {
+    let mut sink = Sink::default();
+    let mut out = lib.clone();
+    for t in &mut out.tracks {
+        fit_cues(t, caps, policy, &mut sink);
+    }
+    (out, sink.finish())
+}
+
 fn fit_track(t: &mut Track, caps: &Capabilities, policy: &FitPolicy, sink: &mut Sink) {
     if !caps.rating && t.rating.take().is_some() {
         sink.field("rating", 1, "format stores no ratings");
