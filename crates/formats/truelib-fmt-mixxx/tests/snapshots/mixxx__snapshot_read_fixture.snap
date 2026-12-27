@@ -45,7 +45,7 @@ expression: lib
       },
       "rating": 4,
       "play_count": 12,
-      "date_added": "2023-11-14T22:13:20Z",
+      "date_added": "2023-11-14T22:13:20.123Z",
       "last_played": "2024-01-02T03:04:05Z",
       "color": {
         "rgb": "#FF0000",
@@ -67,7 +67,7 @@ expression: lib
           "end": null,
           "slot": null,
           "name": null,
-          "color": "#FF0000",
+          "color": "#FF8000",
           "active_loop": false,
           "locked": false
         },
@@ -83,7 +83,7 @@ expression: lib
         },
         {
           "kind": "Cue",
-          "start": 10000.0,
+          "start": 10000.005153061224,
           "end": null,
           "slot": 3,
           "name": null,
@@ -93,8 +93,8 @@ expression: lib
         },
         {
           "kind": "Loop",
-          "start": 20000.0,
-          "end": 24000.0,
+          "start": 20000.00850340136,
+          "end": 24000.0141723356,
           "slot": 5,
           "name": "Loop A",
           "color": "#0000FF",
@@ -110,26 +110,6 @@ expression: lib
           "color": "#FF0000",
           "active_loop": false,
           "locked": false
-        },
-        {
-          "kind": "Intro",
-          "start": 0.0,
-          "end": 10000.0,
-          "slot": null,
-          "name": null,
-          "color": "#FF0000",
-          "active_loop": false,
-          "locked": false
-        },
-        {
-          "kind": "Outro",
-          "start": 200000.0,
-          "end": 210000.0,
-          "slot": null,
-          "name": null,
-          "color": "#FF0000",
-          "active_loop": false,
-          "locked": false
         }
       ],
       "source_ids": {
@@ -139,6 +119,22 @@ expression: lib
         "mixxx.bpm_lock": 0,
         "mixxx.raw_cues": [
           {
+            "color": 16744448,
+            "hotcue": -1,
+            "label": null,
+            "length": 0.0,
+            "position": 88200.0,
+            "type": 6
+          },
+          {
+            "color": 16744448,
+            "hotcue": -1,
+            "label": null,
+            "length": 18522000.0,
+            "position": -1.0,
+            "type": 7
+          },
+          {
             "color": 4294901760,
             "hotcue": -1,
             "label": "beat marker",
@@ -147,11 +143,11 @@ expression: lib
             "type": 3
           },
           {
-            "color": 4294901760,
+            "color": 16744448,
             "hotcue": -1,
-            "label": "n60db",
-            "length": 0.0,
-            "position": 99.0,
+            "label": null,
+            "length": 18433800.0,
+            "position": 88200.0,
             "type": 8
           }
         ],
@@ -216,6 +212,26 @@ expression: lib
           "slot": 1,
           "name": "Tokyo",
           "color": "#003039",
+          "active_loop": false,
+          "locked": false
+        },
+        {
+          "kind": "Intro",
+          "start": 1000.0,
+          "end": 1100.0,
+          "slot": null,
+          "name": null,
+          "color": "#FF8000",
+          "active_loop": false,
+          "locked": false
+        },
+        {
+          "kind": "Outro",
+          "start": 10000.0,
+          "end": 11000.0,
+          "slot": null,
+          "name": null,
+          "color": "#FF8000",
           "active_loop": false,
           "locked": false
         }
@@ -363,7 +379,7 @@ expression: lib
   "extras": {
     "mixxx.db_version": 40,
     "mixxx.read_warnings": [
-      "track /music/Artist - One.mp3: 2 cue row(s) of unmapped type kept in extras",
+      "track /music/Artist - One.mp3: 4 cue row(s) of unmapped type kept in extras",
       "track /music/unrelated.wav: 1 cue row(s) of unmapped type kept in extras"
     ]
   }

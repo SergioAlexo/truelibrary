@@ -1,9 +1,10 @@
 # Mixxx
 
 Format ID `mixxx`. Crate `truelib-fmt-mixxx` (task T13). Confidence tags: **[M]** from the
-task brief / public documentation, **[L]** hypothesis that must be checked against a real
-`mixxxdb.sqlite` (HUMAN H2/H4). **No real Mixxx database was available**: every test uses a
-synthetic database built in `tests/common/mod.rs`, so the tests prove self-consistency only.
+task brief / public documentation, **[R]** seen in a real `mixxxdb.sqlite` (schema version 40,
+Windows, 4,913 tracks, checked 2026-12-26), **[L]** hypothesis still to be checked. The automated
+tests use a synthetic database (`tests/common/mod.rs`) modelled on the real one. Upsert and
+Replace were run on copies of the real database; **no result has been opened in Mixxx itself**.
 
 ## Storage location per OS
 
@@ -21,14 +22,21 @@ Mixxx runs; the reader copies all three to a temp directory and reads the copy.
 SQLite. Tables used (names as documented; the crate discovers the real columns with
 `PRAGMA table_info` and only reads/writes columns that exist):
 
-* `settings (name, value, ...)`: `mixxx.db.version` is the schema version.
+* `settings (name, value, ...)`: `mixxx.schema.version` is the schema version [R]; next to it
+  `mixxx.schema.min_compatible_version` (3) and `mixxx.schema.last_used_version` (40).
 * `track_locations`: `id, location, filename, directory, filesize, fs_deleted, needs_verification`.
 * `library`: one row per track (see mapping), `location` is a foreign key to `track_locations.id`,
   `mixxx_deleted = 1` marks removed tracks.
-* `cues`: `id, track_id, type, position, length, hotcue, label, color, source`.
+* `cues`: `id, track_id, type, position, length, hotcue, label, color`; version 40 has no
+  `source` column [R] (written only if present).
 * `Playlists (id, name, position, hidden, ...)`, `PlaylistTracks (playlist_id, track_id, position, ...)`.
   `hidden`: 0 normal, 1 Auto DJ, 2 history/set log [M].
 * `crates (id, name, ...)`, `crate_tracks (crate_id, track_id)`: unordered.
+
+Real databases declare foreign keys that cannot hold [R]: `cues`, `PlaylistTracks` and
+`crate_tracks` point at a table `library_old` that no longer exists, and `library.location` (an
+id) at `track_locations.location` (a path). The writer therefore turns `foreign_keys` off; our
+SQLite build has it on by default and every write would fail.
 
 **The `Create` DDL is deliberately minimal** (T28b clean-room hardening): it declares only the
 tables and columns this crate reads or writes (names are facts), with plain `TEXT`/`INTEGER`/
@@ -38,10 +46,10 @@ database is **not verifiable from the public documentation we consulted**, so it
 for H2 (item 3 below). Do not rely on a `Create`-d file opening in Mixxx; let Mixxx create the
 database and use Upsert.
 
-Schema versions: reading is best effort. Upsert/Replace writes require `mixxx.db.version` in
-`30..=45` ([L]: the range is a guess, tighten it with real databases) and fail with
+Schema versions: reading is best effort. Upsert/Replace writes require `mixxx.schema.version`
+in `30..=45` (40 is [R], the rest of the range is a guess) and fail with
 `UnsupportedVersion` otherwise (the database is left byte-identical). `Create` writes our own
-DDL stamped version 40 ([L]). A Create-d database is **not verified against real Mixxx**
+DDL stamped version 40, with the two companion settings. A Create-d database is **not verified against real Mixxx**
 (Mixxx may try to migrate or validate it). Recommended workflow: let Mixxx create the
 database, close Mixxx, then Upsert.
 
@@ -57,10 +65,10 @@ database, close Mixxx, then Upsert.
 | `track_locations.filesize` | `file.size` | |
 | `track_locations.location` | `location.path` | `/` separators, via `truelib_paths::mixxx` |
 | `library.bpm` | `bpm` | 0 = unknown; then the grid BPM is used |
-| `library.key` (text), `key_id` (1..12 major C..B, 13..24 minor) | `key` | text parsed first; written as sharps + id [L] |
+| `library.key` (text), `key_id` (1..12 major C..B, 13..24 minor) | `key` | text parsed first; written in Mixxx's own spelling (`Dbm`, `F#m`, `Abm`) + id + `keys` blob [R] |
 | `rating` 0-5 | `rating` | |
 | `timesplayed` | `play_count` | |
-| `datetime_added`, `last_played_at` | `date_added`, `last_played` | ISO text, taken as UTC |
+| `datetime_added`, `last_played_at` | `date_added`, `last_played` | UTC. `datetime_added` is `2025-12-24T17:53:57.648Z`, `last_played_at` is `2026-09-27 22:32:41` [R] |
 | `color` (int 0xRRGGBB, NULL = none) | `color.rgb` | |
 | `beats` + `beats_version` | `grid` | see below |
 | `replaygain`, `bpm_lock`, `url` | `extras["mixxx.<name>"]` | written back on Create only |
@@ -83,11 +91,12 @@ has 36 hot cue slots [M]. Hot loops use the same index space as hot cues (`share
 | type 1, hotcue n | `Cue` hot slot n |
 | type 2 | `Cue` memory cue (Mixxx has exactly one main cue) |
 | type 4, `length` > 0 | `Loop` (`end = start + length`), hot if `hotcue >= 0` else memory loop |
-| type 6 / 7, `length` > 0 | `Intro` / `Outro` with end |
+| type 6 / 7, `position` >= 0 and `length` > 0 | `Intro` / `Outro` with end |
+| type 6 with `length` 0 (start only), type 7 with `position` -1 (end only, `length` = end position) | kept in `extras["mixxx.raw_cues"]`; this is how every automatic intro/outro is stored [R] |
 | `label`, `color` | `name`, `color` (RGB int; alpha bits ignored) |
 
-Capabilities: 36 hot cues, memory cues `Max(1)` (counted together with memory loops by
-truelib-transform), cue kinds Cue and Loop, names, RGB colours. Intro/Outro are read and
+Capabilities: 36 hot cues, memory cues `Max(1)` (the main cue; saved loops do not
+count), cue kinds Cue and Loop, names, RGB colours. Intro/Outro are read and
 written when present (no hot slot) but are not claimed in the capabilities, so the fitter
 turns them into memory cues for other targets. The writer keeps one main cue (extras are
 reported as `MemoryCueDropped`), one intro, one outro, and rejects slots >= 36 or duplicate
@@ -96,7 +105,8 @@ slots with losses. Positions of kinds Mixxx cannot store (Load, Fade, Jump) are 
 
 ### Beat grid
 
-`library.beats` is a protobuf blob, `beats_version` says which message [M]:
+`library.beats` is a protobuf blob, `beats_version` says which message. `BeatGrid-2.0` is [R]
+(all 120 grids seen decode, and their BPM equals `library.bpm`), `BeatMap-1.0` is [L] (none seen):
 
 * `BeatGrid-2.0`: BPM + first beat. Mapped to a constant grid, `beat_in_bar = 1`.
 * `BeatMap-1.0`: list of beat positions. Mapped with `BeatGrid::from_beats` (variable grid).
@@ -109,12 +119,19 @@ Garbage or unknown versions never fail a read; the blob goes to extras.
 The writer always emits `BeatGrid-2.0` (grid support is `Constant`; a variable grid is
 reduced to its first marker by truelib-transform, or by the writer with a `GridSimplified`
 loss). Mixxx knows no bars: `beat_in_bar != 1` is lost (reported). A BeatMap track whose grid
-is rewritten becomes BeatGrid-2.0. The `keys` blob is never written; Mixxx will re-analyse.
+is rewritten becomes BeatGrid-2.0. A stored grid that already says the same (to one frame) is
+left alone, including its `beats_sub_version`.
+
+### Key blob
+
+`library.keys` with `keys_version = KeyMap-1.0` [R]: `{ 1: key id, 2: key text, 3 (repeated): key
+change, 4: source }`; source is 0 for Mixxx's own analysis, 1 for nearly all other keys. When the
+key changes, the writer replaces the blob together with `key` and `key_id`, with source 1.
 
 ## Units/timing
 
 Cue `position`/`length` are **samples counting both channels**: `ms = samples / 2 / samplerate
-* 1000` [M]. The writer rounds to whole frames (always even sample counts). The sample rate
+* 1000` [M]. Real positions can be fractional [R]. The writer rounds to whole frames (always even sample counts). The sample rate
 is taken from `library.samplerate`, else the audio probe, else 44100 Hz (guess, reported as a
 loss on write).
 
@@ -128,11 +145,14 @@ by T26"). If the audio file does not exist, positions are used as stored.
 * `Create`: fresh database from our DDL in a sibling temp file, one transaction, then an atomic
   rename over the target (stale `-wal`/`-shm` removed). `dry_run` builds it in a temp dir.
 * `Upsert`: one `BEGIN IMMEDIATE` transaction (`with_sqlite_tx`). Tracks are matched by
-  `track_locations.location` (case-insensitive for Windows paths), updated column by column
-  (only fields the model has; unknown columns, `keys`, `x_` columns, unmapped cue types, hidden
+  `track_locations.location` (case-insensitive for Windows paths, and regardless of composed or
+  decomposed Unicode: real libraries hold both), updated column by column
+  (only values that differ, so a second run leaves the file byte-identical; only fields the model has; unknown columns, `x_` columns, unmapped cue types, hidden
   playlists and unrelated tracks/playlists are untouched). Cues follow `CuePolicy`
-  (Overwrite replaces only mapped cue types and skips the rewrite if nothing changed). Playlists
-  and crates are matched by name and their entries replaced; new ones appended. `dry_run`
+  (Overwrite replaces only rows of mapped cue types that differ; start-only intros and end-only
+  outros stay unless the source has its own). Playlists and crates are matched by name and their
+  entries replaced if they differ, keeping `pl_datetime_added` and the entries of hidden tracks;
+  new ones appended. `dry_run`
   works on a temp copy.
 * `Replace`: as Upsert, plus tracks not in the source get `mixxx_deleted = 1` (soft delete, Mixxx
   purges later) and visible playlists/crates not in the source are deleted. Hidden playlists
@@ -144,20 +164,22 @@ by T26"). If the audio file does not exist, positions are used as stored.
 ## Quirks
 
 * The app must be closed (`requires_app_closed`); process names `mixxx.exe`, `Mixxx`, `mixxx`.
-* New cues are written with `source = 2` [L]. A `NOT NULL` `cues.color` column gets red
-  (0xFF0000) for cues without colour, which reads back as red.
+* A `NOT NULL` `cues.color` column gets orange (0xFF8000, what Mixxx gives its own main cue
+  [R]) for cues without colour, which reads back as orange.
+* New tracks get a composed (NFC) path. If the file name on disk is decomposed, Mixxx will not
+  find the file; the path type does not keep the original spelling. Existing tracks are fine.
 * `header_parsed` is 1 only for tracks inserted with a known sample rate and duration; Mixxx
   re-reads tags of tracks with `header_parsed = 0`.
 * The same track listed twice in a playlist is kept; in a crate it is stored once.
 
-## Unknowns (need a real database)
+## Unknowns
 
-1. Exact protobuf field layouts of `beats` (this is the biggest risk for the writer).
-2. `cues.source` values and the `cues.color` default; whether alpha bits are used.
+1. The `BeatMap-1.0` layout.
+2. What Mixxx does when `library.bpm` changes but the stored grid does not (source without grid).
 3. Schema version range and whether Mixxx accepts a database created from our minimal DDL (and
    whether it adds the columns we omit on migration; not verifiable from the docs).
-4. `datetime_added` time zone (assumed UTC) and `key` text notation per user setting.
-5. Intro/outro representation (single row with `length` assumed).
+4. `key` text notation per user setting.
+5. Whether Mixxx accepts the written files at all (none opened in the app yet).
 6. Whether the MP3 timing frame needs an offset (T26).
 
 ## Sources consulted
@@ -166,4 +188,5 @@ Clean room: Mixxx is GPL-2+; **no Mixxx source code, SQL migration files or `.pr
 were read or translated.** Facts came from the T13 task brief (itself written from public
 community documentation), the Mixxx manual (settings directory / library chapters) and the
 protobuf public encoding specification. Table and column names are public facts; the DDL and
-all code are original. Real-database verification is pending (HUMAN H2/H4).
+all code are original. Facts marked [R] were
+read from a copy of a real database; checking in the app is pending (HUMAN H2/H4).

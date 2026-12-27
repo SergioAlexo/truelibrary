@@ -162,6 +162,39 @@ fn memory_cue_limit_keeps_earliest() {
     assert!(losses[0].detail.contains("3.000 s"));
 }
 
+#[test]
+fn memory_loops_do_not_count_as_memory_cues() {
+    let memory_loop = |ms: f64| {
+        let mut c = hot_loop(0, ms);
+        c.slot = None;
+        c
+    };
+    let lib = lib_with(vec![
+        memory_loop(500.0),
+        Cue::new(CueKind::Cue, Ms(1000.0)),
+        memory_loop(2000.0),
+        Cue::new(CueKind::Cue, Ms(3000.0)),
+    ]);
+    let starts =
+        |lib: &Library| -> Vec<f64> { lib.tracks[0].cues.iter().map(|c| c.start.0).collect() };
+    let caps = Capabilities {
+        memory_cues: Limit::Max(1),
+        ..rich()
+    };
+    let (out, losses) = run(&lib, &caps, &FitPolicy::default());
+    assert_eq!(starts(&out), [500.0, 1000.0, 2000.0]);
+    assert_eq!(kinds(&losses), vec![LossKind::MemoryCueDropped]);
+    assert!(satisfies(&out, &caps));
+
+    // No memory entries at all: the loops go too.
+    let none = Capabilities {
+        memory_cues: Limit::None,
+        ..rich()
+    };
+    let (out, _) = run(&lib, &none, &FitPolicy::default());
+    assert!(out.tracks[0].cues.is_empty());
+}
+
 // Rule 3: loops.
 #[test]
 fn loops_become_cues_without_loop_support() {

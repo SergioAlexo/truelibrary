@@ -2,15 +2,18 @@
 //!
 //! Clean-room: this is a generic protobuf wire-format decoder (public protobuf encoding
 //! documentation) plus the message layouts described in `docs/formats/mixxx.md`. No `.proto`
-//! files or Mixxx code were used. The layouts are a hypothesis until checked against a real
-//! database (HUMAN H2/H4); the decoder is deliberately tolerant about number encodings.
+//! files or Mixxx code were used. BeatGrid and KeyMap were checked against a real version 40
+//! database; BeatMap is still a hypothesis (none was present). The decoder is deliberately
+//! tolerant about number encodings.
 //!
-//! Hypothesised layouts (all fields optional):
+//! Layouts (all fields optional):
 //!
 //! ```text
 //! BeatGrid  (beats_version "BeatGrid-2.0"): 1: Bpm { 1: double bpm }
 //!                                           2: FramePos { 1: int32 frame }
 //! BeatMap   (beats_version "BeatMap-1.0"):  1 (repeated): Beat { 1: uint32 frame }
+//! KeyMap    (keys_version "KeyMap-1.0"):    1: key id, 2: key text,
+//!                                           3 (repeated): key change, 4: source
 //! ```
 
 /// One field of a protobuf message.
@@ -137,6 +140,26 @@ pub(crate) fn encode_beatgrid(bpm: f64, first_beat_frame: i64) -> Vec<u8> {
     out
 }
 
+/// `KeyMap-1.0` blob holding one key for the whole track. Source 1 is what real databases
+/// hold for keys that did not come from Mixxx's own analysis (those have 0).
+pub(crate) fn encode_keymap(key_id: i64, text: &str) -> Vec<u8> {
+    let mut out = vec![0x08]; // field 1, varint
+    put_varint(&mut out, key_id as u64);
+    out.push(0x12); // field 2, bytes
+    put_varint(&mut out, text.len() as u64);
+    out.extend(text.as_bytes());
+    out.extend([0x20, 0x01]); // field 4, varint 1
+    out
+}
+
+/// Key id of a `KeyMap-1.0` blob.
+pub(crate) fn decode_keymap_id(blob: &[u8]) -> Option<i64> {
+    match first(&parse(blob)?, 1)? {
+        Field::Varint(v) => i64::try_from(*v).ok(),
+        _ => None,
+    }
+}
+
 /// Beat positions (frames) of a `BeatMap-1.0` blob.
 pub(crate) fn decode_beatmap(blob: &[u8]) -> Option<Vec<f64>> {
     let top = parse(blob)?;
@@ -196,6 +219,21 @@ mod tests {
             blob.extend(inner);
         }
         assert_eq!(decode_beatmap(&blob), Some(vec![100.0, 22_150.0, 44_200.0]));
+    }
+
+    #[test]
+    fn real_blobs() {
+        // Layouts as stored by Mixxx (schema version 40).
+        assert_eq!(
+            encode_keymap(14, "Dbm"),
+            [0x08, 0x0E, 0x12, 0x03, 0x44, 0x62, 0x6D, 0x20, 0x01]
+        );
+        assert_eq!(decode_keymap_id(&encode_keymap(14, "Dbm")), Some(14));
+        assert_eq!(decode_keymap_id(&[]), None);
+        let grid = [
+            0x0A, 0x09, 0x09, 0, 0, 0, 0, 0, 0xC0, 0x55, 0x40, 0x12, 0x03, 0x08, 0xD8, 0x08,
+        ];
+        assert_eq!(encode_beatgrid(87.0, 1112), grid);
     }
 
     #[test]

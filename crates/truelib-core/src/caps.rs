@@ -16,7 +16,8 @@ pub struct Capabilities {
     pub write: bool,
     /// Maximum hot cue slots (0 = no hot cues).
     pub hot_cues: u8,
-    /// How many memory (non-hot) cues a track can have.
+    /// How many memory (non-hot) cues a track can have. Memory loops do not count, except
+    /// that `Limit::None` means no memory entries of any kind.
     pub memory_cues: Limit,
     /// Loop support.
     pub loops: LoopSupport,

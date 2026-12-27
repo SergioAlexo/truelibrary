@@ -228,9 +228,11 @@ pub(crate) fn fit_cues(t: &mut Track, caps: &Capabilities, policy: &FitPolicy, s
         }
     }
 
-    // 5. Memory limit: keep the earliest N memory entries (cues and loops together).
+    // 5. Memory limit: keep the earliest N memory cues. Loops do not count against a number,
+    // but a format without any memory entries has no place for them either.
     let mut memory: Vec<usize> = (0..cues.len())
         .filter(|&i| !drop[i] && cues[i].slot.is_none())
+        .filter(|&i| caps.memory_cues == Limit::None || !cues[i].is_loop())
         .collect();
     let keep = match caps.memory_cues {
         Limit::None => 0,

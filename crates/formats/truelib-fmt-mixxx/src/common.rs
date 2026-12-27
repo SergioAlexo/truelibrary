@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use chrono::{DateTime, NaiveDateTime, Utc};
 use truelib_core::TimingFrame;
-use truelib_model::{FormatId, Ms};
+use truelib_model::{FormatId, Key, Ms};
 use truelib_timing::{
     from_canonical, to_canonical, AudioProbe, ProbeCache, TimingTable, TimingWarning,
 };
@@ -88,8 +88,33 @@ pub(crate) fn parse_datetime(s: &str) -> Option<DateTime<Utc>> {
         .map(|n| n.and_utc())
 }
 
+/// `library.last_played_at`, `Playlists.date_*` and `PlaylistTracks.pl_datetime_added` style.
 pub(crate) fn format_datetime(d: DateTime<Utc>) -> String {
     d.format("%Y-%m-%d %H:%M:%S").to_string()
+}
+
+/// `library.datetime_added` style (`2025-12-24T17:53:57.648Z`).
+pub(crate) fn format_datetime_added(d: DateTime<Utc>) -> String {
+    d.format("%Y-%m-%dT%H:%M:%S%.3fZ").to_string()
+}
+
+/// Key text as Mixxx itself stores it, by `key_id - 1`: flats, except F sharp.
+const KEY_TEXT: [&str; 12] = [
+    "C", "Db", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B",
+];
+
+/// `library.key_id`: 1..=12 are C..B major, 13..=24 C..B minor.
+pub(crate) fn key_id(k: Key) -> i64 {
+    i64::from(k.tonic % 12) + 1 + if k.minor { 12 } else { 0 }
+}
+
+/// `library.key` text for `k`.
+pub(crate) fn key_text(k: Key) -> String {
+    format!(
+        "{}{}",
+        KEY_TEXT[usize::from(k.tonic % 12)],
+        if k.minor { "m" } else { "" }
+    )
 }
 
 /// Leading ASCII digits of `s` as a number (`"3/12"` -> 3, `"2020-05"` with `max_len` 4 -> 2020).

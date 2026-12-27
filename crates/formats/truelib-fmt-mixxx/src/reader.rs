@@ -58,7 +58,7 @@ pub(crate) fn read(loc: &Location, opts: &ReadOptions) -> Result<Library, Trueli
     }
     let version = schema::db_version(&conn)?;
     if version.is_none() {
-        warnings.push("settings table has no mixxx.db.version".into());
+        warnings.push("settings table has no mixxx.schema.version".into());
     }
 
     let locations: HashMap<i64, Row> = query_rows(&conn, "SELECT * FROM track_locations", [])?
@@ -179,13 +179,7 @@ fn build_track(row: &Row, loc_row: Option<&Row>, loc_str: &str, path: &Path) -> 
         .and_then(|n| u32::try_from(n).ok());
 
     t.bpm = real(row, "bpm").filter(|b| *b > 0.0);
-    t.key = txt(row, "key")
-        .and_then(|s| Key::parse(&s).ok())
-        .or_else(|| {
-            let id = int(row, "key_id")?;
-            let i = u8::try_from(id.checked_sub(1)?).ok().filter(|i| *i < 24)?;
-            Key::new(i % 12, i >= 12)
-        });
+    t.key = row_key(row);
     t.rating = int(row, "rating").map(|r| r.clamp(0, 5) as u8);
     t.play_count = int(row, "timesplayed").and_then(|n| u32::try_from(n.max(0)).ok());
     t.date_added = txt(row, "datetime_added").and_then(|s| parse_datetime(&s));
@@ -234,34 +228,45 @@ fn build_track(row: &Row, loc_row: Option<&Row>, loc_str: &str, path: &Path) -> 
     t
 }
 
+/// The key of a `library` row: the text if it parses, else `key_id`.
+pub(crate) fn row_key(row: &Row) -> Option<Key> {
+    txt(row, "key")
+        .and_then(|s| Key::parse(&s).ok())
+        .or_else(|| {
+            let id = int(row, "key_id")?;
+            let i = u8::try_from(id.checked_sub(1)?).ok().filter(|i| *i < 24)?;
+            Key::new(i % 12, i >= 12)
+        })
+}
+
+/// Decodes the beat blob of a `library` row; `None` if there is none or it is not understood.
+pub(crate) fn row_grid(row: &Row, timing: &Timing, sr: f64) -> Option<BeatGrid> {
+    let data = blob(row, "beats").filter(|b| !b.is_empty())?;
+    let frame_ms = |frames: f64| timing.to_canonical(samples_to_ms(frames * 2.0, sr));
+    match txt(row, "beats_version")?.as_str() {
+        "BeatGrid-2.0" => proto::decode_beatgrid(&data).map(|g| BeatGrid {
+            markers: vec![GridMarker::new(frame_ms(g.first_beat_frame), g.bpm, 1)],
+        }),
+        "BeatMap-1.0" => {
+            let beats: Vec<Ms> = proto::decode_beatmap(&data)?
+                .into_iter()
+                .map(frame_ms)
+                .collect();
+            BeatGrid::from_beats(&beats)
+        }
+        _ => None,
+    }
+}
+
 fn apply_grid(t: &mut Track, row: &Row, timing: &Timing, sr: f64) {
     let version = txt(row, "beats_version");
     let data = blob(row, "beats").filter(|b| !b.is_empty());
     let (Some(version), Some(data)) = (version, data) else {
         return;
     };
-    let frame_ms = |frames: f64| timing.to_canonical(samples_to_ms(frames * 2.0, sr));
-    match version.as_str() {
-        "BeatGrid-2.0" => {
-            if let Some(g) = proto::decode_beatgrid(&data) {
-                t.grid = Some(BeatGrid {
-                    markers: vec![GridMarker::new(frame_ms(g.first_beat_frame), g.bpm, 1)],
-                });
-                return;
-            }
-        }
-        "BeatMap-1.0" => {
-            let beats: Vec<Ms> = proto::decode_beatmap(&data)
-                .unwrap_or_default()
-                .into_iter()
-                .map(frame_ms)
-                .collect();
-            if let Some(g) = BeatGrid::from_beats(&beats) {
-                t.grid = Some(g);
-                return;
-            }
-        }
-        _ => {}
+    if let Some(g) = row_grid(row, timing, sr) {
+        t.grid = Some(g);
+        return;
     }
     // Unknown or undecodable: keep it for a same-format write.
     t.extras
@@ -314,9 +319,10 @@ fn apply_cues(t: &mut Track, rows: &[Row], timing: &Timing, sr: f64, warnings: &
                 }
                 cue.end.is_some_and(|e| e.0 > cue.start.0)
             }
-            // Unset markers (position -1) carry no information.
+            // Unset markers (position -1, no length) carry no information. An outro with
+            // position -1 and a length is an end-only marker: kept in the extras below.
             cue_type::HOT_CUE | cue_type::MAIN_CUE | cue_type::INTRO | cue_type::OUTRO
-                if pos < 0.0 =>
+                if pos < 0.0 && len <= 0.0 =>
             {
                 continue;
             }

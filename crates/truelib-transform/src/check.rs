@@ -1,7 +1,7 @@
 //! [`satisfies`] / [`violations`]: does a library fit a capability set?
 
 use std::collections::BTreeSet;
-use truelib_core::{Capabilities, ColorSupport, CueKindTag, GridSupport, LoopSupport};
+use truelib_core::{Capabilities, ColorSupport, CueKindTag, GridSupport, Limit, LoopSupport};
 use truelib_model::{Library, Node, Rgb, Track};
 
 use crate::cues::{duration, loops_supported, slot_cap, slot_space};
@@ -17,7 +17,7 @@ pub fn satisfies(lib: &Library, caps: &Capabilities) -> bool {
 /// policy.
 ///
 /// Checked: cue presence and kinds, hot cue/loop slots (range and uniqueness per slot
-/// space), memory entry count (memory cues and memory loops together), cue names and
+/// space), memory cue count (memory loops count only if the format has no memory cues), cue names and
 /// their length in characters, cue and track colours (palette membership), grid marker
 /// count, rating, play count, folders, smart playlists, and that every cue position is
 /// finite and within `0..=duration` (when the duration is known and positive).
@@ -98,6 +98,8 @@ fn track_violations(t: &Track, caps: &Capabilities, out: &mut Vec<String>) {
             out.push(format!("{cue}: loops not supported"));
         }
         match c.slot {
+            // Loops do not count against a number of memory cues.
+            None if c.is_loop() && caps.memory_cues != Limit::None => {}
             None => memory += 1,
             Some(s) => {
                 if c.is_loop() && matches!(caps.loops, LoopSupport::MemoryOnly) {

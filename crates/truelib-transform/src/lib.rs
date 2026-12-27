@@ -19,8 +19,8 @@
 //! 5. Hot cues in slots the target does not have (or that collide) are demoted to memory
 //!    cues (`HotCueDemotedToMemory`) or dropped (`HotCueDropped`). `compact_slots` moves
 //!    A, C, E to A, B, C first.
-//! 6. Memory entries (memory cues and memory loops together) beyond the target's limit:
-//!    the earliest N are kept.
+//! 6. Memory cues beyond the target's limit: the earliest N are kept. Memory loops do not
+//!    count, but a target with no memory cues at all (`Limit::None`) drops them too.
 //! 7. Cue names are removed or truncated to `max_cue_name_len` characters (`NameTruncated`).
 //! 8. Colours are mapped to the nearest palette entry (`ColorApproximated` when the CIE76
 //!    ΔE exceeds the policy threshold) or removed.

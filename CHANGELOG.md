@@ -28,6 +28,14 @@ fixtures only; nothing has been verified against a real DJ app.
 
 ### Fixed
 
+- Mixxx: `upsert` and `replace` work on real libraries. They were refused (`unsupported version
+  unknown`) because the schema version was looked up under the wrong settings key, and would then
+  have failed on foreign keys real databases cannot satisfy.
+- Mixxx: a track keeps its main cue and all saved loops; they used to share one place, so any
+  write dropped all but the earliest.
+- Mixxx: writing keeps automatic intro/outro markers, key and grid details, playlist dates and
+  full release dates, no longer duplicates tracks with decomposed Unicode names, updates the
+  stored key everywhere, and changes nothing when run twice.
 - `engine` and `mixxx` `create` no longer silently replace an existing library.
 - VirtualDJ `replace` no longer follows directory symlinks out of `Folders/`.
 - Deeply nested XML no longer overflows the stack in the VirtualDJ and rekordbox XML readers.

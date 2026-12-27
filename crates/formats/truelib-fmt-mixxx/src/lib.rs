@@ -38,8 +38,7 @@ static CAPS: Capabilities = Capabilities {
     read: true,
     write: true,
     hot_cues: common::HOT_CUES,
-    // Mixxx has one "main cue" per track; the limit counts memory loops too (truelib-transform
-    // cannot express "one cue, any number of loops").
+    // The one "main cue" of a track; saved loops do not count.
     memory_cues: Limit::Max(1),
     loops: LoopSupport::HotAndMemory {
         max_hot: common::HOT_CUES,

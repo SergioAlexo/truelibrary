@@ -71,17 +71,19 @@ fn read_maps_fields() {
         "22050 frames @44.1k"
     );
 
-    // cues: main cue, 2 hot cues, hot loop, memory loop, intro, outro; types 3/8 in extras.
-    assert_eq!(t.cues.len(), 7);
+    // cues: main cue, 2 hot cues, hot loop, memory loop; types 3/8, the start-only intro and
+    // the end-only outro in extras.
+    assert_eq!(t.cues.len(), 5);
     let drop = t.cues.iter().find(|c| c.slot == Some(0)).expect("slot 0");
     assert_eq!(drop.name.as_deref(), Some("Drop"));
     assert!((drop.start.0 - 5000.0).abs() < 0.01, "441000 samples = 5 s");
     let hot_loop = t.cues.iter().find(|c| c.slot == Some(5)).expect("loop");
     assert!(hot_loop.is_loop());
     assert!((hot_loop.end.expect("end").0 - hot_loop.start.0 - 4000.0).abs() < 0.01);
-    assert!(t.cues.iter().any(|c| c.kind == CueKind::Intro));
-    assert!(t.cues.iter().any(|c| c.kind == CueKind::Outro));
-    assert_eq!(t.extras["mixxx.raw_cues"].as_array().map(Vec::len), Some(2));
+    assert_eq!(t.extras["mixxx.raw_cues"].as_array().map(Vec::len), Some(4));
+    let t2 = &lib.tracks[1];
+    assert!(t2.cues.iter().any(|c| c.kind == CueKind::Intro));
+    assert!(t2.cues.iter().any(|c| c.kind == CueKind::Outro));
 
     // BeatMap-1.0 -> grid of one segment at 120 BPM, first beat 100 ms.
     let g2 = lib.tracks[1].grid.as_ref().expect("beatmap grid");
@@ -177,6 +179,14 @@ fn empty_library_and_no_playlists() {
     let back = read(&out);
     assert!(back.tracks.is_empty() && back.playlists.is_empty());
     assert_eq!(back.extras["mixxx.db_version"], 40);
+    assert_eq!(
+        dump(&out, "SELECT name, value FROM settings ORDER BY name"),
+        [
+            "Text(\"mixxx.schema.last_used_version\")|Text(\"40\")|",
+            "Text(\"mixxx.schema.min_compatible_version\")|Text(\"3\")|",
+            "Text(\"mixxx.schema.version\")|Text(\"40\")|",
+        ]
+    );
     // Leaves no temp files behind.
     let names: Vec<_> = std::fs::read_dir(dir.path())
         .expect("ls")
@@ -282,7 +292,7 @@ fn upsert_preserves_unrelated_content() {
         "SELECT * FROM track_locations WHERE id IN (3,4) ORDER BY id",
         "SELECT * FROM library WHERE id IN (3,4) ORDER BY id",
         "SELECT * FROM cues WHERE track_id = 3 ORDER BY id",
-        "SELECT * FROM cues WHERE type IN (3,8) ORDER BY id",
+        "SELECT * FROM cues WHERE type IN (3,6,7,8) ORDER BY id",
         "SELECT id, x_custom, replaygain, keys, key_id, composer FROM library WHERE id IN (1,2) ORDER BY id",
         "SELECT * FROM crates WHERE id = 2",
     ];
@@ -306,12 +316,12 @@ fn upsert_preserves_unrelated_content() {
     assert_eq!(back.tracks.len(), 4);
     assert_eq!(back.tracks[0].tags.title.as_deref(), Some("Renamed"));
     assert_eq!(back.tracks[0].rating, Some(1));
-    assert_eq!(back.tracks[0].cues.len(), 6);
+    assert_eq!(back.tracks[0].cues.len(), 4);
     assert_eq!(
         back.tracks[0].extras["mixxx.raw_cues"]
             .as_array()
             .map(Vec::len),
-        Some(2)
+        Some(4)
     );
     assert!(back
         .playlists
@@ -320,6 +330,140 @@ fn upsert_preserves_unrelated_content() {
     // Unrelated visible playlists untouched (they were in the model, so rewritten equal).
     assert_eq!(back.playlists[0].name(), "Warmup");
     assert_eq!(back.playlists[0].track_ids().len(), 3);
+}
+
+/// Every table, row by row.
+fn dump_all(path: &std::path::Path) -> Vec<(String, Vec<String>)> {
+    let tables = dump(
+        path,
+        "SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name",
+    );
+    let name = |t: &String| t.replace("Text(\"", "").replace("\")|", "");
+    tables
+        .iter()
+        .map(name)
+        .map(|t| (t.clone(), dump(path, &format!("SELECT * FROM \"{t}\""))))
+        .collect()
+}
+
+#[test]
+fn writing_back_what_was_read_changes_nothing() {
+    for mode in [WriteMode::Upsert, WriteMode::Replace] {
+        let (_d, path) = fixture();
+        // A track without a tempo gets the one of its grid; not what this test is about.
+        rusqlite::Connection::open(&path)
+            .expect("open")
+            .execute("UPDATE library SET bpm = 120 WHERE id = 2", [])
+            .expect("update");
+        let before = dump_all(&path);
+        write(&read(&path), &path, mode);
+        assert_eq!(before, dump_all(&path), "{mode:?}");
+    }
+}
+
+#[test]
+fn fitting_keeps_main_cue_and_saved_loops() {
+    let (_d, path) = fixture();
+    let before = dump(&path, "SELECT * FROM cues WHERE track_id = 1 ORDER BY id");
+    write(&fitted(&read(&path)), &path, WriteMode::Upsert);
+    assert_eq!(
+        before,
+        dump(&path, "SELECT * FROM cues WHERE track_id = 1 ORDER BY id")
+    );
+}
+
+#[test]
+fn second_run_changes_nothing() {
+    let mut lib = Library::default();
+    let mut a = track("Artist - One");
+    a.key = Key::parse("D#m").ok();
+    a.tags.year = Some(2001);
+    a.file.duration_ms = Some(Ms(123_456.7));
+    a.grid = Some(BeatGrid::constant(Ms(123.456), 127.97, 1));
+    a.cues = vec![
+        Cue::new(CueKind::Cue, Ms(1234.567)),
+        Cue {
+            slot: Some(2),
+            ..Cue::new(CueKind::Cue, Ms(77.7))
+        },
+    ];
+    let a = lib.add_track(a);
+    let b = lib.add_track(track("brand-new"));
+    lib.playlists = vec![
+        Node::playlist("Warmup", vec![b, a, b]),
+        Node::playlist("New", vec![a]),
+    ];
+    for mode in [WriteMode::Upsert, WriteMode::Replace] {
+        let (_d, path) = fixture();
+        write(&lib, &path, mode);
+        let (once, bytes) = (dump_all(&path), std::fs::read(&path).expect("bytes"));
+        write(&lib, &path, mode);
+        assert_eq!(once, dump_all(&path), "{mode:?}");
+        assert_eq!(bytes, std::fs::read(&path).expect("bytes"), "{mode:?}");
+        assert_eq!(
+            dump(&path, "PRAGMA integrity_check"),
+            ["Text(\"ok\")|"],
+            "{mode:?}"
+        );
+    }
+}
+
+#[test]
+fn changed_playlist_keeps_dates_and_hidden_entries() {
+    let (_d, path) = fixture();
+    let mut lib = read(&path);
+    lib.playlists = vec![Node::playlist("Warmup", vec![TrackId(0), TrackId(1)])];
+    write(&lib, &path, WriteMode::Upsert);
+    // Track 4 is hidden in Mixxx: the reader never reported it, so it is not dropped.
+    assert_eq!(
+        dump(
+            &path,
+            "SELECT track_id, position, pl_datetime_added FROM PlaylistTracks \
+             WHERE playlist_id = 1 ORDER BY position"
+        ),
+        [
+            "Integer(1)|Integer(1)|Text(\"2020-01-01 00:00:02\")|",
+            "Integer(2)|Integer(2)|Text(\"2020-01-01 00:00:01\")|",
+            "Integer(4)|Integer(3)|Text(\"2020-01-01 00:00:04\")|",
+        ]
+    );
+}
+
+#[test]
+fn decomposed_path_matches_the_existing_track() {
+    let (_d, path) = fixture();
+    rusqlite::Connection::open(&path)
+        .expect("open")
+        .execute(
+            "UPDATE track_locations SET location = ?1 WHERE id = 3",
+            ["/music/Майлав.wav".replace('й', "и\u{306}")],
+        )
+        .expect("update");
+    let before = dump_all(&path);
+    let rep = write(&read(&path), &path, WriteMode::Upsert);
+    assert_eq!(rep.tracks_written, 3);
+    assert_eq!(read(&path).tracks.len(), 3);
+    let locations = |d: &[(String, Vec<String>)]| {
+        d.iter()
+            .find(|(t, _)| t == "track_locations")
+            .map(|(_, r)| r.clone())
+    };
+    assert_eq!(locations(&before), locations(&dump_all(&path)));
+}
+
+#[test]
+fn changed_key_updates_text_id_and_blob() {
+    let (_d, path) = fixture();
+    let mut lib = read(&path);
+    lib.tracks[0].key = Key::parse("G#m").ok();
+    write(&lib, &path, WriteMode::Upsert);
+    assert_eq!(
+        dump(
+            &path,
+            "SELECT key, key_id, hex(keys) FROM library WHERE id = 1"
+        ),
+        ["Text(\"Abm\")|Integer(21)|Text(\"0815120341626D2001\")|"]
+    );
 }
 
 #[test]
@@ -396,8 +540,8 @@ fn cue_policies() {
     assert!(fill.iter().any(|r| r.contains("new9")) && !fill.iter().any(|r| r.contains("new0")));
     let over = run(CuePolicy::Overwrite);
     assert!(over.iter().any(|r| r.contains("new0")) && over.iter().any(|r| r.contains("new9")));
-    // unmapped beat/N60dB rows survive Overwrite
-    assert_eq!(over.len(), 4, "{over:?}");
+    // beat, N60dB, start-only intro and end-only outro rows survive Overwrite
+    assert_eq!(over.len(), 6, "{over:?}");
 }
 
 #[test]
@@ -407,7 +551,7 @@ fn unsupported_versions_are_refused() {
         rusqlite::Connection::open(&path)
             .expect("open")
             .execute(
-                "UPDATE settings SET value = ?1 WHERE name = 'mixxx.db.version'",
+                "UPDATE settings SET value = ?1 WHERE name = 'mixxx.schema.version'",
                 [v],
             )
             .expect("update");
@@ -549,7 +693,11 @@ fn track_color_and_key_written() {
     write(&lib, &out, WriteMode::Create);
     assert_eq!(
         dump(&out, "SELECT key, key_id, color FROM library"),
-        ["Text(\"C#m\")|Integer(14)|Integer(660510)|"]
+        ["Text(\"Dbm\")|Integer(14)|Integer(660510)|"]
+    );
+    assert_eq!(
+        dump(&out, "SELECT keys_version, hex(keys) FROM library"),
+        ["Text(\"KeyMap-1.0\")|Text(\"080E120344626D2001\")|"]
     );
     let _ = FormatId::MIXXX;
 }

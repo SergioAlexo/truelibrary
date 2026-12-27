@@ -4,7 +4,9 @@
 
 use proptest::prelude::*;
 
-use crate::proto::{decode_beatgrid, decode_beatmap, encode_beatgrid, parse};
+use crate::proto::{
+    decode_beatgrid, decode_beatmap, decode_keymap_id, encode_beatgrid, encode_keymap, parse,
+};
 
 fn mutated(seeds: Vec<Vec<u8>>) -> impl Strategy<Value = Vec<u8>> {
     let n = seeds.len();
@@ -55,6 +57,7 @@ proptest! {
     fn beat_blobs_never_panic(bytes in mutated(vec![
         encode_beatgrid(120.0, 44_100),
         beatmap_seed(),
+        encode_keymap(14, "Dbm"),
         // Deeply "nested" length prefixes and an unterminated varint.
         vec![0x0a, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0x01],
         vec![0x80; 20],
@@ -62,5 +65,6 @@ proptest! {
         let _ = parse(&bytes);
         let _ = decode_beatgrid(&bytes);
         let _ = decode_beatmap(&bytes);
+        let _ = decode_keymap_id(&bytes);
     }
 }

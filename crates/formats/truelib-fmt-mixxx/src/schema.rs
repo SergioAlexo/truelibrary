@@ -12,12 +12,19 @@ use rusqlite::types::Value;
 use rusqlite::Connection;
 use truelib_core::TruelibError;
 
-/// Database versions (`settings.mixxx.db.version`) the writer accepts for upsert.
+/// Database versions (`settings.mixxx.schema.version`) the writer accepts for upsert.
 pub const SUPPORTED_DB_VERSIONS: std::ops::RangeInclusive<i64> = 30..=45;
 /// Version stamped on databases created by `WriteMode::Create`.
 pub const CREATE_DB_VERSION: i64 = 40;
 /// `settings` key holding the schema version.
-pub const VERSION_KEY: &str = "mixxx.db.version";
+pub const VERSION_KEY: &str = "mixxx.schema.version";
+/// `settings` rows stamped on databases created by `WriteMode::Create`, with the values a
+/// real version 40 database holds.
+pub(crate) const CREATE_SETTINGS: [(&str, i64); 3] = [
+    (VERSION_KEY, CREATE_DB_VERSION),
+    ("mixxx.schema.min_compatible_version", 3),
+    ("mixxx.schema.last_used_version", CREATE_DB_VERSION),
+];
 
 pub(crate) const DDL: &str = "
 CREATE TABLE settings (
@@ -68,7 +75,10 @@ CREATE TABLE library (
     mixxx_deleted INTEGER,
     beats_version TEXT,
     beats_sub_version TEXT,
-    beats BLOB
+    beats BLOB,
+    keys_version TEXT,
+    keys_sub_version TEXT,
+    keys BLOB
 );
 CREATE TABLE cues (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -182,7 +192,7 @@ pub(crate) fn blob(r: &Row, k: &str) -> Option<Vec<u8>> {
     }
 }
 
-/// Reads `settings.mixxx.db.version`; `Ok(None)` if there is no settings table or key.
+/// Reads `settings.mixxx.schema.version`; `Ok(None)` if there is no settings table or key.
 pub(crate) fn db_version(conn: &Connection) -> Result<Option<i64>, TruelibError> {
     if !table_exists(conn, "settings")? {
         return Ok(None);
