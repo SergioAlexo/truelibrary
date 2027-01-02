@@ -136,6 +136,9 @@ impl Capabilities {
             (GridSupport::VariableNoBars, _) | (_, GridSupport::VariableNoBars) => {
                 GridSupport::VariableNoBars
             }
+            (GridSupport::VariableFromDownbeat, _) | (_, GridSupport::VariableFromDownbeat) => {
+                GridSupport::VariableFromDownbeat
+            }
             _ => GridSupport::Variable,
         };
         Capabilities {
@@ -235,6 +238,9 @@ pub enum GridSupport {
     Constant,
     /// Every beat, so any tempo changes, but no bar positions.
     VariableNoBars,
+    /// Several markers with their own BPM, but no bar positions: bars are counted from the
+    /// first marker, which is always a downbeat.
+    VariableFromDownbeat,
     /// Several markers with their own BPM (variable tempo).
     Variable,
 }

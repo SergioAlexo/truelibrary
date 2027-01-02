@@ -339,6 +339,8 @@ fn encoders_produce_the_documented_bytes() {
     expected.extend(wrapped.join("\n").as_bytes());
     assert!(wrapped.len() > 1, "payload must be long enough to wrap");
     assert!(wrapped[..wrapped.len() - 1].iter().all(|l| l.len() == 72));
+    // Serato pads short tags to 470 bytes.
+    expected.resize(470, 0);
 
     let m = Markers2 {
         entries: vec![

@@ -146,6 +146,9 @@ pub enum Marker2Entry {
     },
 }
 
+/// Size of the smallest `Serato Markers2` body Serato writes.
+const MARKERS2_MIN_LEN: usize = 470;
+
 /// `Serato Markers2`.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Markers2 {
@@ -276,6 +279,10 @@ impl Markers2 {
         raw.push(0);
         let mut out = vec![1u8, 1];
         out.extend_from_slice(encode_serato_base64(&raw).as_bytes());
+        // Serato fills short tags up with NUL bytes (seen in files written by DJ Lite 5.2).
+        if out.len() < MARKERS2_MIN_LEN {
+            out.resize(MARKERS2_MIN_LEN, 0);
+        }
         out
     }
 }

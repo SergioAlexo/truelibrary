@@ -21,6 +21,9 @@ _Serato_/
   (Serato Autotags, Overview, Analysis, ... live in the audio files)
 ```
 
+### SQLite library (DJ Lite 5.2)
+DJ Lite 5.2 keeps its own library in `%LOCALAPPDATA%\Serato\Library` (`master.sqlite`, `root.sqlite`) and exports `_Serato_` from it. `root.sqlite` stores the MD5 of `database V2`, `neworder.pref` and every crate (`last_seen_dbv2_library`); when they differ at startup Serato imports `_Serato_` again. Writing the files described here is therefore enough. Seen on Windows with DJ Lite 5.2.0 (2027-01-01).
+
 ## File format
 
 ### TLV container (`database V2`, `.crate`, `.scrate`)
@@ -47,7 +50,7 @@ Text lines `[crate]Parent%%Child` (UTF-8, or UTF-16BE with BOM). Crates listed c
 | `Serato Markers_` | legacy, used only when Markers2 is absent: `02 05`, `u32` count, 22-byte entries (7-bit-per-byte positions and colours), 4-byte track colour. Decode only; layout is the least certain of all. |
 | `Serato Overview`, `Serato Analysis` | ignored (waveform / analysis version). |
 
-Base64 quirks handled by `decode_serato_base64`: ASCII whitespace/newlines and NUL padding are ignored, `=` padding is optional, and a length of 4n+1 characters (Serato cuts the final `A==`) is completed with `A`. Encoding writes unpadded base64 in 72-character lines, no NUL padding (unverified, see Unknowns).
+Base64 quirks handled by `decode_serato_base64`: ASCII whitespace/newlines and NUL padding are ignored, `=` padding is optional, and a length of 4n+1 characters (Serato cuts the final `A==`) is completed with `A`. Encoding writes unpadded base64 in 72-character lines, then NUL padding up to 470 bytes (as in files written by DJ Lite 5.2).
 
 Containers: MP3/AIFF/WAV use `GEOB` frames (description = tag name, MIME `application/octet-stream`); FLAC/Ogg Vorbis use Vorbis comments `SERATO_MARKERS_V2`, `SERATO_BEATGRID`, `SERATO_AUTOTAGS`, `SERATO_MARKERS` whose value is base64 of `mime\0 filename\0 description\0 payload` (`unwrap_container` / `wrap_container`); MP4/M4A use freeform atoms `----:com.serato.dj:markersv2|beatgrid|autotags|markers` with base64 (the wrapper is stripped if present). Files are read with `lofty` (read only).
 
@@ -67,7 +70,7 @@ An existing `database V2` whose `vrsn` is not `2.0/Serato Scratch LIVE Database`
 ### `database V2`
 * Tracks are matched by `pfil` (decoded against the drive root, case rules of `truelib_paths`). New entries get: `ttyp`, `pfil`, then (when the model has a value) `tsng tart talb tgen tlen tbit tsmp tbpm tkey tcom tgrp tlbl tcmp ttyr uadd ulbl`, then any raw fields from `extras["serato.otrk_unmapped"]`. Serato adds its own analysis fields when it first scans a file; the minimal set above is a hypothesis (no real entry was available).
 * **Existing entries**: only user-facing metadata is updated and only when it *differs* from what the entry already says (`tsng tart talb tgen tcom tlbl tgrp tcmp ttyr tbpm tkey ulbl`); a model field with no value never deletes a database field. File facts (`ttyp tlen tbit tsmp uadd`) are Serato's own and are never rewritten or added to an existing entry.
-* `tkey` is written in musical sharp notation (`C#m`), `tbpm` with 2 decimals, `tlen` as `mm:ss.cc`, `tbit` as `320.0kbps`, `tsmp` as `44.1k`, `ulbl` as `0xFFRRGGBB` (an existing entry keeps its own high byte).
+* `tkey` is written in musical sharp notation (`C#m`), `tbpm` with 2 decimals, `tlen` as `mm:ss.cc`, `tbit` as `320.0kbps`, `tsmp` as `44.1k`, `ulbl` as `0x00RRGGBB`, as DJ Lite 5.2 does (an existing entry keeps its own high byte).
 * Tracks on another drive go to `<drive root>/_Serato_` (created if missing, same `vrsn` header); paths are relative to *that* drive's root (`truelib_paths::serato`). A crate is written on every drive where it has tracks (the primary `_Serato_` always gets it, even if empty). `Serato::with_extra_drive(root, serato_dir)` overrides the folder for a drive root (tests, relocated libraries).
 * `WriteOptions::path_map` rewrites a track's path before the file is looked up and before the stored path is computed.
 
@@ -89,10 +92,11 @@ Only the items named above are replaced. **Everything else in the tag is carried
 `Serato Markers2` (merged into the existing one):
 * `CUE` / `LOOP` entries follow `CuePolicy`: **Overwrite** replaces all existing cue/loop entries with the library's hot cues and loops (if the library has none the existing ones stay, except in `Replace` mode); **FillEmpty** writes them only if the file has none; **Skip** never touches them. Cues are sorted by slot, then loops by slot; a cue without colour gets `DEFAULT_CUE_COLOR` (`#CC0000`, unverified), a loop `#27AAE1`. Serato cannot store a cue without a colour, so `Capabilities::default_cue_colors` says so and `fit` fills these colours in first (the loop colour is then snapped to the preset palette): a colourless cue from another app reads back with the default, which is what the chain tests compare against. An explicit `#CC0000` cue is read as `#CC0000`, not as colourless.
 * `COLOR` is replaced by the track colour when the model has one (appended if absent); `BPMLOCK` by `extras["serato.bpmlock"]` when present; every other entry (`FLIP`, unknown ones) stays where it is; unknown entries from `extras["serato.markers2_unknown"]` that the file lacks are appended.
-* Dropped with a loss: memory cues (`MemoryCueDropped`), hot cues / loops in slots ≥ 8 or duplicated slots (`HotCueDropped` / `LoopDropped`), loops without end or slot (`LoopDropped`), other cue kinds (`FieldUnsupported("cue kind ...")`), negative or huge positions (`PositionClamped`).
+* Memory cues and loops are given free slots by `fit` before they get here (`promote-memory-cues`).
+* Dropped with a loss: memory cues still without a slot (`MemoryCueDropped`), hot cues / loops in slots ≥ 8 or duplicated slots (`HotCueDropped` / `LoopDropped`), loops without end or slot (`LoopDropped`), other cue kinds (`FieldUnsupported("cue kind ...")`), negative or huge positions (`PositionClamped`).
 * Positions go through `truelib_timing::from_canonical` with the frame of `frame_for("serato", probe)`; if the file cannot be probed they are written as they are and a note says so.
 
-`Serato BeatGrid`: a single model marker (constant grid) = one terminal marker; a variable grid = non-terminal markers (position, whole beats to the next marker, `round((next - this) * bpm / 60)`) + the terminal marker (position, BPM). A segment shorter than one beat is dropped and a tempo that changes by more than 0.05 BPM because the beat count must be whole is reported, both as `GridSimplified`; Serato has no bar information so a first marker that is not a downbeat is reported too. The footer byte of an existing tag is kept. Nothing is written when the tag already holds the same grid.
+`Serato BeatGrid`: a single model marker (constant grid) = one terminal marker; a variable grid = non-terminal markers (position, whole beats to the next marker, `round((next - this) * bpm / 60)`) + the terminal marker (position, BPM). A segment shorter than one beat is dropped and a tempo that changes by more than 0.05 BPM because the beat count must be whole is reported, both as `GridSimplified`; Serato has no bar information so `fit` moves the start of the grid to the first downbeat (`GridSupport::VariableFromDownbeat`). The footer byte of an existing tag is kept. Nothing is written when the tag already holds the same grid.
 
 Standard tags (`TBPM`/`TKEY`, `BPM`/`INITIALKEY`, `tmpo`/`com.apple.iTunes:initialkey`) are written **only** with `WriteOptions::format_options["write_standard_tags"] = "true"` (default off).
 
@@ -160,13 +164,13 @@ Cue/loop colours are stored as plain RGB. The UI offers 18 preset colours (`CUE_
 
 ## Unknowns
 Everything not marked "verified" is from public write-ups; no real library was seen. T20 keeps the writer conservative around these: unknown existing bytes are preserved, only the documented layout is written, and uncertain choices are listed here.
-1. Exact `LOOP` and legacy `Markers_` entry layouts; Markers2 base64 line length / padding on *write* (this crate: unpadded, 72-char lines, no trailing NUL padding to a minimum size, which real Serato may do); the BeatGrid footer byte; the `ulbl` value range; `tadd` vs `uadd` semantics; `tlen` / `tbit` / `tsmp` text formats.
+1. Exact `LOOP` and legacy `Markers_` entry layouts; Markers2 base64 line length / padding on *write* (this crate: unpadded, 72-char lines, NUL padding to 470 bytes); the BeatGrid footer byte; the `ulbl` value range; `tadd` vs `uadd` semantics; `tlen` / `tbit` / `tsmp` text formats.
 2. Whether `COLOR` in Markers2 and `ulbl` use the same value; the stored↔displayed track colour table (identity hook in `palette.rs`); default hot-cue colour per slot (`#CC0000` used).
 3. `.scrate` rule encoding (needed to fill `RuleSet`, and to create smart crates).
 4. Hot cue count of current Serato DJ Pro (8 vs more) and whether memory cues exist in 3.x.
 5. Timing frame per codec (T26); the writer uses the same `frame_for("serato", ...)` as the reader.
 6. Serato writes extra GEOB frames (`Serato Overview`, `Serato Analysis`, `Serato Offsets_`); the writer carries them through unchanged (tested for every container), but whether Serato rebuilds them when `Markers2` / `BeatGrid` change underneath is unknown.
-7. Write-side layouts that were guessed: the minimal `otrk` field set for new tracks (real Serato writes more), the minimal `.crate` (`vrsn` + `osrt`, no `ovct`), the `neworder.pref` text format for a *new* file (`[begin record]` / `[crate]Name` / `[end record]`, UTF-8, LF; existing files keep their encoding and line endings), `tkey` notation (`C#m`), `ulbl` high byte (`FF`).
+7. Write-side layouts that were guessed: the minimal `otrk` field set for new tracks (real Serato writes more), the minimal `.crate` (`vrsn` + `osrt`, no `ovct`), the `neworder.pref` text format for a *new* file (`[begin record]` / `[crate]Name` / `[end record]`, UTF-8, LF; existing files keep their encoding and line endings), `tkey` notation (`C#m`).
 8. Whether Serato DJ Pro still reads a stale legacy `Serato Markers_` next to a new `Markers2` (it is left alone; the writer does not generate `Markers_`, no fixture shows Serato needs it).
 9. Vorbis-comment / MP4 payload wrapping on *write*: Vorbis uses the wrapped form, MP4 the bare payload unless the atom is already wrapped. Real files may differ (the reader accepts both).
 10. `Serato Autotags` is never written (Serato's own analysis); a new file therefore has none and Serato will analyse it.

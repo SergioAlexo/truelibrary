@@ -169,6 +169,33 @@ impl BeatGrid {
         g
     }
 
+    /// The same beats, starting at the first downbeat at or after the first marker (4/4
+    /// assumed), with the bar positions of later markers counted from there. For formats whose
+    /// first marker is always a downbeat. Markers before that downbeat are dropped.
+    pub fn from_first_downbeat(&self) -> BeatGrid {
+        let mut g = self.clone();
+        let mut missing = g.markers.first().map_or(0, |m| (4 - m.bar_phase()) % 4);
+        while missing > 0 {
+            let Some(len) = g.markers[0].usable_beat_len() else {
+                break;
+            };
+            let start = g.markers[0].pos.0;
+            if let Some(next) = g.markers.get(1) {
+                let beats = ((next.pos.0 - SEGMENT_EPS_MS - start) / len)
+                    .ceil()
+                    .max(0.0) as i64;
+                if beats <= missing {
+                    missing -= beats;
+                    g.markers.remove(0);
+                    continue;
+                }
+            }
+            g.markers[0].pos.0 = start + missing as f64 * len;
+            missing = 0;
+        }
+        g.with_bars_from_first_beat()
+    }
+
     /// `true` if `other` has a beat within `tol` ms of every beat of this grid up to `duration`,
     /// and no others in between. Markers and bar positions are not compared. Beats in the first
     /// [`START_BEATS_MS`] may be missing from `other`: a format may not store positions before

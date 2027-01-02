@@ -228,10 +228,12 @@ pub(crate) fn fit_cues(t: &mut Track, caps: &Capabilities, policy: &FitPolicy, s
         }
     }
 
-    // 5. Memory cues over a numeric limit, and memory loops, move to free hot cue slots.
+    // 5. Memory cues the format has no room for, and memory loops, move to free hot cue slots.
     if policy.promote_memory_cues {
-        if let Limit::Max(n) = caps.memory_cues {
-            promote_memory(&mut cues, &drop, caps, n as usize, id, sink);
+        match caps.memory_cues {
+            Limit::None => promote_memory(&mut cues, &mut drop, caps, 0, id, sink),
+            Limit::Max(n) => promote_memory(&mut cues, &mut drop, caps, n as usize, id, sink),
+            Limit::Unlimited => {}
         }
     }
 
@@ -334,12 +336,16 @@ pub(crate) fn fit_cues(t: &mut Track, caps: &Capabilities, policy: &FitPolicy, s
     t.cues = cues;
 }
 
+/// Two entries this close (ms) are the same cue.
+const SAME_CUE_MS: f64 = 1.0;
+
 /// Gives memory loops, and memory cues after the earliest `keep`, a free hot cue slot in order
 /// of position: first the slots after the last used one, then the gaps between hot cues.
-/// Entries that find no slot are left as they are.
+/// Entries that find no slot are left as they are. One that repeats a hot entry (rekordbox
+/// users often keep a memory cue under a hot cue) is dropped instead of taking a second slot.
 fn promote_memory(
     cues: &mut [Cue],
-    drop: &[bool],
+    drop: &mut [bool],
     caps: &Capabilities,
     keep: usize,
     id: truelib_model::TrackId,
@@ -363,6 +369,32 @@ fn promote_memory(
             kept += 1;
             continue;
         }
+        let what = if is_loop { "loop" } else { "cue" };
+        let same = |a: Ms, b: Ms| (a.0 - b.0).abs() <= SAME_CUE_MS;
+        let twin = (0..cues.len()).find(|&j| {
+            let (c, hot) = (&cues[i], &cues[j]);
+            !drop[j]
+                && hot.slot.is_some()
+                && hot.kind == c.kind
+                && same(hot.start, c.start)
+                && match (hot.end, c.end) {
+                    (Some(a), Some(b)) => same(a, b),
+                    (a, b) => a.is_none() && b.is_none(),
+                }
+        });
+        if let Some(slot) = twin.and_then(|j| cues[j].slot) {
+            drop[i] = true;
+            sink.track(
+                id,
+                LossKind::CueKindConverted(format!("memory {what}")),
+                format!(
+                    "memory {what} at {} is already hot {what} {}",
+                    fmt_pos(cues[i].start),
+                    slot_label(slot)
+                ),
+            );
+            continue;
+        }
         let used = &mut used[slot_space(caps, is_loop)];
         let after = used.last().map_or(0, |s| s + 1);
         let cap = slot_cap(caps, is_loop);
@@ -374,7 +406,6 @@ fn promote_memory(
         };
         used.insert(slot);
         cues[i].slot = Some(new);
-        let what = if is_loop { "loop" } else { "cue" };
         sink.track(
             id,
             LossKind::CueKindConverted(format!("memory {what}")),

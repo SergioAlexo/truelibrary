@@ -69,8 +69,8 @@ impl TimeMap {
 }
 
 fn s(v: &str) -> Option<String> {
-    let t = v.trim();
-    (!t.is_empty()).then(|| t.to_string())
+    // Kept as stored, so that what was written reads back the same; blank text is no value.
+    (!v.trim().is_empty()).then(|| v.to_string())
 }
 
 /// Stores `v` in `slot`; `Some(())` marks the field as consumed.

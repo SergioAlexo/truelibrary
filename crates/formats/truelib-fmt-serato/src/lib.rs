@@ -62,7 +62,8 @@ static CAPS: Capabilities = Capabilities {
         "Serato DJ Pro",
         "Serato DJ Lite",
     ],
-    grid: GridSupport::Variable,
+    // The first marker is a downbeat and bars are counted from it.
+    grid: GridSupport::VariableFromDownbeat,
     cue_colors: ColorSupport::Palette(&palette::CUE_COLORS),
     default_cue_colors: Some((tagplan::DEFAULT_CUE_COLOR, palette::DEFAULT_LOOP_COLOR)),
     track_colors: ColorSupport::Rgb,

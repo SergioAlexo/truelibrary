@@ -93,7 +93,8 @@ pub fn model_fields(t: &Track, existing_ulbl: Option<u32>) -> Vec<(&'static str,
     if let Some(c) = &t.color {
         let high = existing_ulbl
             .filter(|v| *v != 0 && *v != u32::MAX)
-            .map_or(0xFF00_0000, |v| v & 0xFF00_0000);
+            // DJ Lite 5.2 writes `00RRGGBB`.
+            .map_or(0, |v| v & 0xFF00_0000);
         let v = high | stored_track_color(c.rgb).to_u32();
         out.push(("ulbl", v.to_be_bytes().to_vec()));
     }
