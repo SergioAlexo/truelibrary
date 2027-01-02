@@ -35,6 +35,8 @@ fixtures only; nothing has been verified against a real DJ app.
   started on beat 2, 3 or 4 showed bars on the wrong beat.
 - Serato: `Markers2` tags are padded and track colours stored the way DJ Lite 5.2 does it, and text
   with trailing spaces is no longer reported as a mismatch after writing.
+- Serato: WAV, M4A and Ogg tracks are written with Serato's own type names (`wave`, `quicktime`,
+  `oggvorbis`); DJ Lite dropped new WAV tracks.
 - Mixxx: beat grids and cues of MP3 files tagged by LAME or without a header were 26 ms late when they came from
   rekordbox. The offset was measured on a real library (`docs/TIMING.md`).
 - rekordbox database and USB: beat grids follow the beats rekordbox stores instead of its rounded
@@ -61,8 +63,6 @@ fixtures only; nothing has been verified against a real DJ app.
 
 ### Known issues
 
-- Serato: DJ Lite 5.2 drops new WAV tracks on import (`type 'wav' is not supported`). Those in a
-  crate are added anyway, without their database fields.
 - Timing offsets uncalibrated (T26); MP3/AAC cues may be shifted by an encoder delay in some
   apps.
 - No writer has been checked in the real app; see the checklist in `docs/plan/STATUS.md`.

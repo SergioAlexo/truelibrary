@@ -29,6 +29,5 @@ truelib sync --from rekordbox-xml=rekordbox.xml --to serato --yes --dry-run
 - Several tag layouts (cue/loop entries, beat grid footer, database entries) were written from
   public descriptions and could be rejected or misread by Serato. Try on a copy first.
 - Smart crate rules are not decoded.
-- DJ Lite 5.2 does not import new WAV tracks from the track database; only those in a crate show up.
 - In grids with tempo changes, a tempo may shift slightly: Serato needs whole beats between markers.
 - `create` refuses to replace an existing `_Serato_` library; use `upsert` or `replace`.

@@ -70,6 +70,7 @@ An existing `database V2` whose `vrsn` is not `2.0/Serato Scratch LIVE Database`
 ### `database V2`
 * Tracks are matched by `pfil` (decoded against the drive root, case rules of `truelib_paths`). New entries get: `ttyp`, `pfil`, then (when the model has a value) `tsng tart talb tgen tlen tbit tsmp tbpm tkey tcom tgrp tlbl tcmp ttyr uadd ulbl`, then any raw fields from `extras["serato.otrk_unmapped"]`. Serato adds its own analysis fields when it first scans a file; the minimal set above is a hypothesis (no real entry was available).
 * **Existing entries**: only user-facing metadata is updated and only when it *differs* from what the entry already says (`tsng tart talb tgen tcom tlbl tgrp tcmp ttyr tbpm tkey ulbl`); a model field with no value never deletes a database field. File facts (`ttyp tlen tbit tsmp uadd`) are Serato's own and are never rewritten or added to an existing entry.
+* `ttyp` is a container name, not an extension: `mp3`, `wave`, `aiff`, `flac`, `quicktime` (M4A/MP4), `oggvorbis`, the names DJ Lite 5.2 lists next to its `database V2` code. It drops a track whose type it does not know. Extensions are understood when reading.
 * `tkey` is written in musical sharp notation (`C#m`), `tbpm` with 2 decimals, `tlen` as `mm:ss.cc`, `tbit` as `320.0kbps`, `tsmp` as `44.1k`, `ulbl` as `0x00RRGGBB`, as DJ Lite 5.2 does (an existing entry keeps its own high byte).
 * Tracks on another drive go to `<drive root>/_Serato_` (created if missing, same `vrsn` header); paths are relative to *that* drive's root (`truelib_paths::serato`). A crate is written on every drive where it has tracks (the primary `_Serato_` always gets it, even if empty). `Serato::with_extra_drive(root, serato_dir)` overrides the folder for a drive root (tests, relocated libraries).
 * `WriteOptions::path_map` rewrites a track's path before the file is looked up and before the stored path is computed.
@@ -137,7 +138,7 @@ See STATUS hand-off: write into a *copy* of a small test library, open it in Ser
 | `tbpm` | text `124.00` | `bpm` (≤0 ignored) |
 | `tkey` | text | `key` via `Key::parse` (unparsable → extras) |
 | `tlen` | text `mm:ss.cc` | `file.duration_ms` |
-| `tbit` / `tsmp` / `ttyp` | `320.0kbps` / `44.1k` / `mp3` | `file.bitrate` / `file.sample_rate` / `file.codec` |
+| `tbit` / `tsmp` / `ttyp` | `320.0kbps` / `44.1k` / `mp3`, `wave`, ... | `file.bitrate` / `file.sample_rate` / `file.codec` |
 | `uadd` (else `tadd` as unix seconds) | u32 | `date_added` |
 | `ulbl` | u32 `0xAARRGGBB` | `color` (0 and `0xFFFFFFFF` = none); else Markers2 `COLOR`; if both exist and differ the Markers2 one goes to `extras["serato.markers2_color"]` |
 | everything else in `otrk` (`tsiz`, `ufsb`, `utme`, `bmis`, `bply`, ...) | raw | `extras["serato.otrk_unmapped"]` = `[{tag, b64}]` in file order |

@@ -13,6 +13,7 @@ use truelib_model::{
 use truelib_timing::{to_canonical, AudioProbe, ProbeCache};
 
 use crate::db::DbTrack;
+use crate::dbwrite::codec_from_type;
 use crate::geob::{Autotags, BeatGridTag, LegacyMarkers, Marker2Entry, Markers2};
 use crate::palette::displayed_track_color;
 use crate::tags::{read_raw_tags, RawTags};
@@ -145,7 +146,7 @@ pub fn track_from_db(t: &DbTrack, path: std::path::PathBuf) -> Track {
                 let hz = if v < 1000.0 { v * 1000.0 } else { v };
                 tr.file.sample_rate = Some(hz.round() as u32);
             }),
-            "ttyp" => s(&f.text()).map(|e| tr.file.codec = Some(Codec::from_extension(&e))),
+            "ttyp" => s(&f.text()).map(|e| tr.file.codec = Some(codec_from_type(&e))),
             "uadd" => f
                 .u32()
                 .and_then(|v| chrono::DateTime::from_timestamp(i64::from(v), 0))
