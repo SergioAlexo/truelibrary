@@ -54,6 +54,9 @@ fn track_violations(t: &Track, caps: &Capabilities, out: &mut Vec<String>) {
     if let Some(g) = &t.grid {
         match caps.grid {
             GridSupport::None => out.push(format!("{tr}: beat grid not supported")),
+            GridSupport::VariableFromDownbeat if g.from_first_downbeat() != *g => {
+                out.push(format!("{tr}: grid does not start on a downbeat"));
+            }
             GridSupport::VariableNoBars if crate::fit::needs_beat_map(t, g) => {
                 if g.with_bars_from_first_beat() != *g {
                     out.push(format!("{tr}: grid bars do not start at its first beat"));

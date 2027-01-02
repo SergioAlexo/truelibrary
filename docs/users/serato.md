@@ -21,10 +21,13 @@ truelib sync --from rekordbox-xml=rekordbox.xml --to serato --yes --dry-run
 
 ## Known limits
 
-- Serato stores no memory cues, no Load/Fade cues, no ratings and no play counts here; they
-  are dropped when writing (see [CAPABILITIES](../CAPABILITIES.md)).
+- Serato has no memory cues. Memory cues and loops take free hot cue and loop slots (8 each);
+  those that find none are dropped, and so are ratings and play counts (see
+  [CAPABILITIES](../CAPABILITIES.md)).
+- Serato counts bars from the first grid marker, so a grid is moved to start on a downbeat.
 - Cue colours are approximated to Serato's 18-colour palette.
 - Several tag layouts (cue/loop entries, beat grid footer, database entries) were written from
   public descriptions and could be rejected or misread by Serato. Try on a copy first.
 - Smart crate rules are not decoded.
+- In grids with tempo changes, a tempo may shift slightly: Serato needs whole beats between markers.
 - `create` refuses to replace an existing `_Serato_` library; use `upsert` or `replace`.

@@ -18,17 +18,28 @@ pub fn db_version_supported(v: &str) -> bool {
     v.trim() == DB_VERSION
 }
 
-/// File extension Serato's `ttyp` uses for a codec.
-pub fn codec_ext(c: &Codec) -> String {
+/// Serato's `ttyp` for a codec. These are container names, not extensions: DJ Lite 5.2 drops
+/// tracks with a type it does not know (`type 'wav' is not supported`).
+pub fn codec_type(c: &Codec) -> String {
     match c {
         Codec::Mp3 => "mp3".to_string(),
-        Codec::Aac | Codec::Alac => "m4a".to_string(),
+        Codec::Aac | Codec::Alac => "quicktime".to_string(),
         Codec::Flac => "flac".to_string(),
-        Codec::Wav => "wav".to_string(),
+        Codec::Wav => "wave".to_string(),
         Codec::Aiff => "aiff".to_string(),
-        Codec::Ogg => "ogg".to_string(),
+        Codec::Ogg => "oggvorbis".to_string(),
         Codec::Opus => "opus".to_string(),
         Codec::Other(s) => s.to_ascii_lowercase(),
+    }
+}
+
+/// The codec of a `ttyp` (inverse of [`codec_type`]; extensions are understood too).
+pub fn codec_from_type(ty: &str) -> Codec {
+    match ty.trim().to_ascii_lowercase().as_str() {
+        // May also be ALAC, which cannot be told apart here.
+        "quicktime" => Codec::Aac,
+        "oggvorbis" => Codec::Ogg,
+        other => Codec::from_extension(other),
     }
 }
 
@@ -54,7 +65,7 @@ pub fn model_fields(t: &Track, existing_ulbl: Option<u32>) -> Vec<(&'static str,
             out.push((tag, text(v)));
         }
     };
-    let codec = t.file.codec.as_ref().map(codec_ext);
+    let codec = t.file.codec.as_ref().map(codec_type);
     txt("ttyp", codec.as_deref());
     txt("tsng", t.tags.title.as_deref());
     txt("tart", t.tags.artist.as_deref());
@@ -93,7 +104,8 @@ pub fn model_fields(t: &Track, existing_ulbl: Option<u32>) -> Vec<(&'static str,
     if let Some(c) = &t.color {
         let high = existing_ulbl
             .filter(|v| *v != 0 && *v != u32::MAX)
-            .map_or(0xFF00_0000, |v| v & 0xFF00_0000);
+            // DJ Lite 5.2 writes `00RRGGBB`.
+            .map_or(0, |v| v & 0xFF00_0000);
         let v = high | stored_track_color(c.rgb).to_u32();
         out.push(("ulbl", v.to_be_bytes().to_vec()));
     }
@@ -319,6 +331,22 @@ mod tests {
         assert_eq!(back.date_added, t.date_added);
         assert_eq!(back.color.as_ref().map(|c| c.rgb), Some(Rgb(1, 2, 3)));
         assert_eq!(model_fields(&back, None), model_fields(&t, None));
+    }
+
+    #[test]
+    fn file_types_use_serato_names() {
+        for (codec, ty) in [
+            (Codec::Mp3, "mp3"),
+            (Codec::Aac, "quicktime"),
+            (Codec::Flac, "flac"),
+            (Codec::Wav, "wave"),
+            (Codec::Aiff, "aiff"),
+            (Codec::Ogg, "oggvorbis"),
+        ] {
+            assert_eq!(codec_type(&codec), ty);
+            assert_eq!(codec_from_type(ty), codec);
+        }
+        assert_eq!(codec_from_type("wav"), Codec::Wav);
     }
 
     #[test]

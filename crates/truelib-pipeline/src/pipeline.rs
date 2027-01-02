@@ -328,7 +328,7 @@ impl Pipeline {
                 // target already has are its own and stay as they are.
                 let promoted;
                 let source = if fit_policy.promote_memory_cues
-                    && matches!(caps.memory_cues, Limit::Max(_))
+                    && caps.memory_cues != Limit::Unlimited
                     && req.write.cue_policy != CuePolicy::Skip
                 {
                     (promoted, losses) = seams::fit_cues_only(source, caps, &fit_policy);

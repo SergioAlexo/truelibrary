@@ -118,6 +118,22 @@ fn fit_grid(t: &mut Track, caps: &Capabilities, sink: &mut Sink) {
     let Some(grid) = &t.grid else { return };
     match caps.grid {
         GridSupport::Variable => {}
+        GridSupport::VariableFromDownbeat => {
+            let new = grid.from_first_downbeat();
+            if new != *grid {
+                // Beats before the new start stay where they were: the target extends the
+                // grid backwards at the first marker's tempo.
+                sink.track(
+                    t.id,
+                    LossKind::GridSimplified,
+                    format!(
+                        "grid starts at the first downbeat ({}); bars are counted from there",
+                        fmt_pos(new.markers[0].pos)
+                    ),
+                );
+                t.grid = Some(new);
+            }
+        }
         GridSupport::VariableNoBars if needs_beat_map(t, grid) => {
             let new = grid.with_bars_from_first_beat();
             if t.bpm.is_none() {

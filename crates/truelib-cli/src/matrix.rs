@@ -121,6 +121,7 @@ fn grid(g: GridSupport) -> &'static str {
         GridSupport::None => "none",
         GridSupport::Constant => "constant",
         GridSupport::VariableNoBars => "variable (no bars)",
+        GridSupport::VariableFromDownbeat => "variable (starts on a downbeat)",
         GridSupport::Variable => "variable",
     }
 }

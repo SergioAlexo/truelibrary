@@ -256,8 +256,18 @@ fn memory_loops_do_not_count_as_memory_cues() {
         memory_cues: Limit::None,
         ..rich()
     };
-    let (out, _) = run(&lib, &none, &FitPolicy::default());
+    let (out, _) = run(&lib, &none, &no_promotion());
     assert!(out.tracks[0].cues.is_empty());
+
+    // Unless they may take free hot cue slots, in order of position.
+    let (out, losses) = run(&lib, &none, &FitPolicy::default());
+    let cues = &out.tracks[0].cues;
+    assert_eq!(cues.len(), lib.tracks[0].cues.len());
+    assert!(cues.iter().all(|c| c.slot.is_some()));
+    assert!(kinds(&losses)
+        .iter()
+        .all(|k| matches!(k, LossKind::CueKindConverted(_))));
+    assert!(satisfies(&out, &none));
 }
 
 // Rule 3: loops.
@@ -420,6 +430,59 @@ fn variable_grid_simplified_to_constant() {
     assert_eq!(g.markers[0], GridMarker::new(anchor, bpm, 1));
     assert_eq!(kinds(&losses), vec![LossKind::GridSimplified]);
     assert!(losses[0].detail.contains("max drift"));
+}
+
+#[test]
+fn memory_cue_under_a_hot_cue_takes_no_second_slot() {
+    let caps = Capabilities {
+        memory_cues: Limit::None,
+        ..rich()
+    };
+    let hot = Cue {
+        slot: Some(0),
+        ..Cue::new(CueKind::Cue, Ms(1000.0))
+    };
+    let lib = lib_with(vec![
+        hot,
+        Cue::new(CueKind::Cue, Ms(1000.4)),
+        Cue::new(CueKind::Cue, Ms(3000.0)),
+    ]);
+    let (out, _) = run(&lib, &caps, &FitPolicy::default());
+    let got: Vec<_> = out.tracks[0]
+        .cues
+        .iter()
+        .map(|c| (c.start.0, c.slot))
+        .collect();
+    assert_eq!(got, [(1000.0, Some(0)), (3000.0, Some(1))]);
+}
+
+#[test]
+fn grid_starts_on_a_downbeat_when_the_format_needs_it() {
+    let caps = Capabilities {
+        grid: GridSupport::VariableFromDownbeat,
+        ..rich()
+    };
+    let fitted = |markers: Vec<GridMarker>| {
+        let mut lib = lib_with(vec![]);
+        lib.tracks[0].grid = Some(BeatGrid { markers });
+        let (out, _) = run(&lib, &caps, &FitPolicy::default());
+        assert!(satisfies(&out, &caps));
+        out.tracks[0].grid.clone().unwrap().markers
+    };
+    let m = |pos: f64, bpm: f64, beat: u8| GridMarker::new(Ms(pos), bpm, beat);
+    // 120 BPM: a beat is 500 ms. Beat 3 is two beats before the next downbeat.
+    assert_eq!(fitted(vec![m(100.0, 120.0, 3)]), [m(1100.0, 120.0, 1)]);
+    assert_eq!(fitted(vec![m(100.0, 120.0, 1)]), [m(100.0, 120.0, 1)]);
+    // The downbeat is inside the first segment: later markers keep their place.
+    assert_eq!(
+        fitted(vec![m(0.0, 120.0, 4), m(2000.0, 60.0, 4)]),
+        [m(500.0, 120.0, 1), m(2000.0, 60.0, 4)]
+    );
+    // The first segment ends before the downbeat: its marker goes.
+    assert_eq!(
+        fitted(vec![m(0.0, 120.0, 2), m(500.0, 60.0, 3)]),
+        [m(2500.0, 60.0, 1)]
+    );
 }
 
 fn constant_caps() -> Capabilities {

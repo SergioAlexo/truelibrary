@@ -28,6 +28,15 @@ fixtures only; nothing has been verified against a real DJ app.
 
 ### Fixed
 
+- Serato (and other targets without memory cues): memory cues and memory loops take free hot cue
+  and loop slots instead of being dropped (`--fit promote-memory-cues=false` turns this off). On
+  every target, one that repeats a hot cue or loop no longer takes a second slot.
+- Serato: beat grids start on a downbeat. Serato counts bars from the first marker, so grids that
+  started on beat 2, 3 or 4 showed bars on the wrong beat.
+- Serato: `Markers2` tags are padded and track colours stored the way DJ Lite 5.2 does it, and text
+  with trailing spaces is no longer reported as a mismatch after writing.
+- Serato: WAV, M4A and Ogg tracks are written with Serato's own type names (`wave`, `quicktime`,
+  `oggvorbis`); DJ Lite dropped new WAV tracks.
 - Mixxx: beat grids and cues of MP3 files tagged by LAME or without a header were 26 ms late when they came from
   rekordbox. The offset was measured on a real library (`docs/TIMING.md`).
 - rekordbox database and USB: beat grids follow the beats rekordbox stores instead of its rounded
