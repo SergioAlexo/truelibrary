@@ -80,6 +80,8 @@ struct JsonFormat {
     strips_rating: bool,
     /// Writes to `<path><suffix>` instead of the requested path and reports that.
     write_suffix: Option<&'static str>,
+    /// What `files_changed` reports, when it is less than `files_touched`.
+    changes: Option<Vec<PathBuf>>,
     /// Counts reads that had `include_drive_databases` set.
     drive_reads: Arc<AtomicUsize>,
 }
@@ -95,6 +97,7 @@ impl JsonFormat {
             unreadable: false,
             strips_rating: false,
             write_suffix: None,
+            changes: None,
             drive_reads: Arc::new(AtomicUsize::new(0)),
         }
     }
@@ -109,6 +112,7 @@ impl JsonFormat {
             unreadable: false,
             strips_rating: false,
             write_suffix: None,
+            changes: None,
             drive_reads: Arc::new(AtomicUsize::new(0)),
         })
     }
@@ -148,6 +152,17 @@ impl Format for JsonFormat {
     }
     fn files_touched(&self, _lib: &Library, loc: &Location) -> Vec<PathBuf> {
         vec![loc.path.clone()]
+    }
+    fn files_changed(
+        &self,
+        lib: &Library,
+        loc: &Location,
+        _opts: &WriteOptions,
+    ) -> Result<Vec<PathBuf>, TruelibError> {
+        Ok(match &self.changes {
+            Some(c) => c.clone(),
+            None => self.files_touched(lib, loc),
+        })
     }
     fn write(
         &self,
@@ -581,6 +596,30 @@ fn backup_restore_round_trip_is_byte_identical() {
         fs::read(env.path("dst.json")).expect("read"),
         original.as_bytes()
     );
+}
+
+#[test]
+fn backup_holds_only_the_files_that_change() {
+    let env = Env::new();
+    env.put("src.json", &source_lib());
+    let registry = Registry::new(vec![
+        JsonFormat::boxed("fake-a", &RICH, false),
+        Box::new(JsonFormat {
+            changes: Some(Vec::new()),
+            ..JsonFormat::plain("fake-b", &RICH)
+        }),
+    ]);
+    env.put("dst.json", &target_lib());
+    let req = env.request("src.json", "fake-b", "dst.json", WriteMode::Upsert);
+    let pipeline = env.pipeline(vec![]);
+    let out = pipeline
+        .convert(&req, &registry, &NoProgress)
+        .expect("convert");
+    let t = &out.targets[0];
+    assert!(t.plan.files_touched.is_empty());
+    let id = t.backup.clone().expect("backup");
+    let manifest = pipeline.backups().get(&id).expect("manifest");
+    assert!(manifest.files.is_empty(), "{:?}", manifest.files);
 }
 
 #[test]

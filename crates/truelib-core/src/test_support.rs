@@ -18,7 +18,7 @@
 //! - Grid: `Constant` compares the first marker (position 1 ms, BPM 0.001, `beat_in_bar`);
 //!   `Variable` compares every marker.
 //! - Cues (when the format has any): only cues of kinds in `cue_kinds`, ordered by
-//!   (hot slot, start); kind, start/end/jump target (1 ms), slot, name (if `cue_names`),
+//!   (hot slot, kind, start, end); kind, start/end/jump target (1 ms), slot, name (if `cue_names`),
 //!   colour (if `cue_colors` is not `None`).
 //! - Playlists: with `folders`, the trees must match (names, structure, entries as track
 //!   paths); without, the flattened playlists are compared by leaf name and entries. A smart
@@ -305,11 +305,14 @@ fn supported_cues<'a>(caps: &Capabilities, cues: &'a [Cue]) -> Vec<&'a Cue> {
         .iter()
         .filter(|c| caps.supports_cue_kind(CueKindTag::of(&c.kind)))
         .collect();
-    // Hot cues first by slot, then memory cues by position.
+    // Hot cues first by slot, then memory cues by position. Formats with separate cue and loop
+    // slots can have a cue and a loop in one slot, so the kind comes before the position.
+    let end = |c: &Cue| c.end.map_or(f64::NEG_INFINITY, |m| m.0);
     v.sort_by(|x, y| {
-        (x.slot.is_none(), x.slot)
-            .cmp(&(y.slot.is_none(), y.slot))
+        (x.slot.is_none(), x.slot, CueKindTag::of(&x.kind))
+            .cmp(&(y.slot.is_none(), y.slot, CueKindTag::of(&y.kind)))
             .then(x.start.0.total_cmp(&y.start.0))
+            .then(end(x).total_cmp(&end(y)))
     });
     v
 }
@@ -558,6 +561,44 @@ mod tests {
             ],
         )];
         assert_library_eq_under(&FULL, &a, &b);
+    }
+
+    #[test]
+    fn cue_and_loop_in_one_slot_match_in_any_order() {
+        let cue = |kind, start: f64, end: Option<f64>| {
+            let mut c = Cue::new(kind, Ms(start));
+            c.slot = Some(2);
+            c.end = end.map(Ms);
+            c
+        };
+        let with = |cues| {
+            let mut lib = library();
+            lib.tracks[0].cues = cues;
+            lib
+        };
+        let a = with(vec![
+            cue(CueKind::Loop, 1000.0, Some(3000.0)),
+            cue(CueKind::Cue, 1000.0, None),
+        ]);
+        // Another order, and a rounding difference that would flip an order by position.
+        for start in [999.6, 1000.0, 1000.4] {
+            let b = with(vec![
+                cue(CueKind::Cue, start, None),
+                cue(CueKind::Loop, 1000.0, Some(3000.0)),
+            ]);
+            assert_library_eq_under(&FULL, &a, &b);
+        }
+        // Real differences are still found.
+        let moved = with(vec![
+            cue(CueKind::Cue, 1000.0, None),
+            cue(CueKind::Loop, 1000.0, Some(3500.0)),
+        ]);
+        assert_eq!(library_diffs_under(&FULL, &a, &moved).len(), 1);
+        let two_cues = with(vec![
+            cue(CueKind::Cue, 1000.0, None),
+            cue(CueKind::Cue, 1000.0, None),
+        ]);
+        assert!(!library_diffs_under(&FULL, &a, &two_cues).is_empty());
     }
 
     #[test]

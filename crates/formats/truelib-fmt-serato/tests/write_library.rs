@@ -928,6 +928,71 @@ fn files_touched_lists_audio_with_data_and_existing_serato_files() {
 }
 
 #[test]
+fn files_changed_lists_exactly_what_write_changes() {
+    let w = World::new();
+    let mut lib = rich_library(&w);
+    let opts = |mode| WriteOptions {
+        mode,
+        ..WriteOptions::default()
+    };
+    let changed = |lib: &Library, o: &WriteOptions| {
+        let mut v = w.fmt().files_changed(lib, &w.loc(), o).unwrap();
+        v.sort();
+        v
+    };
+    let written = |lib: &Library, o: &WriteOptions| {
+        let mut v = w.fmt().write(lib, &w.loc(), o).unwrap().files_written;
+        v.sort();
+        v
+    };
+
+    // First write: new Serato files are listed too, so that a restore can remove them.
+    let create = opts(WriteMode::Create);
+    let plan = changed(&lib, &create);
+    assert!(
+        !w.serato.join("database V2").exists(),
+        "planning must not write"
+    );
+    assert!(plan.iter().any(|p| p.ends_with("database V2")));
+    assert_eq!(plan, written(&lib, &create));
+
+    // Nothing to do: nothing to back up.
+    let upsert = opts(WriteMode::Upsert);
+    assert_eq!(changed(&lib, &upsert), Vec::<std::path::PathBuf>::new());
+
+    // One more cue: that audio file only, not the other tracks or crates.
+    let file = lib.tracks[0].location.path.clone();
+    lib.tracks[0]
+        .cues
+        .push(cue(7, 2500.0, "new", Rgb(0xCC, 0, 0)));
+    assert_eq!(changed(&lib, &upsert), vec![file.clone()]);
+    assert_eq!(written(&lib, &upsert), vec![file]);
+
+    // Standard tags are opt-in, but when they are on, the files they change are listed.
+    let mut std_tags = opts(WriteMode::Upsert);
+    std_tags
+        .format_options
+        .insert("write_standard_tags".into(), "true".into());
+    lib.tracks[0].bpm = Some(99.0);
+    let plan = changed(&lib, &std_tags);
+    assert!(plan.contains(&lib.tracks[0].location.path), "{plan:?}");
+    assert_eq!(plan, written(&lib, &std_tags));
+
+    // Replace deletes crates that are not in the library; those are listed as well.
+    lib.playlists.clear();
+    let replace = opts(WriteMode::Replace);
+    let plan = changed(&lib, &replace);
+    assert!(plan.iter().any(|p| p.ends_with("Warmup.crate")), "{plan:?}");
+    w.fmt().write(&lib, &w.loc(), &replace).unwrap();
+    for p in plan
+        .iter()
+        .filter(|p| p.extension().is_some_and(|e| e == "crate"))
+    {
+        assert!(!p.exists(), "{p:?}");
+    }
+}
+
+#[test]
 fn smart_crate_native_bytes_are_kept_and_other_smart_crates_materialized() {
     let w = World::new();
     let a = w.audio("click_lame_cbr.mp3", "s.mp3");

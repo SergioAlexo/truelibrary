@@ -37,6 +37,12 @@ fixtures only; nothing has been verified against a real DJ app.
   with trailing spaces is no longer reported as a mismatch after writing.
 - Serato: WAV, M4A and Ogg tracks are written with Serato's own type names (`wave`, `quicktime`,
   `oggvorbis`); DJ Lite dropped new WAV tracks.
+- Serato: a sync backs up only the files it changes, not every audio file with cues. Files it
+  creates are recorded too, so restoring removes new crates, and files changed only because of
+  `write_standard_tags` or `replace` are now backed up. To undo several syncs, restore the newest
+  backup first. `Format::files_changed` is new.
+- Verification no longer reports a cue and a loop in the same slot number with the same start as
+  swapped.
 - Mixxx: beat grids and cues of MP3 files tagged by LAME or without a header were 26 ms late when they came from
   rekordbox. The offset was measured on a real library (`docs/TIMING.md`).
 - rekordbox database and USB: beat grids follow the beats rekordbox stores instead of its rounded

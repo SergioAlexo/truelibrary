@@ -436,12 +436,13 @@ fn has_taggable_data(t: &Track, standard: bool) -> bool {
         || (standard && (t.bpm.is_some() || t.key.is_some()))
 }
 
-pub(crate) fn write(
+/// Decides everything `write` does, without changing any file.
+fn plan_write(
     fmt: &Serato,
     lib: &Library,
     loc: &Location,
     opts: &WriteOptions,
-) -> Result<WriteReport, TruelibError> {
+) -> Result<(Plan, WriteReport), TruelibError> {
     let dir = target_dir(loc);
     let mut rep = WriteReport::default();
     let g = group_tracks(fmt, lib, &dir, &opts.path_map)?;
@@ -801,6 +802,17 @@ pub(crate) fn write(
         }
     }
 
+    Ok((plan, rep))
+}
+
+pub(crate) fn write(
+    fmt: &Serato,
+    lib: &Library,
+    loc: &Location,
+    opts: &WriteOptions,
+) -> Result<WriteReport, TruelibError> {
+    let (plan, mut rep) = plan_write(fmt, lib, loc, opts)?;
+
     // ---- dry run ----------------------------------------------------------------------
     if opts.dry_run {
         for j in &plan.audio {
@@ -861,7 +873,23 @@ pub(crate) fn write(
     Ok(rep)
 }
 
-/// Every existing file `write` might modify (audio files that carry data to write, plus the
+/// The files `write` changes with these options, from the same plan `write` uses: audio files
+/// whose tags differ, and Serato files that are created, modified or deleted.
+pub(crate) fn files_changed(
+    fmt: &Serato,
+    lib: &Library,
+    loc: &Location,
+    opts: &WriteOptions,
+) -> Result<Vec<PathBuf>, TruelibError> {
+    let (plan, _) = plan_write(fmt, lib, loc, opts)?;
+    let audio = plan.audio.into_iter().map(|j| j.file);
+    let serato = plan.ops.into_iter().map(|op| match op {
+        FileOp::Write(p, _) | FileOp::Delete(p) => p,
+    });
+    Ok(audio.chain(serato).collect())
+}
+
+/// Every existing file `write` might modify, whatever the options (audio files that carry data to write, plus the
 /// Serato files of every involved `_Serato_` folder), for the pipeline's backup.
 pub(crate) fn files_touched(fmt: &Serato, lib: &Library, loc: &Location) -> Vec<PathBuf> {
     let dir = target_dir(loc);

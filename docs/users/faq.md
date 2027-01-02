@@ -16,7 +16,8 @@ calibrated yet; see [TIMING](../TIMING.md). WAV/AIFF/FLAC are not affected by en
 **It says the app is running.** Close the DJ app (exit code 3). `--force` overrides this but
 risks corrupting the library.
 
-**I changed my mind.** `truelib backup list`, then `truelib backup restore <id>`.
+**I changed my mind.** `truelib backup list`, then `truelib backup restore <id>`. A backup holds
+the files that one write changed, so to undo several writes restore the newest backup first.
 
 **My music is at a different path on the new computer.** Use `--map-path "OLD=NEW"`.
 
