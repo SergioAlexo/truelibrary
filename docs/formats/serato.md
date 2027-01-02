@@ -123,7 +123,7 @@ What "audio payload" means per container (what the hash covers / ignores):
 | Ogg Vorbis | identification + setup header packets and every audio packet (single logical stream only) | comment header, page layout / CRC |
 | MP4 / M4A | `ftyp`, every `mdat`, all of `moov` except `udta`, every chunk offset *relative to its `mdat`* (so a shifted `mdat` that lofty re-pointed correctly passes, a wrong `stco` fails) | `udta` (`meta/ilst`), `free` / `skip` |
 
-`Format::files_touched` returns every audio file that has cues, loops, grid or a colour (standard tags are opt-in, so a bpm/key alone does not count) plus, for every involved `_Serato_` folder, `database V2`, `neworder.pref` and all existing crates, so the pipeline's backup covers everything `write` can modify.
+`Format::files_touched` returns every audio file that has cues, loops, grid or a colour (standard tags are opt-in, so a bpm/key alone does not count) plus, for every involved `_Serato_` folder, `database V2`, `neworder.pref` and all existing crates, without looking at what is in them. The pipeline's backup uses `Format::files_changed` instead: it runs the same planning step as `write` and returns only the files that are created, modified or deleted.
 
 ### Real-app check (HUMAN H4)
 See STATUS hand-off: write into a *copy* of a small test library, open it in Serato DJ Lite, compare cues/grid/colour/crates.

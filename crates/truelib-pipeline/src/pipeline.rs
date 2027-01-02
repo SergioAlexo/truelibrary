@@ -364,7 +364,7 @@ impl Pipeline {
 
         // 5. Plan.
         let mut t = begin(progress, Stage::Plan, 0);
-        let files = f.files_touched(&fitted, loc);
+        let files = f.files_changed(&fitted, loc, &req.write)?;
         let plan = Plan::compute(
             id.clone(),
             loc.clone(),

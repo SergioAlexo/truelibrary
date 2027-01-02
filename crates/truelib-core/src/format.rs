@@ -35,6 +35,24 @@ pub trait Format: Send + Sync {
     /// pipeline can back them up first. Serato returns the audio files.
     fn files_touched(&self, lib: &Library, loc: &Location) -> Vec<PathBuf>;
 
+    /// The files [`write`](Format::write) would really change with these options: created,
+    /// modified or deleted. The pipeline backs these up; a path that does not exist yet is
+    /// recorded as such, so restoring removes it. Defaults to
+    /// [`files_touched`](Format::files_touched); formats with many files should leave out
+    /// those that stay as they are. Must not write anything.
+    ///
+    /// # Errors
+    /// Any error `write` would report before it changes the first file.
+    fn files_changed(
+        &self,
+        lib: &Library,
+        loc: &Location,
+        opts: &WriteOptions,
+    ) -> Result<Vec<PathBuf>, TruelibError> {
+        let _ = opts;
+        Ok(self.files_touched(lib, loc))
+    }
+
     /// Writes a library.
     fn write(
         &self,

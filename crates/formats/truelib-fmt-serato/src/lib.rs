@@ -243,6 +243,15 @@ impl Format for Serato {
         write::files_touched(self, lib, loc)
     }
 
+    fn files_changed(
+        &self,
+        lib: &Library,
+        loc: &Location,
+        opts: &WriteOptions,
+    ) -> Result<Vec<PathBuf>, TruelibError> {
+        write::files_changed(self, lib, loc, opts)
+    }
+
     fn write(
         &self,
         lib: &Library,
